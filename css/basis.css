@@ -50,6 +50,16 @@ button:focus-visible { outline: 3px solid var(--hell); outline-offset: 2px; }
   filter: drop-shadow(0 8px 10px rgb(0 0 0 / .55));
 }
 
+/* Pergament */
+.themen-feld, .blatt {
+  border-radius: 3px;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(92 58 20 / .42)),
+    linear-gradient(170deg, #e2d1aa, var(--pergament) 45%, #ceb98a);
+  box-shadow: 0 3px 6px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(80 50 18 / .5);
+  color: var(--tinte);
+}
+
 .start {
   border: 11px solid transparent;
   border-image: url("../grafik/knopf-rot.webp") 34 fill / 13px;
@@ -73,6 +83,7 @@ dialog .start { margin-top: 18px; }
 noscript { position: fixed; inset: auto 0 0; padding: 16px; background: var(--eiche); text-align: center; }
 
 @media (orientation: portrait) {
+  dialog[open] { display: none; }
   body > .menue, body > .spiel { display: none; }
   .drehen { position: fixed; inset: 0; display: grid; place-content: center; padding: 40px; text-align: center; font-size: 24px; font-weight: 700; }
   .drehen p { max-width: 20em; padding: 18px 24px; border-radius: 3px; background: rgb(24 15 7 / .88); box-shadow: inset 0 0 0 1px var(--gold); }
@@ -84,3 +95,11 @@ noscript { position: fixed; inset: auto 0 0; padding: 16px; background: var(--ei
 
 .dialog-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .zweitrangig { border-image-source: url("../grafik/knopf-stein.webp"); color: var(--tinte); text-shadow: 0 1px rgb(255 255 255 / .35); }
+
+/* Mathematischer Satz */
+sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
+.bruch { display: inline-grid; vertical-align: middle; margin: 0 .12em; line-height: 1.15; text-align: center; }
+.bruch > span:first-child { padding: 0 .2em .06em; border-bottom: 2px solid; }
+.bruch > span:last-child { padding: .1em .2em 0; }
+.hoehe { font-size: 1.75em; font-weight: 500; line-height: 0; vertical-align: -.12em; }
+.hoehe + sup { vertical-align: 1.15em; }

@@ -4,9 +4,12 @@ import { GEBAEUDE, PLATZARTEN } from "./gebaeude.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
 import { figur } from "./figuren.js";
+import { aufgabeStellen } from "./aufgabe.js";
+import { TYPEN } from "./aufgaben/potenzen.js";
 import { laden, speichern } from "./speicher.js";
 
 const BAUZEIT = 3500;
+const MEISTER = 3;   // so viele Lösungen mit höchstens Tipp 1 geben einen Aufgabentyp frei
 const STUFENNAMEN = { 1: "leicht", 2: "mittel", 3: "schwer" };
 
 const el = (id) => document.getElementById(id);
@@ -20,6 +23,9 @@ if (!partie?.wahl) location.replace("index.html");
 const bauten = Object.fromEntries(
   Object.entries(partie?.bauten ?? {}).filter(([platz, typ]) =>
     GEBAEUDE[typ] && KARTE.plaetze.some((p) => p.id === platz && p.art === GEBAEUDE[typ].platz)));
+
+const meister = Object.fromEntries(Object.keys(GEBAEUDE).map((typ) => [typ, Math.min(MEISTER, Number(partie?.meister?.[typ]) || 0)]));
+const sichern = () => speichern("partie", { ...partie, bauten, meister });
 
 const plaetze = new Map(KARTE.plaetze.map((p) => [p.id, { ...p, teile: [], figuren: [] }]));
 let gewaehlterTyp = null;
@@ -115,9 +121,32 @@ function euleZurBaustelle([x, y]) {
 const freie = (art) => [...plaetze.values()].filter((p) => p.art === art && !bauten[p.id]);
 const melden = (text) => { el("meldung").textContent = text; };
 
+// Vor jedem Bau steht eine Aufgabe, bis der Meisterbrief für dieses Gebäude erreicht ist.
+function bauWunsch(platz, typ) {
+  if (meister[typ] >= MEISTER) return bauen(platz, typ);
+  aufgabeStellen({
+    typ: TYPEN[typ],
+    stufe: partie.wahl.stufe,
+    titel: `${GEBAEUDE[typ].name} bauen`,
+    knopf: "Bauen",
+    geloest: (tipps) => loesungZaehlen(typ, tipps),
+    weiter: () => bauen(platz, typ),
+  });
+}
+
+function loesungZaehlen(typ, tipps) {
+  if (tipps > 1) return `Für den Meisterbrief zählen Lösungen mit höchstens Tipp 1. Stand: ${meister[typ]} von ${MEISTER}.`;
+  meister[typ] += 1;
+  sichern();
+  aktualisieren();
+  return meister[typ] < MEISTER
+    ? `Meisterbrief: ${meister[typ]} von ${MEISTER}.`
+    : `Meisterbrief erreicht. ${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`;
+}
+
 function bauen(platz, typ) {
   bauten[platz.id] = typ;
-  speichern("partie", { ...partie, bauten });
+  sichern();
   gewaehlterTyp = gewaehlterPlatz = null;
   const geruest = bild("baustelle", platz.ort, "waechst");
   platz.teile.push(geruest);
@@ -137,7 +166,7 @@ function bauen(platz, typ) {
 
 function abreissen(platz) {
   delete bauten[platz.id];
-  speichern("partie", { ...partie, bauten });
+  sichern();
   platz.teile.splice(0).forEach((t) => t.remove());
   platz.figuren.splice(0).forEach((f) => f.entfernen());
   melden("Der Bauplatz ist wieder frei.");
@@ -149,7 +178,7 @@ function platzAntippen(platz) {
   if (platz.imBau) return;
   if (typ) return infoZeigen(platz, typ);
   if (gewaehlterTyp) {
-    if (GEBAEUDE[gewaehlterTyp].platz === platz.art) return bauen(platz, gewaehlterTyp);
+    if (GEBAEUDE[gewaehlterTyp].platz === platz.art) return bauWunsch(platz, gewaehlterTyp);
     return melden(`${GEBAEUDE[gewaehlterTyp].name}: Dafür brauchst du einen Platz der Art ${PLATZARTEN[GEBAEUDE[gewaehlterTyp].platz]}.`);
   }
   gewaehlterPlatz = gewaehlterPlatz === platz ? null : platz;
@@ -160,7 +189,7 @@ function platzAntippen(platz) {
 function karteAntippen(typ) {
   const g = GEBAEUDE[typ];
   if (gewaehlterPlatz) {
-    if (gewaehlterPlatz.art === g.platz) return bauen(gewaehlterPlatz, typ);
+    if (gewaehlterPlatz.art === g.platz) return bauWunsch(gewaehlterPlatz, typ);
     gewaehlterPlatz = null;
   }
   gewaehlterTyp = gewaehlterTyp === typ ? null : typ;
@@ -198,6 +227,9 @@ function aktualisieren() {
     const k = el(`karte-${typ}`), n = freie(g.platz).length;
     k.setAttribute("aria-pressed", String(typ === gewaehlterTyp));
     k.classList.toggle("unpassend", !n || Boolean(gewaehlterPlatz && gewaehlterPlatz.art !== g.platz));
+    const brief = k.querySelector(".brief");
+    brief.dataset.stand = meister[typ];
+    brief.setAttribute("aria-label", `Meisterbrief ${meister[typ]} von ${MEISTER}`);
     k.querySelector(".karte-platz").textContent = `${PLATZARTEN[g.platz]}, ${n} frei`;
   }
 }
@@ -221,7 +253,11 @@ function leisteBauen() {
     name.textContent = g.name;
     const platz = document.createElement("span");
     platz.className = "karte-platz";
-    k.append(b, name, platz);
+    const brief = document.createElement("span");
+    brief.className = "brief";
+    brief.setAttribute("role", "img");
+    brief.append(...Array.from({ length: MEISTER }, () => document.createElement("i")));
+    k.append(b, name, platz, brief);
     k.addEventListener("click", () => karteAntippen(typ));
     return k;
   }));

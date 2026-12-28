@@ -65,11 +65,18 @@ function weiter(f) {
   naechstes?.();
 }
 
+let steht = false;
+// Während einer Aufgabe steht das Dorf still.
+export function anhalten(ja) {
+  steht = ja;
+  document.body.classList.toggle("steht", ja);
+}
+
 let zuletzt = 0;
 function takt(zeit) {
   const dt = Math.min(0.1, (zeit - zuletzt) / 1000);
   zuletzt = zeit;
-  for (const f of figuren) bewegen(f, dt);
+  if (!steht) for (const f of figuren) bewegen(f, dt);
   requestAnimationFrame(takt);
 }
 requestAnimationFrame(takt);

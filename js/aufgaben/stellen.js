@@ -1,0 +1,30 @@
+// Erzeugt und prüft Aufgaben, unabhängig vom Thema.
+import { gleich } from "./satz.js";
+
+const stimmtFeld = (a, w, i) => gleich(w[i], a.loesung[i]);
+const stimmt = (a, w) => (a.richtig ? a.richtig(w) : a.loesung.every((_, i) => stimmtFeld(a, w, i)));
+
+// vorher: letzte Aufgabe. Es kommen nie dieselben Zahlen, mit gleicheArt bleibt die Aufgabenart erhalten.
+export function stellen(typ, stufe, { vorher = null, gleicheArt = false } = {}) {
+  for (;;) {
+    const a = typ.stufen[stufe]();
+    if (!a) continue;
+    // Träfe ein typischer Fehler zufällig die Lösung, wären die Zahlen ungeeignet.
+    if (!a.wahl && a.fehler.some(([wenn]) => wenn(a.loesung))) continue;
+    if (vorher && a.zeilen.join() === vorher.zeilen.join() && a.frage === vorher.frage) continue;
+    if (vorher && gleicheArt && a.variante !== vorher.variante) continue;
+    return a;
+  }
+}
+
+// Liefert { richtig, hinweis, falsch }: hinweis nur bei erkanntem Fehler, falsch sind die Nummern der Felder.
+export function pruefen(a, w) {
+  if (a.wahl) {
+    const { fehler } = a.wahl[w[0]];
+    return { richtig: !fehler, hinweis: fehler, falsch: [] };
+  }
+  if (stimmt(a, w)) return { richtig: true, falsch: [] };
+  const treffer = a.fehler.find(([wenn]) => wenn(w));
+  const hinweis = typeof treffer?.[1] === "function" ? treffer[1](w) : treffer?.[1];
+  return { richtig: false, hinweis, falsch: a.loesung.map((_, i) => i).filter((i) => !stimmtFeld(a, w, i)) };
+}

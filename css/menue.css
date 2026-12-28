@@ -78,12 +78,6 @@ input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset:
   flex-direction: column;
   min-height: 0;
   padding: 10px 14px;
-  border-radius: 3px;
-  background:
-    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(92 58 20 / .42)),
-    linear-gradient(170deg, #e2d1aa, var(--pergament) 45%, #ceb98a);
-  box-shadow: 0 3px 6px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(80 50 18 / .5);
-  color: var(--tinte);
 }
 #themen-titel {
   float: left;

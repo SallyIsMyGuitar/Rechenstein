@@ -23,7 +23,7 @@
 
     <header class="kopf">
       <a class="menueknopf" href="index.html">Menü</a>
-      <p class="schild"><strong id="thema"></strong> <span>Aufgaben und Gegner in Arbeit</span></p>
+      <p class="schild"><strong id="thema"></strong> <span>Rohstoffe und Gegner in Arbeit</span></p>
       <p id="meldung" class="schild meldung" aria-live="polite">Wähle ein Gebäude oder tippe auf einen Bauplatz.</p>
     </header>
 
@@ -36,6 +36,33 @@
     <div class="dialog-knoepfe">
       <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
       <button id="info-zu" class="start" type="button" autofocus>Schließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="aufgabe" class="aufgabe" aria-labelledby="aufgabe-titel">
+    <header class="aufgabe-kopf">
+      <h2 id="aufgabe-titel"></h2>
+      <p id="aufgabe-typ"></p>
+      <button id="aufgabe-zu" class="menueknopf" type="button">Abbrechen</button>
+    </header>
+    <section class="blatt">
+      <p id="aufgabe-auftrag" class="aufgabe-auftrag"></p>
+      <p id="aufgabe-frage"></p>
+      <div id="aufgabe-zeilen" class="aufgabe-zeilen"></div>
+      <div id="aufgabe-wahl" class="aufgabe-wahl"></div>
+      <p id="aufgabe-meldung" class="aufgabe-meldung" aria-live="polite"></p>
+      <ol id="aufgabe-tipps" class="aufgabe-tipps"></ol>
+    </section>
+    <div class="aufgabe-seite">
+      <div id="tasten" class="tasten">
+        <button type="button" data-taste="7">7</button><button type="button" data-taste="8">8</button><button type="button" data-taste="9">9</button>
+        <button type="button" data-taste="4">4</button><button type="button" data-taste="5">5</button><button type="button" data-taste="6">6</button>
+        <button type="button" data-taste="1">1</button><button type="button" data-taste="2">2</button><button type="button" data-taste="3">3</button>
+        <button type="button" data-taste="minus" aria-label="Vorzeichen">−</button><button type="button" data-taste="0">0</button><button type="button" data-taste="komma" aria-label="Komma">,</button>
+        <button type="button" data-taste="weg" class="wort">Löschen</button><button type="button" data-taste="weiter" class="wort breit">Nächstes Feld</button>
+      </div>
+      <button id="aufgabe-tipp" class="start zweitrangig" type="button">Tipp</button>
+      <button id="aufgabe-haupt" class="start" type="button" autofocus>Prüfen</button>
     </div>
   </dialog>
 

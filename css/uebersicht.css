@@ -1,0 +1,19 @@
+body { overflow: auto; -webkit-user-select: text; user-select: text; }
+.uebersicht { max-width: 1160px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 40px max(18px, env(safe-area-inset-left)); }
+header { display: grid; grid-template-columns: 1fr 240px; gap: 4px 24px; align-items: center; }
+h1 { color: var(--gold); font: 600 38px/1.1 "Grenze Gotisch", serif; }
+header p { grid-row: 2; max-width: 44em; }
+header .start { grid-area: 1 / 2 / 3; }
+h2 { margin: 34px 0 10px; color: var(--gold); font: 600 28px/1.1 "Grenze Gotisch", serif; }
+h2 span { margin-left: 10px; color: #d9c08c; font: 700 18px/1 "Alegreya Sans", sans-serif; }
+.stufen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.blatt { padding: 14px 16px; }
+.blatt h3 { color: #7c2a1e; font-size: 17px; font-weight: 800; }
+.auftrag { margin-top: 2px; font-weight: 800; }
+.gleichung { margin: 10px 0; font-size: 23px; font-weight: 700; line-height: 1.6; }
+.gleichung b { padding: 0 .2em; border-radius: 3px; background: #dbe3b4; }
+.gleichung .richtig { background: #dbe3b4; }
+details { margin-top: 8px; border-top: 1px solid rgb(80 50 18 / .4); padding-top: 6px; }
+summary { min-height: 32px; font-weight: 700; cursor: pointer; }
+details li { margin: 0 0 8px; font-size: 17px; line-height: 1.4; }
+details ol, details ul { padding-left: 1.1em; }
