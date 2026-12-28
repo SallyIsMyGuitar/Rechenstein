@@ -1,0 +1,78 @@
+// Ladebildschirm: holt alles, was die Partie für ihre Jahreszeit braucht, und startet danach das Spiel.
+import { DATEIEN, SCHRIFTEN } from "./dateien.js";
+import { merken, quelle } from "./bildquelle.js";
+import { jahreszeitLesen } from "./jahreszeit.js";
+import { laden } from "./speicher.js";
+
+const STILLSTAND = 10000;   // Kommt so viele Millisekunden lang nichts mehr an, startet das Spiel ohne den Rest.
+const schirm = document.getElementById("laden"), balken = document.getElementById("laden-balken"), prozent = document.getElementById("laden-prozent");
+
+async function vorladen(dateien) {
+  const alles = [...Object.values(dateien), ...Object.values(SCHRIFTEN)].reduce((a, b) => a + b, 0);
+  const abbruch = new AbortController();
+  let fertig = 0, wache = 0, gezeichnet = 0, aufgeben;
+  const zuLange = new Promise((weiter) => { aufgeben = weiter; });
+  const zeichnen = () => {
+    gezeichnet = 0;
+    const anteil = Math.min(1, fertig / alles);
+    schirm.style.setProperty("--anteil", anteil);
+    prozent.textContent = `${Math.floor(anteil * 100)} %`;
+    balken.setAttribute("aria-valuenow", Math.floor(anteil * 100));
+  };
+  const angekommen = (bytes) => {
+    fertig += bytes;
+    clearTimeout(wache);
+    wache = setTimeout(() => { abbruch.abort(); aufgeben(); }, STILLSTAND);
+    gezeichnet ||= requestAnimationFrame(zeichnen);
+  };
+  angekommen(0);
+
+  async function bild(pfad, groesse) {
+    let da = 0;
+    try {
+      // Bricht eine Verbindung gleich ab, lohnt ein zweiter Versuch.
+      const holen = () => fetch(pfad, { signal: abbruch.signal }), antwort = await holen().catch(holen);
+      if (!antwort.ok) throw new Error(antwort.status);
+      const leser = antwort.body.getReader(), teile = [];
+      for (;;) {
+        const { done, value } = await leser.read();
+        if (done) break;
+        teile.push(value);
+        const neu = Math.min(value.length, groesse - da);
+        da += neu;
+        angekommen(neu);
+      }
+      merken(pfad, new Blob(teile, { type: antwort.headers.get("content-type") ?? "" }));
+      await Object.assign(new Image(), { src: quelle(pfad) }).decode();
+    } catch { /* Ohne diese Datei geht es weiter, siehe bildquelle.js. */ }
+    angekommen(groesse - da);
+  }
+  const schrift = async (name, groesse) => {
+    await document.fonts.load(name).catch(() => {});
+    angekommen(groesse);
+  };
+  await Promise.race([zuLange, Promise.all([
+    ...Object.entries(SCHRIFTEN).map(([name, n]) => schrift(name, n)),
+    ...Object.entries(dateien).map(([pfad, n]) => bild(pfad, n)),
+  ])]);
+  clearTimeout(wache);
+}
+
+const wahl = laden("partie", null)?.wahl;
+try {
+  // Ohne Partie führt spiel.js sofort zurück ins Menü.
+  if (wahl) await vorladen({ ...DATEIEN.gemeinsam, ...DATEIEN[jahreszeitLesen(wahl.jahreszeit)] });
+  await import("./spiel.js");
+  // Die Karte muss gezeichnet sein, bevor der Ladebildschirm verschwindet.
+  await Promise.race([
+    Promise.allSettled([...document.querySelectorAll("#boden img")].map((b) => b.decode())),
+    new Promise((weiter) => setTimeout(weiter, 2000)),
+  ]);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    schirm.remove();
+    document.body.classList.remove("laedt");
+  }));
+} catch (fehler) {
+  console.error(fehler);
+  schirm.classList.add("fehler");
+}

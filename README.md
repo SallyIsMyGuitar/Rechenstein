@@ -1,55 +1,20 @@
 # Rechenstein
 
-Mittelalterliches Aufbauspiel zum Mathelernen für die Realschule in Bayern.
-Zielgerät ist das iPad (Safari, Querformat).
+Ein Aufbauspiel zum Mathelernen für die Realschule in Bayern, gemacht für das iPad (Safari, Querformat).
+Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg der Nachbarin Gerda erobert ist.
 
-Stand: Meilenstein 9. Gewonnen ist die Partie mit der Eroberung von Gerdas Burg.
-Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
+![Das eigene Dorf im Sommer](doku/spiel.webp)
+![Aufgabe mit Tipp im Winter](doku/aufgabe.webp)
 
-## Aufbau
+## Stand
 
-- `index.html`: Menü
-- `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
-- `js/menue.js`: Menülogik
-- `spiel.html`, `js/spiel.js`: Karte, Bauen, Abreißen, Leben im Dorf
-- `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tippleiter und Prüfung
-- `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben und Übungsempfehlung
-- `js/aufgaben/potenzen.js`: Aufgabenvorlagen, eine Datei je Lernbereich; `stellen.js` erzeugt und prüft, `satz.js` setzt Zahlen, Potenzen und Brüche
-- `aufgaben.html`: Übersicht aller Aufgabentypen mit Lösungen, Tipps und Fehlerhinweisen für Lehrkräfte
-- `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
-- `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
-- `js/truppen.js`: Regeln für Bewegung, Nahkampf (Widder), Fernkampf (Eichhörnchen) und das Einnehmen von Türmen; hier stehen Kosten und Stärke der Truppen
-- `js/gerda.js`: Gerdas Turmplätze, ihr Bauplan und ihr Tempo, hier wird die Stärke des Gegners eingestellt
-- `js/gerdadorf.js`: Gerdas Wirtschaft und Bauen, mit denselben Vorräten, Kosten und Erträgen wie im eigenen Dorf
-- `js/feld.js`: Darstellung und Steuerung der Truppen
-- `js/einfuehrung.js`, `css/einfuehrung.css`: Einführung beim ersten Spielstart, danach über „Einführung“ im Menü und „?“ im Spiel
-- `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
-- `js/gebiet.js`: Einfluss beider Dörfer, der ohne feste Grenze ineinander übergeht
-- `js/bauland.js`: wo gebaut werden darf und welchen Ertrag ein Ort bringt; `js/platzieren.js`: Farbanzeige und Vorschau; `js/wege.js`: Wege um Wasser, Berge und Häuser
-- `js/gebaeude.js`: Gebäude und ihre besten Standorte
-- `js/karte.js`, `js/gelaende.js`, `js/bilder.js`: Maße und Gelände, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
-- `js/speicher.js`: Speichern im Browser (localStorage)
-- `css/basis.css` (gemeinsam), `css/menue.css`, `css/spiel.css`, `grafik/` (Karte, Gebäude und Truppen je Jahreszeit in `sommer/` und `winter/`), `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
-- `werkzeuge/`: Python-Skripte für die 3D-Grafiken (Blender-Modul `bpy`), für den Betrieb nicht nötig
+- Spielbar ist Klasse 7, Lernbereich Potenzen, für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen.
+- Es gibt neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
+- Gegnerin ist die Gemütliche Gerda. Ferdl und Franzi stehen im Menü, sind aber noch in Arbeit.
+- Alle anderen Lernbereiche zeigt das Menü mit dem Hinweis „In Arbeit“.
+- Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Von Dezember bis Februar ist der Winter vorausgewählt.
 
-## Regeln zum Lernen
-
-- Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten. Gerda handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Langes Rechnen bringt ihr keinen Vorsprung.
-- Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei (Meisterbrief, `MEISTER`). Bei Truppen sind danach je Einheitentyp drei Ausbildungen frei, dann kommt eine Wiederholungsaufgabe (`FREIE_EINHEITEN` in `js/wirtschaft.js`).
-- Aufgaben für Rohstoffe bringen je nach Wahl 8 Holz, 6 Stein oder 4 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`). Selten bearbeitete und fehlerhaft gelöste Aufgabentypen kommen bevorzugt dran.
-- Bei Wiederholungen und Aufgaben für Rohstoffe gibt es nach einer falschen Auswahl neue Zahlen, damit Durchprobieren nichts bringt.
-- Der Lernstand zählt je Aufgabentyp gelöste Aufgaben, richtige Antworten beim ersten Versuch, Korrekturen und Tippstufen. Er steht nur im Spielstand im Browser, enthält nichts zur Person und wird mit der Partie gelöscht.
-- Gemischte Trupps sind am stärksten: Widder dämpfen Würfe mit dem Topfhelm, Eichhörnchen treffen schlecht, wenn ein gegnerischer Widder vor ihnen steht, und ein gemischter Trupp trifft bis zu 40 % öfter (`helm`, `bedraengt`, `GEMISCHT` in `js/truppen.js`). Für Gerda gilt dasselbe.
-- Jeder eroberte Turm nimmt der Burg eine Wache und bringt beim ersten Mal Beute (`BEUTE`, `BURGWACHE` in `js/gerda.js`). Die Burg lässt sich auch direkt angreifen. Eine Mindestzahl an Aufgaben gibt es nicht.
-- Mit der Eroberung von Gerdas Burg endet die Partie. Der Spielstand wird dabei gelöscht.
-- Richtwerte: 20 bis 25 Minuten und 20 bis 30 Aufgaben bei etwa 45 Sekunden je Aufgabe. Automatische Partien mit gemischten Trupps lagen bei 22 bis 30 Minuten und 20 bis 26 Aufgaben, bei 30 Sekunden je Aufgabe bei 18 bis 22 Minuten.
-
-Kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
-
-## Veröffentlichen
-
-Vor jedem Merge nach main `python werkzeuge/version.py` aufrufen. Das Skript setzt die Versionsnummer,
-die unten im Hauptmenü steht: JJJJ.MM.TT, bei weiteren Deploys am selben Tag JJJJ.MM.TT-a, -b, -c.
+Lehrkräfte finden unter `aufgaben.html` alle Aufgabentypen mit Lösungen, Tipps und Hinweisen zu typischen Fehlern.
 
 ## Lokal starten
 
@@ -57,5 +22,134 @@ die unten im Hauptmenü steht: JJJJ.MM.TT, bei weiteren Deploys am selben Tag JJ
 python3 -m http.server
 ```
 
-Danach `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` reicht nicht,
+Im Projektordner aufrufen, danach `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` reicht nicht,
 weil Browser JavaScript-Module nur über HTTP laden.
+
+Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
+
+## Regeln zum Lernen
+
+- **Kein Zeitdruck beim Rechnen:** Während einer Aufgabe steht das Spiel still. Gerda handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten.
+- **Tipps in drei Stufen:** Denkanstoß, Regel, vorgerechnetes Beispiel. Nach dem dritten Tipp folgt dieselbe Art Aufgabe mit neuen Zahlen.
+- **Meisterbrief:** Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei. Beim Auswählen zählt nur der erste Versuch. Gebäude lassen sich danach in dieser Partie ohne Aufgabe bauen. Bei Truppen sind je Einheitentyp drei Ausbildungen frei, dann kommt eine Wiederholungsaufgabe.
+- **Aufgaben für Rohstoffe** bringen nach Wahl 8 Holz, 6 Stein oder 4 Brot. Danach sind 35 Sekunden Pause. Selten bearbeitete und fehlerhaft gelöste Aufgabentypen kommen bevorzugt dran.
+- **Kein Durchprobieren:** Bei Wiederholungen und Aufgaben für Rohstoffe gibt es nach einer falschen Auswahl neue Zahlen.
+- **Lernstand:** Er zählt je Aufgabentyp gelöste Aufgaben, richtige Antworten beim ersten Versuch, Korrekturen und Tippstufen. Er steht nur im Spielstand im Browser, enthält nichts zur Person und wird mit der Partie gelöscht.
+- **Truppen:** Gemischte Trupps sind am stärksten. Widder dämpfen Würfe mit dem Topfhelm, Eichhörnchen treffen schlecht, wenn ein gegnerischer Widder vor ihnen steht, und ein gemischter Trupp trifft bis zu 40 % öfter. Für Gerda gilt dasselbe.
+- **Sieg:** Jeder eroberte Turm nimmt der Burg eine Wache und bringt beim ersten Mal Beute. Die Burg lässt sich auch direkt angreifen, eine Mindestzahl an Aufgaben gibt es nicht. Mit dem Sieg endet die Partie, der Spielstand wird gelöscht.
+- **Richtwerte:** 20 bis 25 Minuten und 20 bis 30 Aufgaben bei etwa 45 Sekunden je Aufgabe. Frühere automatische Partien mit gemischten Trupps dauerten 22 bis 30 Minuten mit 20 bis 26 Aufgaben, bei 30 Sekunden je Aufgabe 18 bis 22 Minuten.
+
+### Wo die Werte stehen
+
+| Was | Datei | Namen |
+| --- | --- | --- |
+| Startvorrat, Baukosten, Ausbaukosten | `js/wirtschaft.js` | `START`, `KOSTEN`, `AUSBAUKOSTEN` |
+| Spieltempo: Sekunden je Rohstoff | `js/wirtschaft.js` | `DAUER`, `BURG`, `VERSORGT` |
+| Meisterbrief, freie Ausbildungen, Lohn und Pause | `js/wirtschaft.js` | `MEISTER`, `FREIE_EINHEITEN`, `BONUS`, `BONUSPAUSE` |
+| Kosten und Stärke der Truppen | `js/truppen.js` | `ARTEN`, `GEMISCHT` |
+| Gerdas Tempo, Bauplan, Überfälle, Burgwache, Beute | `js/gerda.js` | `TEMPO`, `PLAN`, `UEBERFALL_AB`, `BURGWACHE`, `BEUTE` |
+| Beste Standorte und Ertrag | `js/bauland.js` | `STANDORT` |
+
+## Aufbau des Projekts
+
+**Seiten:** `index.html` (Menü), `spiel.html` (Partie), `aufgaben.html` (Übersicht für Lehrkräfte)
+
+**Lernen**
+- `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
+- `js/aufgaben/potenzen.js`: Aufgabenvorlagen; `stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen und Brüche
+- `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tipps und Prüfung
+- `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben, Empfehlung
+- `js/uebersicht.js`: Seite für Lehrkräfte
+
+**Spielregeln**
+- `js/wirtschaft.js`, `js/truppen.js`, `js/gerda.js`: siehe Tabelle oben
+- `js/gerdadorf.js`: Gerdas Wirtschaft und Bauen, mit denselben Kosten und Erträgen wie im eigenen Dorf
+- `js/gebiet.js`: Einfluss beider Dörfer; `js/bauland.js`: wo gebaut werden darf; `js/wege.js`: Wege um Wasser, Berge und Häuser
+- `js/gebaeude.js`: Gebäude mit Texten und Rauchstellen; `js/jahreszeit.js`: Sommer und Winter
+
+**Darstellung und Bedienung**
+- `js/menue.js`: Menü; `js/spiel.js`: Karte, Bauen, Fenster, Dorfleben; `js/feld.js`: Truppen und Türme
+- `js/ansicht.js`: Verschieben und Zoomen; `js/platzieren.js`: Farbflächen und Vorschau beim Bauen
+- `js/figuren.js`: laufende Tiere; `js/wetter.js`: Flocken und Wolkenschatten; `js/funken.js`: Sterne bei Erfolgen
+- `js/einfuehrung.js`: Einführung beim ersten Spielstart, danach über „Einführung“ im Menü und „?“ im Spiel
+- `js/start.js`, `js/bildquelle.js`: Ladebildschirm; `js/speicher.js`: Speichern im Browser (localStorage)
+- `css/basis.css` gilt überall, dazu je Seite `menue.css`, `spiel.css`, `uebersicht.css` und für die Einführung `einfuehrung.css`
+
+**Erzeugte Dateien, nicht von Hand ändern:** `js/karte.js`, `js/gelaende.js`, `js/bilder.js`, `js/dateien.js` und alles in `grafik/`
+
+**Nicht für das Spiel nötig:** `werkzeuge/` (Skripte für Grafik und Version), `doku/` (Bilder dieser Seite)
+
+## Gestaltungsstil
+
+Klassisches Aufbauspiel mit eigener 3D-Grafik, leicht comicartig: satte Farben, kräftige Formen, feine dunkle Kontur. Mittelalter, Holz und Pergament, aber nicht düster.
+
+| Farbe | Wert | Verwendung |
+| --- | --- | --- |
+| Eiche | `#3f2510` | Hintergrund, Rahmen |
+| Pergament | `#f1dfb4` | Aufgaben und Texte |
+| Tinte | `#21170d` | Schrift auf Pergament und Stein |
+| Gold | `#f5c04a` | Überschriften, Auswahl, Meisterbrief |
+| Siegelrot | `#bf3222` | Fehler, erste Siegel am Meisterbrief |
+| Hell | `#fff1d0` | Schrift auf Holz |
+
+- **Dörfer:** Das eigene Dorf trägt Rot, Gerdas Dorf Grün.
+- **Schriften:** Grenze Gotisch (600) für Überschriften und Knöpfe, Alegreya Sans (500, 700, 800) für Texte und Mathematik.
+- **Formen:** wenige dicke Schindeln, hohe Wände, leuchtende Fenster. Tiere sind im Verhältnis zu den Häusern groß und haben deutliche Augen.
+- **Kontur:** feine Linie in Dunkelbraun um alles, was sich vom Hintergrund abhebt (`konturieren` in `werkzeuge/bau.py`).
+- **Jahreszeiten:** Sommer mit warmem Licht und sattem Grün, Winter mit hellem Schnee, blauen Schatten und Dachfarben, die unter dem Schnee hervorschauen.
+- **Bewegung:** meist nur über `transform` und `opacity`. Ausnahme ist die Mühle, sie wechselt zwischen acht Bildern. Bei „Bewegung reduzieren“ entfallen Zierbewegungen.
+
+Farben der Oberfläche stehen als Variablen in `css/basis.css`, die der Grafiken in `werkzeuge/bau.py`, `karte.py` und `bedienung.py`.
+
+## Grafiken neu erzeugen
+
+Blender läuft als Python-Modul, eine eigene Installation ist nicht nötig. Erprobt mit Python 3.13.
+
+```
+pip install bpy numpy scipy pillow fonttools brotli
+cd werkzeuge
+mkdir -p ../../bilder
+python karte.py ../../bilder/karte-sommer.png 4650 14          # Karte, für den Winter karte-winter.png und am Ende "winter"
+python tal.py ../../bilder/tal-sommer.png 2048 20              # Hintergrund des Menüs, ebenso mit "winter"
+python figuren.py gebaeude ../../bilder 32                     # ebenso mit "winter", schreibt js/bilder.js
+python figuren.py gegner ../../bilder 32                       # Truppen und Gerdas Turm, ebenso mit "winter", nach gebaeude
+python figuren.py tiere ../../bilder 32
+python figuren.py portraets ../../bilder 48                    # große Tiere für Aufgaben, Einführung und Ladebildschirm
+python figuren.py beiwerk ../../bilder 48                      # Symbole und Banner
+python bedienung.py tafel ../../bilder schrift.ttf             # ebenso knoepfe, wappen, titel
+python uebernehmen.py ../../bilder                             # verkleinert alles, legt es in grafik/ ab, schreibt js/dateien.js
+python burgfahne.py                                            # schneidet die rote Fahne aus der Karte, danach uebernehmen.py wiederholen
+```
+
+- Die Zahl am Ende ist die Zahl der Proben: wenige für einen schnellen Versuch, mehr für ein sauberes Bild. Bei `karte.py` und `tal.py` steht davor die Breite in Bildpunkten.
+- `uebernehmen.py` braucht mindestens `klasse-7.png` im Ordner und übernimmt sonst, was dort liegt.
+- `bedienung.py` braucht Grenze Gotisch als TTF. Aus der Datei im Repo entsteht sie mit
+  `python -c "from fontTools.ttLib import TTFont; f = TTFont('../schrift/grenze-gotisch-latin-600-normal.woff2'); f.flavor = None; f.save('schrift.ttf')"`.
+- `bau.py` enthält Bauteile, Häuser, Bäume und Tiere, dazu Licht, Kontur und das Aufhellen des Schnees.
+- `python karte.py` ohne weitere Angaben schreibt nur `js/karte.js` und `js/gelaende.js`, also Orte, Wege und Bauland. Wer dort etwas ändert, ändert das Spiel und muss Positionen und Tippflächen prüfen.
+
+## Ladebildschirm
+
+- `js/start.js` holt vor jeder Partie alle Grafiken der gewählten Jahreszeit, die gemeinsamen Grafiken und die Schriften. Welche das sind und wie groß, steht in `js/dateien.js`.
+- Der Balken zählt die wirklich angekommenen Bytes der Grafiken. Schriften zählen, sobald sie geladen sind.
+- Aus dem Cache geht es sofort weiter, eine künstliche Wartezeit gibt es nicht.
+- Bricht eine Verbindung ab, wird die Grafik einmal neu angefragt. Fehlt eine Datei ganz, startet das Spiel ohne sie. Kommt 10 Sekunden lang nichts mehr an (`STILLSTAND`), startet es ebenfalls.
+- Wer Grafiken oder Schriften austauscht, ruft danach `uebernehmen.py` auf, sonst stimmen die Größen nicht.
+
+Datenmenge ohne Komprimierung durch den Server: Menü rund 0,8 MB im Sommer und 1,0 MB im Winter, Start einer Partie rund 2,6 und 2,9 MB.
+
+## Veröffentlichen
+
+GitHub Pages zeigt den Stand von `main`: https://sallyismyguitar.github.io/Rechenstein/
+
+1. Vor dem Merge nach `main` die Versionsnummer setzen: `python werkzeuge/version.py`. Sie steht unten im Hauptmenü.
+   Form: JJJJ.MM.TT, bei weiteren Veröffentlichungen am selben Tag JJJJ.MM.TT-a, -b, -c.
+2. Änderung committen und mergen.
+3. Prüfen, ob die neue Nummer auf der Seite erscheint.
+
+## Lizenzen der Schriften
+
+Alle Schriften stehen unter der SIL Open Font License 1.1 und liegen im Repo, nichts wird von fremden Servern geladen.
+
+- Alegreya Sans: `schrift/LIZENZ-Alegreya-Sans.txt`
+- Grenze Gotisch, auch im Schriftzug: `schrift/LIZENZ-Grenze-Gotisch.txt`

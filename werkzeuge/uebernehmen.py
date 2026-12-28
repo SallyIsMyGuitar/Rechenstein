@@ -1,29 +1,55 @@
-"""Verkleinert die gerenderten PNG-Dateien und legt sie in grafik/ ab. Aufruf: python uebernehmen.py ordner
-Bilder je Jahreszeit liegen in ordner/sommer und ordner/winter, Hintergründe heißen karte-sommer.png, tal-sommer.png usw."""
+"""Verkleinert die gerenderten PNG-Dateien, legt sie in grafik/ ab und schreibt js/dateien.js für den Ladebildschirm.
+Aufruf: python uebernehmen.py ordner
+Bilder je Jahreszeit liegen in ordner/sommer und ordner/winter, große Bilder heißen karte-sommer.png, tal-sommer.png usw."""
+import json
 import sys
 from pathlib import Path
 
 from PIL import Image
 
-von, nach = Path(sys.argv[1]), Path(__file__).parent.parent / "grafik"
+HIER = Path(__file__).parent.parent
+von, nach = Path(sys.argv[1]), HIER / "grafik"
 SPALTEN, ZEILEN = 3, 2             # Kacheln der Karte, siehe js/spiel.js
+GUETE = {"karte": 68, "tal": 74, "bild": 86}
+NUR_MENUE = ("tal", "gerda", "ferdl", "franzi", "titel", "klasse-7", "klasse-8", "klasse-9", "klasse-10")
+JAHRE = ("sommer", "winter")
 
-for jahr in ("", "sommer", "winter"):
-    (nach / jahr).mkdir(exist_ok=True)
+
+def ablegen(bild, ziel, guete, **mehr):
+    ziel.parent.mkdir(exist_ok=True)
+    bild.save(ziel, quality=guete, method=6, **mehr)
+
+
+for jahr in ("", *JAHRE):
     for datei in (von / jahr).glob("*.png"):
         if not datei.stem.startswith(("tal", "karte", "raster")):
-            Image.open(datei).save(nach / jahr / f"{datei.stem}.webp", quality=88, method=4)
-for jahr in ("sommer", "winter"):
+            ablegen(Image.open(datei), nach / jahr / f"{datei.stem}.webp", GUETE["bild"], alpha_quality=90)
+for jahr in JAHRE:
     if (von / f"tal-{jahr}.png").exists():
-        Image.open(von / f"tal-{jahr}.png").convert("RGB").save(nach / jahr / "tal.jpg", quality=84, progressive=True)
+        ablegen(Image.open(von / f"tal-{jahr}.png").convert("RGB"), nach / jahr / "tal.webp", GUETE["tal"])
     if (von / f"karte-{jahr}.png").exists():
         karte = Image.open(von / f"karte-{jahr}.png").convert("RGB")
         b, h = karte.width // SPALTEN, karte.height // ZEILEN
         for i in range(SPALTEN * ZEILEN):
             x, y = i % SPALTEN * b, i // SPALTEN * h
-            karte.crop((x, y, x + b, y + h)).save(nach / jahr / f"karte-{i}.jpg", quality=82, progressive=True)
-symbol = Image.new("RGB", (180, 180), "#2a1b0f")
+            ablegen(karte.crop((x, y, x + b, y + h)), nach / jahr / f"karte-{i}.webp", GUETE["karte"])
+
+# Symbol für den Startbildschirm: das Wappen der 7. Klasse auf Holz
+symbol = Image.new("RGB", (180, 180), "#7a4a22")
 schild = Image.open(von / "klasse-7.png")
 schild.thumbnail((150, 168))
 symbol.paste(schild, ((180 - schild.width) // 2, (180 - schild.height) // 2), schild)
-symbol.save(nach / "symbol-180.png")
+symbol.quantize(64).save(nach / "symbol-180.png")
+
+# Was eine Partie zum Start braucht, mit der Größe in Bytes. SCHRIFTEN: Kurzform für document.fonts.load
+groessen = lambda ordner: {p.relative_to(HIER).as_posix(): p.stat().st_size for p in sorted(ordner.glob("*.webp")) if p.stem not in NUR_MENUE}
+dateien = {"gemeinsam": groessen(nach)} | {j: groessen(nach / j) for j in JAHRE}
+schriften = {}
+for p in sorted((HIER / "schrift").glob("*.woff2")):
+    name, rest = p.stem.split("-latin-")
+    schriften[f'{rest[:3]} 20px "{name.replace("-", " ").title()}"'] = p.stat().st_size
+(HIER / "js" / "dateien.js").write_text(
+    "// Erzeugt von werkzeuge/uebernehmen.py: alles, was der Ladebildschirm vor einer Partie holt, mit der Größe in Bytes.\n"
+    f"export const DATEIEN = {json.dumps(dateien, indent=1)};\nexport const SCHRIFTEN = {json.dumps(schriften, indent=1)};\n", encoding="utf-8")
+for name, liste in dateien.items():
+    print(f"{name}: {sum(liste.values()) / 1e6:.2f} MB in {len(liste)} Dateien")

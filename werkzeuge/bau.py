@@ -1,6 +1,7 @@
 """Bausteine für die vorgerenderten Grafiken von Rechenstein (Blender als Python-Modul: pip install bpy)."""
 import math
 import random
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector, noise
@@ -16,9 +17,10 @@ def lin(h):
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c) + (1,)
 
 
+TINTE = (44, 24, 16)                # Farbe der Kontur
 _mat = {}
 winter = False                    # vor dem Bauen setzen: Schnee liegt dann auf allen nach oben zeigenden Flächen
-OHNE_SCHNEE = ("boden", "schnee", "glut", "gold", "tuch", "schwamm")
+OHNE_SCHNEE = ("boden", "ziegel", "schiefer", "stroh", "brett", "schnee", "glut", "gold", "tuch", "schwamm")
 
 
 def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1, 1)):
@@ -35,10 +37,10 @@ def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1,
     mp = n.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = streck
     ns = n.new("ShaderNodeTexNoise")
-    ns.inputs["Scale"].default_value = korn
-    ns.inputs["Detail"].default_value = 6
+    ns.inputs["Scale"].default_value = korn * .55      # grobes, ruhiges Muster statt feiner Textur
+    ns.inputs["Detail"].default_value = 1.5
     rp = n.new("ShaderNodeValToRGB")
-    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .32, .68
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .2, .8
     rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = lin(a), lin(b or a)
     at = n.new("ShaderNodeAttribute")
     at.attribute_name = "ton"
@@ -46,7 +48,7 @@ def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1,
     mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
     mx.inputs[0].default_value = 1
     bp = n.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Strength"].default_value = bump * .3
     bp.inputs["Distance"].default_value = .05
     l.new(ko.outputs["Object"], mp.inputs[0])
     l.new(mp.outputs[0], ns.inputs["Vector"])
@@ -78,21 +80,21 @@ def schneedecke(n, l, farbe, rauschen):
     l.new(summe.outputs[0], bereich.inputs[0])
     decke = n.new("ShaderNodeMix")
     decke.data_type = "RGBA"
-    decke.inputs[7].default_value = lin("#e3eaf0")
+    decke.inputs[7].default_value = lin("#eaf4fc")
     l.new(bereich.outputs[0], decke.inputs[0])
     l.new(farbe, decke.inputs[6])
     return decke.outputs[2]
 
 
-def putz(): return material("putz", "#c9b48c", "#ddcba6", korn=3)
-def balken(): return material("balken", "#3b2615", "#5a3b22", korn=5, streck=(1, 1, 6))
-def brett(): return material("brett", "#6d4a2b", "#8f6740", korn=5, streck=(1, 1, 5))
-def stein(): return material("stein", "#77756c", "#a5a091", korn=4, bump=.5)
-def ziegel(): return material("ziegel", "#6e3a2a", "#8f5640", korn=5)
-def schiefer(): return material("schiefer", "#3f4a55", "#5d6a74", korn=5)
-def stroh(): return material("stroh", "#80683a", "#a68d5c", korn=14, streck=(1, 1, 3))
+def putz(): return material("putz", "#e6cb92", "#f2dfb2", korn=3)
+def balken(): return material("balken", "#4e2c14", "#704322", korn=5, streck=(1, 1, 6))
+def brett(): return material("brett", "#8a5629", "#b0763c", korn=5, streck=(1, 1, 5))
+def stein(): return material("stein", "#8f8c86", "#bdb7a6", korn=4, bump=.5)
+def ziegel(): return material("ziegel", "#a4442a", "#cc6a42", korn=5)
+def schiefer(): return material("schiefer", "#35597c", "#5584a8", korn=5)
+def stroh(): return material("stroh", "#b98a30", "#dcb452", korn=14, streck=(1, 1, 3))
 def eisen(): return material("eisen", "#26282a", "#44474a", rau=.45, metall=.8, korn=12)
-def gold(): return material("gold", "#a8741c", "#e0ad45", rau=.33, metall=.9, korn=6, bump=.12)
+def gold(): return material("gold", "#cf7d12", "#ffc23c", rau=.4, metall=.3, korn=4, bump=.1)
 def schnee(): return material("schnee", "#d5dde2", "#f2f5f6", korn=9)
 def schwamm(): return material("schwamm", "#c9962e", "#ecc658", korn=26, bump=1)
 def dunkel(): return material("dunkel", "#14100c", "#1c1611")
@@ -189,22 +191,32 @@ def setze(me, ort, dreh=0, skal=1, fase=0.0):
 
 # ---------- Gebäude ----------
 def dach(b, w, d, h0, hoch, mat, reihen=9, spalten=16, ueber=.22):
-    """Satteldach aus einzelnen Schindeln, First entlang x."""
-    lang = math.hypot(d / 2 + ueber, hoch * (1 + ueber / (d / 2)))
-    win = math.atan2(hoch, d / 2)
+    """Weniger, dafür dicke Schindeln, First leicht durchgebogen."""
+    klein = w < 1
+    reihen, spalten, ueber = (3, 4, .1) if klein else (5, 8, .16)
+    dick = .05 if klein else .1
+    lang, win = math.hypot(d / 2 + ueber, hoch * (1 + ueber / (d / 2))), math.atan2(hoch, d / 2)
     for s in (-1, 1):
         rot = Matrix.Rotation(-s * win, 3, "X")
         for i in range(reihen):
             t = (i + .5) / reihen * lang
-            for j in range(spalten):
-                x = (j + .5 + (.5 if i % 2 else 0) - .25) / spalten * (w + 2 * ueber) - w / 2 - ueber
-                y, z = s * (t * math.cos(win)), h0 + hoch - t * math.sin(win)
-                b.kasten((x, y, z + .05), ((w + 2 * ueber) / spalten * .97, lang / reihen * 1.35, .05), mat,
-                         rot @ Matrix.Rotation(s * .09 + b.r.uniform(-.03, .03), 3, "X"), .2)
-    b.balken((-w / 2 - ueber, 0, h0 + hoch + .07), (w / 2 + ueber, 0, h0 + hoch + .07), .12, mat)
+            for j in range(spalten + i % 2):
+                x = (j + (0 if i % 2 else .5)) / spalten * (w + 2 * ueber) - w / 2 - ueber
+                br = (w + 2 * ueber) / spalten * .95 * (.5 if i % 2 and j in (0, spalten) else 1)
+                x += br * .5 * ((j == 0) - (j == spalten)) if i % 2 else 0
+                durch = 0 if klein else .1 * ((2 * x / w) ** 2 - .4)
+                decke = winter and not klein and i < 3 + b.r.choice((-1, 0, 0, 1))
+                b.kasten((x, s * t * math.cos(win), h0 + hoch - t * math.sin(win) + (.1 if decke else .06) + durch), (br * (1.06 if decke else 1), lang / reihen * 1.3, dick * (1.7 if decke else 1)), schnee() if decke else mat,
+                         rot @ Matrix.Rotation(s * .13 + b.r.uniform(-.03, .03), 3, "X"), .13)
+    n = 1 if klein else 6
+    for i in range(n):
+        q = lambda x: (x, 0, h0 + hoch + .1 + (0 if klein else .1 * ((2 * x / w) ** 2 - .4)))
+        L = w + 2 * ueber
+        b.balken(q(-L / 2 + i * L / n), q(-L / 2 + (i + 1) * L / n), .1 if klein else .19, schnee() if winter else mat)
 
 
 def haus(name, w=2.4, d=1.8, h=1.15, hoch=1.15, deck=None, schlot=True, saat=1, tor=False):
+    w, h, hoch = w * 1.04, h * 1.42, hoch * 1.02       # leicht überhöht, damit unter dem Dach die Wand zu sehen ist
     b = Bau(name, saat)
     pu, ba, st = putz(), balken(), stein()
     n = int(w / .3)
@@ -244,10 +256,10 @@ def haus(name, w=2.4, d=1.8, h=1.15, hoch=1.15, deck=None, schlot=True, saat=1, 
     b.kasten((w * .125, -d / 2 - .1, .95), (.9 if tor else .56, .06, .09), ba)
     b.kasten((w * .125, -d / 2 - .16, .1), (.6, .3, .14), st)
     for x in (-w * .13, w * .375):
-        b.kasten((x, -d / 2 - .03, .86), (.26, .06, .28), glut())
-        b.kasten((x, -d / 2 - .07, .86), (.03, .03, .3), ba)
-        for s in (-1, 1):
-            b.kasten((x + s * .21, -d / 2 - .06, .86), (.13, .04, .32), brett())
+        b.kasten((x, -d / 2 - .06, 1.0), (.38, .11, .44), ba, streu=0)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                b.kasten((x + sx * .08, -d / 2 - .12, 1.0 + sz * .1), (.125, .04, .16), glut(), streu=0)
     for y in (-d / 6 - .12, d / 6 + .1):
         b.kasten((w / 2 + .03, y, .9), (.06, .24, .26), glut())
     b.kasten((w / 2 + .03, 0, top + hoch * .36), (.06, .2, .24), dunkel())
@@ -269,7 +281,7 @@ def mauerring(b, r1, r2, z0, z1, mat, lagen, steine, x=0, y=0):
                      mat, Matrix.Rotation(a, 3, "Z"), .22)
 
 
-def turm(name, hoehe=3.4, r=.85, fahne="#8e2a1f", saat=2, dachform=False):
+def turm(name, hoehe=3.4, r=.85, fahne="#c62c1c", saat=2, dachform=False):
     b = Bau(name, saat)
     st = stein()
     b.rohr((0, 0, 0), (0, 0, hoehe), r * 1.05, r * .92, dunkel(), 20)
@@ -323,6 +335,8 @@ def muehle(name="muehle", winkel=.42):
             a = (j + (i % 2) * .5) * math.tau / (16 - i)
             b.kasten((math.cos(a) * q, math.sin(a) * q, z), (.28, q * math.tau / (16 - i), .05), schiefer(),
                      Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(.85, 3, "Y"), .2)
+    if winter:
+        b.rohr((0, 0, 2.98), (0, 0, 3.78), .66, .03, schnee(), 14)
     b.kasten((0, -.93, .42), (.44, .16, .84), brett())
     b.kasten((.3, -.72, 1.7), (.22, .12, .26), glut())
     nabe = Vector((0, -1.05, 2.5))
@@ -342,37 +356,33 @@ def muehle(name="muehle", winkel=.42):
 # ---------- Natur ----------
 def tanne(name, saat):
     b = Bau(name, saat)
-    b.rohr((0, 0, 0), (0, 0, .5), .09, .07, balken(), 7)
-    nadel = material("nadel", "#16301c", "#2b4d2a", korn=7, bump=.6)
-    for i in range(9):
-        z, q = .35 + i * .22, .66 * (1 - i / 9.6)
-        n = 13 - i
+    b.rohr((0, 0, 0), (0, 0, .5), .13, .1, balken(), 7)
+    nadel = material("nadel", "#236c38", "#459448", korn=5, bump=.5)
+    for i in range(5):
+        z, q, n = .4 + i * .38, .78 * (1 - i / 5.6), 11 - i
+        v = b.r.random()
         for j in range(n):
-            a = (j + b.r.random() * .5) * math.tau / n
-            q2 = q * b.r.uniform(.8, 1.12)
-            c, s = math.cos(a), math.sin(a)
-            sp = q * 2.4 / n
-            b.teil([(0, 0, z + .32), (c * q2 - s * sp, s * q2 + c * sp, z - .05), (c * q2 * 1.15, s * q2 * 1.15, z - .13), (c * q2 + s * sp, s * q2 - c * sp, z - .05)],
-                   [(0, 1, 2), (0, 2, 3)], nadel, .3)
+            a, c = (j + v) * math.tau / n, math.pi / n * 1.08
+            q2 = q * b.r.uniform(.92, 1.08)
+            p = lambda w, r, h: (math.cos(w) * r, math.sin(w) * r, h)
+            b.teil([(0, 0, z + .62), p(a - c, q2 * .82, z + .04), p(a, q2 * 1.1, z - .1), p(a + c, q2 * .82, z + .04)], [(0, 1, 2), (0, 2, 3)], nadel, .14)
     return b
 
 
-def laubbaum(name, saat, a="#2f4d1c", c="#5a7a2c"):
+def laubbaum(name, saat):
     b = Bau(name, saat)
-    b.rohr((0, 0, 0), (.05, 0, .85), .12, .07, balken(), 8)
-    laub = material("laub" + a, a, c, korn=9, bump=.9)
-    kerne = [(b.r.uniform(-.38, .38), b.r.uniform(-.38, .38), b.r.uniform(.95, 1.55), b.r.uniform(.3, .46)) for _ in range(9)]
-    for x, y, z, q in kerne:
-        b.kugel((x, y, z), (q * .8, q * .8, q * .7), laub, 6, .5, b.r.random() * 9)
-        for _ in range(95):
-            d = Vector((b.r.gauss(0, 1), b.r.gauss(0, 1), b.r.gauss(.25, 1))).normalized()
-            m = Vector((x, y, z)) + Vector((d.x, d.y, d.z * .85)) * q * b.r.uniform(.82, 1.08)
-            t = d.orthogonal().normalized()
+    b.rohr((0, 0, 0), (.05, 0, .85), .17, .1, balken(), 8)
+    farben = [("#2f7022", "#4f9a2c"), ("#3f7f22", "#6bab30"), ("#6b8f22", "#9dbb38")][saat % 3]
+    for k, (x, y, z, q) in enumerate([(0, 0, 1.45, .56), (.42, -.12, 1.15, .42), (-.42, -.1, 1.12, .43), (.05, -.38, 1.02, .4), (-.05, .4, 1.15, .42), (.15, .05, 1.85, .36)]):
+        laub = material(f"laub{saat % 3}", *farben, korn=5, bump=.5)
+        b.kugel((x, y, z), (q, q, q * .85), laub, 9, .22, saat + k)
+        for _ in range(46):
+            d = Vector((b.r.gauss(0, 1), b.r.gauss(0, 1), b.r.gauss(.3, 1))).normalized()
+            m = Vector((x, y, z)) + Vector((d.x, d.y, d.z * .85)) * q
+            t, g = d.orthogonal().normalized(), .12
             t.rotate(Matrix.Rotation(b.r.uniform(0, 6.3), 3, d))
             u = d.cross(t)
-            g = .085
-            m2 = m + d * .03
-            b.teil([m - t * g, m - u * g * .7, m2 + t * g, m + u * g * .7], [(0, 1, 2, 3)], laub, .35)
+            b.teil([m - t * g, m - u * g * .7, m + d * .05 + t * g, m + u * g * .7], [(0, 1, 2, 3)], laub, .16)
     return b
 
 
@@ -426,7 +436,7 @@ def wasserflaeche(ecken, durch=1):
     wasser = bpy.data.materials.new("wasser")
     wasser.use_nodes = True
     p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
-    p.inputs["Base Color"].default_value = lin("#2c4a5c" if winter else "#24505a")
+    p.inputs["Base Color"].default_value = lin("#2f7fae" if winter else "#1f7f93")
     p.inputs["Roughness"].default_value = .12
     p.inputs["Alpha"].default_value = durch
     wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
@@ -467,7 +477,7 @@ def brunnen(ort):
 
 def grasbueschel():
     halm = Bau("gras", 15)
-    gm = material("halm", "#4b6126", "#7b8a3c", korn=3)
+    gm = material("halm", "#4f8a24", "#8fbc3c", korn=3)
     for _ in range(16):
         x, y, a, h = halm.r.gauss(0, .06), halm.r.gauss(0, .06), halm.r.uniform(0, 6.3), halm.r.uniform(.08, .2)
         halm.teil([(x, y, 0), (x + .02 * math.cos(a), y + .02 * math.sin(a), 0), (x + .06 * math.sin(a), y + .06 * math.cos(a), h)], [(0, 1, 2)], gm, .3)
@@ -475,24 +485,29 @@ def grasbueschel():
 
 
 # ---------- Tiere, Blick nach +x, phase = Schritt im Laufzyklus ----------
+def auge(b, m, seite, g=1):
+    b.kugel(m, (.045 * g, .042 * g, .05 * g), material("augweiss", "#ffffff"), 8)
+    b.kugel(m + Vector((.03, seite * .006, .004)) * g, (.024 * g, .026 * g, .031 * g), dunkel(), 7)
+
+
 def vierbeiner(name, fell, bauch, phase, gross=(.36, .2, .2), z=.27, kopf=(.36, 0, .36), kr=.15, pfote=None):
     b = Bau(name, 3)
-    b.kugel((0, 0, z), gross, fell, 12, .08, 2)
-    b.kugel((.04, 0, z - .06), (gross[0] * .8, gross[1] * .85, gross[2] * .75), bauch, 10)
-    b.kugel(kopf, (kr * 1.15, kr, kr * .95), fell, 10, .06, 4)
+    b.kugel((0, 0, z), (gross[0], gross[1] * 1.12, gross[2] * 1.1), fell, 12, .05, 2)
+    b.kugel((.04, 0, z - .06), (gross[0] * .8, gross[1] * .95, gross[2] * .8), bauch, 10)
+    b.kugel(kopf, (kr * 1.25, kr * 1.15, kr * 1.12), fell, 12, .04, 4)
     for i, (x, y) in enumerate(((.2, .13), (.2, -.13), (-.2, -.14), (-.2, .14))):
         p = phase + (0 if i % 2 == 0 else math.pi)
         v, h = .08 * math.sin(p), max(0, .06 * math.cos(p))
-        b.rohr((x, y, z - .04), (x + v, y, .05 + h), .06, .045, fell, 8, .02)
-        b.kugel((x + v + .03, y, .035 + h), (.065, .045, .035), pfote or fell, 6)
+        b.rohr((x, y, z - .04), (x + v, y, .05 + h), .07, .055, fell, 8, .02)
+        b.kugel((x + v + .03, y, .035 + h), (.08, .06, .042), pfote or fell, 6)
     for s in (-1, 1):
-        b.kugel((kopf[0] + kr * .72, s * kr * .62, kopf[2] + kr * .32), (.022,) * 3, dunkel(), 6)
+        auge(b, Vector((kopf[0] + kr * .82, s * kr * .58, kopf[2] + kr * .52)), s)
     return b
 
 
 def biber(phase):
-    f = material("biberfell", "#4a2f1a", "#6e4a2a", korn=16, bump=.7)
-    b = vierbeiner("biber", f, material("biberbauch", "#7d5a38", "#8f6b45", korn=16), phase)
+    f = material("biberfell", "#6b3c1a", "#96592a", korn=16, bump=.7)
+    b = vierbeiner("biber", f, material("biberbauch", "#b07c48", "#c8935a", korn=16), phase)
     b.kugel((.5, 0, .32), (.07, .09, .06), material("biberbauch", ""), 8)
     b.kugel((.57, 0, .345), (.025, .035, .022), dunkel(), 6)
     b.kasten((.55, 0, .27), (.02, .05, .06), material("zahn", "#d8c08a"))
@@ -506,8 +521,8 @@ def biber(phase):
 
 
 def maulwurf(phase):
-    f = material("maulwurffell", "#23232b", "#3a3a45", korn=18, bump=.6)
-    rosa = material("rosa", "#b07a6c", "#c99486", korn=8)
+    f = material("maulwurffell", "#34344e", "#51517a", korn=18, bump=.6)
+    rosa = material("rosa", "#e08d80", "#f0a99a", korn=8)
     b = vierbeiner("maulwurf", f, f, phase, (.34, .22, .2), .24, (.34, 0, .27), .14, rosa)
     b.rohr((.44, 0, .27), (.55, 0, .25), .05, .025, rosa, 8)
     for s in (-1, 1):
@@ -518,12 +533,12 @@ def maulwurf(phase):
 
 
 def hamster(phase):
-    f = material("hamsterfell", "#8a5a26", "#b27c3c", korn=16, bump=.6)
-    w = material("hamsterbauch", "#cdb892", "#e2d2b0", korn=16)
+    f = material("hamsterfell", "#c4741f", "#e39a3c", korn=16, bump=.6)
+    w = material("hamsterbauch", "#eedcb4", "#fbefd0", korn=16)
     b = vierbeiner("hamster", f, w, phase, (.32, .22, .21), .27, (.31, 0, .36), .16, w)
     for s in (-1, 1):
         b.kugel((.36, s * .11, .31), (.09, .07, .07), w, 8)
-        b.kugel((.26, s * .12, .49), (.03, .045, .05), material("rosa", "#b07a6c", "#c99486", korn=8), 6)
+        b.kugel((.26, s * .12, .49), (.03, .045, .05), material("rosa", "#e08d80", "#f0a99a", korn=8), 6)
     b.kugel((.5, 0, .36), (.022, .03, .02), material("rosa", ""), 6)
     sack = material("sack", "#b39a6a", "#cdb789", korn=14)
     b.kugel((-.08, 0, .56), (.23, .17, .14), sack, 10, .25, 3)
@@ -548,7 +563,7 @@ def schale(b, m, r, x0, x1, bogen, mat, nx=10, nw=22):
     b.teil(p, f, mat, 0)
 
 
-def widder(phase, farbe="#8e2a1f"):
+def widder(phase, farbe="#c62c1c"):
     """Nahkampf: Widder mit gesenktem Kopf und schweren Hörnern. Die Farbe der Decke kennzeichnet das Dorf."""
     wolle = material("wolle", "#8b806b", "#bdb199", korn=20, bump=1)
     kopf, horn = material("widderkopf", "#2f2620", "#4a3c31", korn=14, bump=.5), material("horn", "#8a7049", "#c0a474", korn=12, bump=.5)
@@ -577,8 +592,7 @@ def widder(phase, farbe="#8e2a1f"):
     b.kugel(k + Vector((.175, 0, -.135)), (.06, .058, .055), kopf, 8)
     b.kugel(k + Vector((-.03, 0, .1)), (.09, .08, .05), wolle, 6)
     for s in (-1, 1):
-        b.kugel(k + Vector((.07, s * .088, .03)), (.018,) * 3, material("auge", "#c98f2c", rau=.3), 6)
-        b.kugel(k + Vector((.082, s * .1, .03)), (.01,) * 3, dunkel(), 5)
+        auge(b, k + Vector((.085, s * .08, .045)), s, .85)
         b.kugel(k + Vector((.215, s * .025, -.12)), (.012,) * 3, dunkel(), 5)
         punkte = []
         for i in range(15):              # Schnecke: nach hinten, unten und wieder nach vorn
@@ -593,7 +607,7 @@ def widder(phase, farbe="#8e2a1f"):
     return b
 
 
-def eichhoernchen(phase, farbe="#8e2a1f", wurf="schnee"):
+def eichhoernchen(phase, farbe="#c62c1c", wurf="schnee"):
     """Fernkampf: aufgerichtetes Eichhörnchen mit erhobenem Geschoss (wurf: "schnee" oder "schwamm").
     Halstuch und Tasche kennzeichnen das Dorf."""
     fell = material("hoernchenfell", "#5a2e17", "#8a4d27", korn=16, bump=.7)
@@ -631,7 +645,7 @@ def eichhoernchen(phase, farbe="#8e2a1f", wurf="schnee"):
     b.kugel(k + Vector((.09, 0, -.085)), (.085, .06, .045), hell, 8)
     b.kugel(k + Vector((.212, 0, -.03)), (.02, .024, .018), dunkel(), 6)
     for s in (-1, 1):
-        b.kugel(k + Vector((.085, s * .098, .03)), (.032, .02, .032), dunkel(), 7)
+        auge(b, k + Vector((.105, s * .08, .045)), s, .95)
         b.rohr(k + Vector((-.03, s * .08, .09)), k + Vector((-.05, s * .115, .23)), .045, .018, fell, 8)
         b.rohr(k + Vector((-.05, s * .115, .21)), k + Vector((-.075, s * .135, .33)), .022, .002, rute, 6)   # Ohrpinsel
     # Halstuch, vorn und hinten als Zipfel, dazu die Tasche mit Vorrat
@@ -658,7 +672,7 @@ def eule(phase):
     b.kasten((-.3, 0, .5), (.22, .2, .03), f)
     for s in (-1, 1):
         b.kugel((.35, s * .055, .6), (.03, .06, .06), h, 8)
-        b.kugel((.375, s * .055, .605), (.016, .024, .024), dunkel(), 6)
+        auge(b, Vector((.375, s * .058, .61)), 0, .9)
         w = .75 * math.sin(phase)
         for i in range(7):
             q = .13 + i * .085
@@ -694,9 +708,14 @@ def stufe(a, b, x):
 
 
 # ---------- Rendern ----------
+def tageslicht():
+    """Sonne und Himmel für Karte, Gebäude und Tiere."""
+    licht(6.6 if winter else 5.2, himmel=("#a9c6f2" if winter else "#a8c6ee", 1.25), weich=1.2)
+
+
 def licht(sonne=3.6, winkel=(50, 0, -38), himmel=("#9db4c9", .75), weich=2.5):
     s = bpy.data.objects.new("sonne", bpy.data.lights.new("sonne", "SUN"))
-    s.data.energy, s.data.color, s.data.angle = sonne, (1, .87, .68), math.radians(weich)
+    s.data.energy, s.data.color, s.data.angle = sonne, (1, .9, .72), math.radians(weich)
     s.rotation_euler = [math.radians(x) for x in winkel]
     bpy.context.collection.objects.link(s)
     w = bpy.context.scene.world = bpy.data.worlds.new("himmel")
@@ -705,7 +724,7 @@ def licht(sonne=3.6, winkel=(50, 0, -38), himmel=("#9db4c9", .75), weich=2.5):
     bg.inputs[0].default_value, bg.inputs[1].default_value = lin(himmel[0]), himmel[1]
 
 
-def rendern(pfad, breite, hoehe, massstab, blick=(0, 0, 0), neigung=52, drehung=0, proben=48, frei=False, ansicht="AgX", schauen="AgX - Medium High Contrast"):
+def rendern(pfad, breite, hoehe, massstab, blick=(0, 0, 0), neigung=52, drehung=0, proben=48, frei=False, kontur=0, ansicht="AgX", schauen="AgX - Punchy"):
     sc = bpy.context.scene
     k = bpy.data.objects.new("kamera", bpy.data.cameras.new("kamera"))
     k.data.type, k.data.ortho_scale, k.data.clip_end = "ORTHO", massstab, 300
@@ -723,3 +742,70 @@ def rendern(pfad, breite, hoehe, massstab, blick=(0, 0, 0), neigung=52, drehung=
     sc.view_settings.view_transform, sc.view_settings.look = ansicht, schauen
     sc.render.filepath = pfad
     bpy.ops.render.render(write_still=True)
+    if kontur:
+        konturieren(pfad, kontur)
+
+
+# ---------- Kontur ----------
+def konturieren(pfad, staerke):
+    """Zeichnet um alles, was sich von seinem Hintergrund abhebt, eine feine dunkle Linie. staerke: Deckkraft.
+    Dafür entsteht ein zweites Bild, das nur die Entfernung zur Kamera enthält, in doppelter Auflösung."""
+    import numpy as np
+    from PIL import Image, ImageEnhance
+    from scipy.ndimage import gaussian_filter
+    sc = bpy.context.scene
+    b, h, je = sc.render.resolution_x, sc.render.resolution_y, 2 * max(sc.render.resolution_x, sc.render.resolution_y) / sc.camera.data.ortho_scale
+    m = bpy.data.materials.new("entfernung")
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    n.clear()
+    kam, spanne, glut_, aus = (n.new("ShaderNode" + x) for x in ("CameraData", "MapRange", "Emission", "OutputMaterial"))
+    spanne.inputs[1].default_value, spanne.inputs[2].default_value = 40, 120
+    l.new(kam.outputs["View Z Depth"], spanne.inputs[0])
+    l.new(spanne.outputs[0], glut_.inputs[0])
+    l.new(glut_.outputs[0], aus.inputs[0])
+    for o in sc.objects:
+        o.is_shadow_catcher = False
+        o.hide_render = o.name.startswith("rauch")
+    bpy.context.view_layer.material_override = m
+    c = sc.cycles
+    c.samples, c.use_denoising, c.pixel_filter_type, c.filter_width = 1, False, "BOX", .01
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.film_transparent = 2 * b, 2 * h, False
+    sc.view_settings.view_transform, sc.view_settings.look = "Raw", "None"
+    e = sc.render.image_settings
+    e.file_format, e.color_mode, e.color_depth = "PNG", "BW", "16"
+    sc.render.filepath = tief = str(pfad)[:-4] + "-tiefe.png"
+    bpy.ops.render.render(write_still=True)
+    t, k = np.asarray(Image.open(tief)).astype(np.float32) / 65535 * 80, 0
+    for achse in (0, 1):               # Die Linie liegt außen: auf dem Bildpunkt, der weiter weg ist als sein Nachbar
+        for d in (-3, 3):
+            k = np.maximum(k, t - np.roll(t, d, achse))
+    k[:4] = k[-4:] = 0
+    k[:, :4] = k[:, -4:] = 0
+    linie = np.clip((k - 3.6 / je - .12) / .3, 0, 1)
+    linie = gaussian_filter(linie, .7).reshape(h, 2, b, 2).mean((1, 3))[..., None] * staerke
+    bild = Image.open(pfad)
+    rgb = np.asarray(ImageEnhance.Color(bild.convert("RGB")).enhance(1.12)).astype(np.float32)
+    if bild.mode == "RGBA":
+        alt = np.asarray(bild.getchannel("A")).astype(np.float32)[..., None] / 255
+        neu = linie + alt * (1 - linie)
+        rgb = (np.array(TINTE) * linie + rgb * alt * (1 - linie)) / np.maximum(neu, 1e-4)
+        rgb = np.concatenate([rgb, neu * 255], -1)
+    else:
+        rgb = rgb * (1 - linie) + np.array(TINTE) * linie
+    Image.fromarray(rgb.clip(0, 255).astype("uint8")).save(pfad)
+    Path(tief).unlink()
+
+
+def schnee_aufhellen(bild):
+    """Schnee kommt mittelgrau aus der Kamera. Hebt helle, farblose Töne an und lässt sie leicht ins Blaue gehen, Farben und Schatten bleiben."""
+    import numpy as np
+    from PIL import Image
+    alles = np.asarray(bild).astype(np.float32)
+    v = alles[..., :3]
+    hell = v @ np.array([.3, .59, .11], np.float32)
+    grau = np.clip(1.5 - (v.max(-1) - v.min(-1)) / 40, 0, 1)[..., None]
+    neu = np.interp(hell, [0, 80, 130, 188, 225, 255], [0, 80, 140, 226, 246, 255])
+    ziel = v * (neu / np.maximum(hell, 1))[..., None] + np.clip((hell - 130) / 60, 0, 1)[..., None] * np.array([-5, 0, 7])
+    v = np.clip(v + (ziel - v) * grau, 0, 255)
+    return Image.fromarray(np.concatenate([v, alles[..., 3:]], -1).astype(np.uint8), bild.mode)

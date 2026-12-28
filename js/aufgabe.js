@@ -1,6 +1,7 @@
 // Aufgabenfenster: Tastenfeld, Prüfung, Tippleiter. Das Thema liefert die Vorlagen.
 import { stellen, pruefen, kennung } from "./aufgaben/stellen.js";
 import { anhalten } from "./figuren.js";
+import { funken } from "./funken.js";
 
 const el = (id) => document.getElementById(id);
 const fenster = el("aufgabe"), felder = el("aufgabe-zeilen"), haupt = el("aufgabe-haupt"), tippKnopf = el("aufgabe-tipp");
@@ -27,6 +28,7 @@ function melden(html, art = "") {
 }
 
 function zeigen(optionen) {
+  el("aufgabe-tier").classList.remove("jubelt");
   aufgabe = stellen(lauf.typ, lauf.stufe, { ...optionen, gesperrt: lauf.gesperrt });
   zuletzt.set(lauf.typ, [aufgabe, ...(zuletzt.get(lauf.typ) ?? [])].slice(0, 2));
   eingaben = (aufgabe.loesung ?? []).map(() => "");
@@ -90,6 +92,8 @@ function auswerten(werte, knopf) {
     zustand = "geloest";
     falsch = [];
     knopf?.classList.add("stimmt");
+    el("aufgabe-tier").classList.add("jubelt");
+    funken(el("aufgabe-tier"), "50%", "50%", { anzahl: 20, weite: 190 });
     melden(`<strong>Richtig.</strong> ${lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) })}`, "gut");
     auffrischen();
     haupt.focus({ preventScroll: true });
@@ -153,11 +157,13 @@ function schliessen(weiter) {
 // geloest({ tipps, versuche, ersterVersuch, kennung }): wird je Fenster genau einmal bei richtiger Antwort gerufen
 // und liefert den Text dazu, weiter(): danach. tipp(stufe): bei jedem Tipp. falsch(): nur bei der ersten falschen Antwort.
 // neuNachFehler: Bei Auswahlaufgaben gibt es nach einer falschen Antwort neue Zahlen, damit Durchprobieren nichts bringt.
+// tier: Bild des Tiers neben der Überschrift.
 // gesperrt: Kennungen von Aufgaben, die nicht noch einmal kommen sollen.
 export function aufgabeStellen(auftrag) {
   lauf = auftrag;
   el("aufgabe-titel").textContent = auftrag.titel;
   el("aufgabe-typ").textContent = auftrag.typ.titel;
+  el("aufgabe-tier").style.backgroundImage = auftrag.tier;
   ersterVersuch = true;
   zeigen(frische(auftrag.typ));
   anhalten(true);

@@ -237,9 +237,9 @@ def karte_rendern(ziel, breite, proben):
     auf = lambda x, y, d=0: (x, y, hoehe(x, y) + d)
     ton = lambda *c: [np.array(lin(h)[:3]) for h in c]
     if bau.winter:
-        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#c9d4de", "#e2e9ee", "#cfd3cf", "#8f8171", "#b9c3c8", "#77797c", "#55585d", "#20405a")
+        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#d3e4f4", "#f4f9fd", "#dfeaf4", "#a58d78", "#b4cbda", "#7f8aa0", "#565f7c", "#1d5a86")
     else:
-        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#4a5e26", "#6f7f35", "#8a8a43", "#8a6b43", "#b9a271", "#9c9582", "#5a5348", "#17414f")
+        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#5c8e22", "#86ae32", "#b4bc48", "#b98a4e", "#e0c583", "#b3a994", "#6f655c", "#125c74")
     f = np.broadcast_to(gras1, (*X.shape, 3))
     misch = lambda f, c, t: f + (c - f) * np.clip(t, 0, 1)[..., None]
     f = misch(f, gras2, .5 + .5 * rausch(.5, .5, 0) + .3 * rausch(2.7, 2.7, 4))
@@ -279,15 +279,15 @@ def karte_rendern(ziel, breite, proben):
                 if i % 2:
                     b.kasten((q.x, q.y - .1, z + 1.32), (.3, .2, .24), stein(), streu=.2)
         b.objekt()
-    burg(BURG, "#8e2a1f", 2)
-    burg(GERDABURG, "#4b5a2a", 4)
+    burg(BURG, "#c62c1c", 2)
+    burg(GERDABURG, "#2f7d2a", 4)
     brunnen(auf(S[0] - .4, S[1] + 1.2))
 
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
     if bau.winter:
         laub = [kahlbaum(f"kahl{i}", i + 20).netz() for i in range(4)]
     else:
-        laub = [laubbaum(f"laub{i}", i + 20, *c).netz() for i, c in enumerate([("#2f4a1c", "#587530"), ("#3a5220", "#6c8236"), ("#4a5522", "#7a7d35")])]
+        laub = [laubbaum(f"laub{i}", i + 20).netz() for i in range(3)]
     steine = [fels(f"fels{i}", i + 1).netz() for i in range(4)]
     baeume, felsen, buesche, halme = bewuchs()
     for x, y, nadel, w, g, n in baeume:
@@ -300,8 +300,8 @@ def karte_rendern(ziel, breite, proben):
     halm = grasbueschel()
     for x, y in halme[::4 if bau.winter else 1]:
         setze(halm, auf(x, y), zufall.uniform(0, 6), zufall.uniform(.7, 1.4))
-    licht(3.3 if bau.winter else 4.3, himmel=("#b4c4d8" if bau.winter else "#a9bccd", 1.0))
-    rendern(ziel, breite, round(breite * KH / KB), KB / EINHEIT, neigung=NEIGUNG, proben=proben)
+    tageslicht()
+    rendern(ziel, breite, round(breite * KH / KB), KB / EINHEIT, neigung=NEIGUNG, proben=proben, kontur=.72)
 
 
 if __name__ == "__main__":
@@ -309,3 +309,6 @@ if __name__ == "__main__":
     bau.winter = "winter" in sys.argv
     if len(sys.argv) > 1:
         karte_rendern(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1100, int(sys.argv[3]) if len(sys.argv) > 3 else 12)
+        if bau.winter:
+            from PIL import Image
+            schnee_aufhellen(Image.open(sys.argv[1]).convert("RGB")).save(sys.argv[1])

@@ -15,7 +15,7 @@ OBEN = dict(neigung=0, frei=True, proben=48)
 def neu():
     leeren()
     _leere_materialien()
-    licht(3.4, (42, 0, -40), ("#c4ccd4", .8), 4)
+    licht(5.6, (42, 0, -40), ("#dfe6ee", 1.2), 4)
 
 
 def _leere_materialien():
@@ -68,10 +68,10 @@ if teil == "tafel":
     neu()
     W, H, R = 12, 9, .6
     b = Bau("tafel", 3)
-    dunkelholz = material("dunkelholz", "#33200f", "#553820", korn=3, streck=(.35, 5, 1), bump=.6)
-    hochkant = material("hochkant", "#33200f", "#553820", korn=3, streck=(5, .35, 1), bump=.6)
-    fuell = material("fuellung", "#2a1a0d", "#432b17", korn=3, streck=(.35, 5, 1), bump=.5)
-    b.kasten((0, 0, -.1), (W - .2, H - .2, .1), dunkel())
+    dunkelholz = material("dunkelholz", "#7a4a22", "#a5692f", korn=3, streck=(.35, 5, 1), bump=.6)
+    hochkant = material("hochkant", "#7a4a22", "#a5692f", korn=3, streck=(5, .35, 1), bump=.6)
+    fuell = material("fuellung", "#3f2510", "#523116", korn=3, streck=(.35, 5, 1), bump=.5)
+    b.kasten((0, 0, -.02), (W - .2, H - .2, .1), material("fuge", "#2c1809"))
     for i in range(9):
         b.kasten((0, -H / 2 + (i + .5), 0), (W - .2, .97, .1), fuell, streu=.12)
     for s in (-1, 1):
@@ -91,13 +91,13 @@ if teil == "tafel":
 
 if teil == "knoepfe":
     # Je 6 x 1,6 Einheiten
-    for name, farben in {"stein": ("#8b8574", "#aaa391"), "gewaehlt": ("#b98a36", "#dcb159"), "rot": ("#6d1f17", "#8d2f22"), "grau": ("#5b584f", "#6f6b60")}.items():
+    for name, farben in {"stein": ("#b9ad92", "#d6cbb0"), "gewaehlt": ("#de8a12", "#f4b02a"), "rot": ("#8f1c10", "#b62c19"), "grau": ("#7d776a", "#969080")}.items():
         neu()
         W, H = 6, 1.6
         e = .16
         um = [(-W / 2 + e, -H / 2), (W / 2 - e, -H / 2), (W / 2, -H / 2 + e), (W / 2, H / 2 - e), (W / 2 - e, H / 2), (-W / 2 + e, H / 2), (-W / 2, H / 2 - e), (-W / 2, -H / 2 + e)]
         m = material("k" + name, *farben, korn=7, bump=.45, rau=.7)
-        platte(um, 0, .3, material("rand" + name, "#3a2a18", "#4d3a24", korn=5), .05)
+        platte(um, 0, .3, material("rand" + name, "#4e2f16", "#6a4422", korn=5), .05)
         platte([(x * .972, y * .9) for x, y in um], .1, .42, m, .09)
         rendern(f"{ziel}/knopf-{name}.png", 720, 192, W, **OBEN)
 
@@ -122,7 +122,7 @@ def schild(farbe, farbe2, spaltung):
 
 
 if teil == "wappen":
-    for klasse, f, g in ((7, "#7e1f18", "#64150f"), (8, "#1d4470", "#143456"), (9, "#4c2a5c", "#3a1e47"), (10, "#23512f", "#193d23")):
+    for klasse, f, g in ((7, "#c62c1c", "#a01f12"), (8, "#2468ae", "#184c86"), (9, "#7a3c98", "#5c2a76"), (10, "#2f8a44", "#216b32")):
         neu()
         schild(f, g, "pfahl")
         text(str(klasse), 2.5 if klasse < 10 else 2.05, gold(), (0, .2, .36))
@@ -131,7 +131,7 @@ if teil == "wappen":
     buegel = [(math.cos(a) * q, .32 + math.sin(a) * q * .9) for q, w in ((.56, 1), (.45, -1)) for a in [math.pi * i / 14 for i in range(15)][::w]]
     hammer = [(-.09, -.8), (.09, -.8), (.09, .22), (.5, .22), (.56, .3), (.56, .58), (.5, .66), (-.4, .66), (-.66, .46), (-.66, .38), (-.4, .22), (-.09, .22)]
     fuchs = gespiegelt([(0, -.78), (.16, -.6), (.3, -.3), (.62, -.02), (.6, .3), (.66, .78), (.3, .5), (0, .42)])
-    for name, f, g, form in (("gerda", "#4b5a2a", "#3b4820", kessel), ("ferdl", "#274a63", "#1c394e", hammer), ("franzi", "#8a4a18", "#6e3810", fuchs)):
+    for name, f, g, form in (("gerda", "#2f7d2a", "#22641f", kessel), ("ferdl", "#2f74a0", "#215a80", hammer), ("franzi", "#cf6f1c", "#ab5612", fuchs)):
         neu()
         schild(f, g, "pfahl")
         platte(form, .3, .46, gold(), .05)
@@ -146,6 +146,6 @@ if teil == "wappen":
 
 if teil == "titel":
     neu()
-    text("Rechenstein", 2, material("goldtext", "#b98230", "#ecc46c", rau=.32, metall=.75, korn=2, bump=.15), (0, 0, .3), .09, .035)
+    text("Rechenstein", 2, material("goldtext", "#df8812", "#ffc53a", rau=.4, metall=.25, korn=2, bump=.15), (0, 0, .3), .09, .035)
     text("Rechenstein", 2, material("rand", "#1d120a", "#2a1b10"), (0, 0, .08), .1, .11)
     rendern(f"{ziel}/titel.png", 1300, 300, 9.4, **OBEN)

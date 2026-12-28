@@ -12,7 +12,7 @@ FEIN = 1.5                                   # Bildpunkte je CSS-Pixel
 DX, DY, B, H = -8, -166, 64, 40              # Ausschnitt in CSS-Pixeln, gemessen ab der Burg
 
 for jahr in ("sommer", "winter"):
-    karte = Image.open(WURZEL / "grafik" / jahr / "karte-0.jpg").convert("RGB")
+    karte = Image.open(WURZEL / "grafik" / jahr / "karte-0.webp").convert("RGB")
     x, y = KARTE["burg"][0] + DX, KARTE["burg"][1] + DY
     stueck = karte.crop([round(v * FEIN) for v in (x, y, x + B, y + H)])
     maske = Image.new("L", stueck.size)

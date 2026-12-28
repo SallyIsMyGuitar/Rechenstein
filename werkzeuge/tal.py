@@ -37,8 +37,8 @@ def hoehe(x, y, df=None):
 
 N, G = 340, 26
 punkte, farben, flaechen = [], [], []
-gras1, gras2, gras3 = (Vector(lin(c)[:3]) for c in (("#c9d4de", "#e2e9ee", "#cfd3cf") if bau.winter else ("#4a5e26", "#6f7f35", "#8a8a43")))
-erde, sand, felsf = (Vector(lin(c)[:3]) for c in (("#8f8171", "#b3bfc6", "#7f8184") if bau.winter else ("#8a6b43", "#a48f62", "#7d776a")))
+gras1, gras2, gras3 = (Vector(lin(c)[:3]) for c in (("#d3e4f4", "#f4f9fd", "#dfeaf4") if bau.winter else ("#5c8e22", "#86ae32", "#b4bc48")))
+erde, sand, felsf = (Vector(lin(c)[:3]) for c in (("#a58d78", "#b3bfc6", "#7f8184") if bau.winter else ("#b98a4e", "#a48f62", "#7d776a")))
 for i in range(N + 1):
     for j in range(N + 1):
         x, y = -G - 6 + 2 * G * i / N, -G + 3 + 2 * G * j / N
@@ -74,7 +74,7 @@ haus("baeckerei", 2.7, 1.9, deck=schiefer(), saat=8, tor=True).objekt(auf(1.9, -
 haus("kate", 1.9, 1.5, .95, 1.1, deck=stroh(), saat=5).objekt(auf(-4.6, -1.1), .5)
 haus("scheune", 2.2, 1.7, 1.1, 1.1, saat=12, tor=True).objekt(auf(-.4, 4.4), -.15)
 muehle().objekt(auf(4.6, .3), -.35)
-turm("bergfried", 3.5, .95, "#8e2a1f", dachform=False).objekt(auf(2.4, 6.2))
+turm("bergfried", 3.5, .95, "#c62c1c", dachform=False).objekt(auf(2.4, 6.2))
 turm("wachturm", 2.2, .62, "#1f4a73", 7).objekt(auf(9.4, 6.6))
 
 # Mauer am Bergfried
@@ -139,7 +139,7 @@ brunnen(auf(.15, .85))
 
 # ---------- Wald, Felsen, Gras ----------
 tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
-laub = [laubbaum(f"laub{i}", i + 20, *f).netz() for i, f in enumerate([("#2f4a1c", "#587530"), ("#3a5220", "#6c8236"), ("#4a5522", "#7a7d35")])]
+laub = [laubbaum(f"laub{i}", i + 20).netz() for i in range(3)]
 if bau.winter:
     laub = [kahlbaum(f"kahl{i}", i + 20).netz() for i in range(4)]
 steine = [fels(f"fels{i}", i + 1).netz() for i in range(4)]
@@ -199,6 +199,9 @@ for (x, y, z), s in (((-3.35, 2.4, 3.1), 1), ((1.2, -1.15, 3.1), 2)):
         b.kugel((x + i * .13 + b.r.uniform(-.05, .05), y + i * .04, z + i * .2), (q, q, q * .85), r, 7, .5, i)
     b.objekt(glatt=True)
 
-licht(3.3 if bau.winter else 4.3, himmel=("#b4c4d8" if bau.winter else "#a9bccd", 1.0))
+tageslicht()
 # Der Dorfplatz liegt bei etwa drei Vierteln der Breite, denn links steht im Menü die Tafel.
-rendern(ziel, breite, int(breite * .72), 36, blick=(-9.6, -1.3, 0), neigung=48, proben=proben)
+rendern(ziel, breite, int(breite * .72), 36, blick=(-9.6, -1.3, 0), neigung=48, proben=proben, kontur=.72)
+if bau.winter:
+    from PIL import Image
+    schnee_aufhellen(Image.open(ziel).convert("RGB")).save(ziel)

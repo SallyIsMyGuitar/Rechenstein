@@ -9,6 +9,9 @@ import { wegSuchen } from "./wege.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
 import { figur, beiTakt, anhalten } from "./figuren.js";
+import { hintergrund, quelle } from "./bildquelle.js";
+import { funken } from "./funken.js";
+import { wetter } from "./wetter.js";
 import {
   ROHSTOFFE, START, BONUS, BONUSPAUSE, MEISTER, FREIE_EINHEITEN, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
@@ -43,6 +46,7 @@ if (!partie?.wahl) location.replace("index.html");
 if (partie?.wahl && !Array.isArray(partie.bauten)) partie = { wahl: partie.wahl, bauten: [] };
 const jahreszeit = jahreszeitLesen(partie?.wahl?.jahreszeit), jahr = JAHRESZEITEN[jahreszeit];
 const BILDER = MASSE[jahreszeit], ORDNER = `grafik/${jahreszeit}`;
+document.body.classList.remove(...Object.keys(JAHRESZEITEN));
 document.body.classList.add(jahreszeit);
 const istOrt = (o) => Array.isArray(o) && o.length === 2 && o.every(Number.isFinite) && o[0] > 0 && o[1] > 0 && o[0] < KARTE.breite && o[1] < KARTE.hoehe;
 // Alle Gebäude in der Reihenfolge, in der sie entstanden sind: { id, typ, ort, ausbau } und was zur Darstellung gehört
@@ -88,7 +92,7 @@ function bild(name, [x, y], klasse = "", m = BILDER[name], ordner = ORDNER) {
   d.className = `objekt ${klasse}`;
   Object.assign(d.style, {
     left: `${x - m.x}px`, top: `${y - m.y}px`, width: `${m.b}px`, height: `${m.h}px`,
-    zIndex: Math.round(y), backgroundImage: `url("${ordner}/${name}.webp")`,
+    zIndex: Math.round(y), backgroundImage: hintergrund(`${ordner}/${name}.webp`),
   });
   ebene.append(d);
   return d;
@@ -173,7 +177,7 @@ function dorfBeleben(sofort) {
   while (haeuser < KARTE.haeuser.length && anzahl >= 2 + haeuser * 3) {
     const ort = KARTE.haeuser[haeuser];
     bild(`haus-${haeuser}`, ort, sofort ? "" : "waechst");
-    rauch(ort, [[-25, -95]]);
+    rauch(ort, [[-26, -107]]);
     haeuser += 1;
   }
 }
@@ -191,7 +195,7 @@ function gerdaFertig({ id, typ, ort }, neu) {
   while (gerdaHaeuser < KARTE.gerdahaeuser.length && gerdaBauten.size >= 2 + gerdaHaeuser * 2) {
     const o = KARTE.gerdahaeuser[gerdaHaeuser];
     bild(`haus-${gerdaHaeuser % 3}`, o, neu ? "waechst" : "");
-    rauch(o, [[-25, -95]]);
+    rauch(o, [[-26, -107]]);
     gerdaHaeuser += 1;
   }
 }
@@ -247,8 +251,9 @@ function wichtig(text, art = "") {
 }
 
 // Stellt eine Aufgabe und führt die Statistik.
-function frage({ typ, geloest: beiLoesung, ...rest }) {
+function frage({ typ, tier, geloest: beiLoesung, ...rest }) {
   aufgabeStellen({
+    tier: hintergrund(`grafik/figur-${tier}.webp`),
     ...rest,
     typ: TYPEN[typ],
     stufe: partie.wahl.stufe,
@@ -284,6 +289,7 @@ function lohnAufgabe(rohstoff) {
   const lohn = `${BONUS[rohstoff]} ${ROHSTOFFE[rohstoff]}`;
   frage({
     typ: ueben(false),
+    tier: { holz: "biber", stein: "maulwurf", brot: "hamster" }[rohstoff],
     titel: `Aufgabe für ${lohn}`,
     knopf: "Zurück ins Dorf",
     neuNachFehler: true,
@@ -312,6 +318,7 @@ function bauWunsch(typ, ort) {
   if (meister[typ] >= MEISTER) return bauen(typ, ort);
   frage({
     typ,
+    tier: GEBAEUDE[typ].tier ?? "wache",
     titel: `${GEBAEUDE[typ].name} bauen`,
     knopf: "Bauen",
     geloest: ({ tipps }) => loesungZaehlen(typ, tipps, `${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`),
@@ -333,6 +340,7 @@ function ausbauWunsch(bau) {
   const { typ } = bau;
   frage({
     typ: "ausbau",
+    tier: GEBAEUDE[typ].tier ?? "wache",
     titel: `${GEBAEUDE[typ].name} ausbauen`,
     knopf: "Ausbauen",
     geloest: () => "Der Ausbau kann beginnen.",
@@ -343,6 +351,7 @@ function ausbauWunsch(bau) {
       bau.ausbau = true;
       sichern();
       bannerZeigen(bau, true);
+      funken(ebene, bau.ort[0], bau.ort[1] - 40, { anzahl: 18, weite: 130 });
       euleZurBaustelle(bau.ort);
       melden(`${GEBAEUDE[typ].name} ausgebaut.`);
       truppe.zug();
@@ -371,6 +380,7 @@ function bauen(typ, ort) {
     if (beendet) return;
     bau.imBau = false;
     gebaeudeZeigen(bau, true);
+    funken(ebene, ort[0], ort[1] - 40, { anzahl: 18, weite: 130 });
     dorfBeleben(false);
     aktualisieren();
     const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(bau.id);
@@ -403,6 +413,7 @@ function truppenWunsch(id, art) {
     if (frei[art] > 0) return ausbilden(true);
     return frage({
       typ: ueben(true),
+      tier: art,
       titel: `${name} ausbilden: Wiederholung`,
       knopf: "Ausbilden",
       neuNachFehler: true,
@@ -416,6 +427,7 @@ function truppenWunsch(id, art) {
   }
   frage({
     typ: art,
+    tier: art,
     titel: `${name} ausbilden`,
     knopf: "Ausbilden",
     geloest: ({ tipps, versuche }) => loesungZaehlen(art, tipps, `Die nächsten ${FREIE_EINHEITEN} Ausbildungen sind frei: ${name}. Danach kommt jeweils eine Wiederholungsaufgabe.`, versuche),
@@ -600,7 +612,7 @@ function aktualisieren() {
 const fortschritt = new Map();
 const symbol = (r) => {
   const s = document.createElement("img");
-  s.src = `grafik/symbol-${r}.webp`;
+  s.src = quelle(`grafik/symbol-${r}.webp`);
   s.alt = ROHSTOFFE[r];
   return s;
 };
@@ -710,6 +722,7 @@ function siegZeigen() {
   }));
   lernstandFuellen(el("sieg-lernstand"));
   el("sieg").showModal();
+  for (let i = 0; i < 4; i++) funken(el("sieg-konfetti"), `${[50, 12, 88, 50][i]}%`, `${[30, 60, 50, 20][i]}%`, { anzahl: 20, weite: 260, fall: 120, dauer: 1.6, nach: i * 0.25 });
 }
 el("sieg-menue").addEventListener("click", () => location.replace("index.html"));
 // Der einzige Weg führt ins Hauptmenü. Manche Browser schließen Fenster beim zweiten Escape trotzdem, dann öffnet es sich wieder.
@@ -724,13 +737,10 @@ function leisteBauen() {
     k.type = "button";
     k.id = `karte-${typ}`;
     k.className = "karte";
-    const m = BILDER[typ], [kx, ky, kb, kh] = m.kern, s = Math.min(74 / kh, 124 / kb);
+    const [, , kb, kh] = BILDER[typ].kern, s = Math.min(74 / kh, 124 / kb);
     const b = document.createElement("span");
     b.className = "karte-bild";
-    Object.assign(b.style, {
-      width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: `url("${ORDNER}/${typ}.webp")`,
-      backgroundSize: `${m.b * s * (typ === "muehle" ? 8 : 1)}px ${m.h * s}px`, backgroundPosition: `${-kx * s}px ${-ky * s}px`,
-    });
+    Object.assign(b.style, { width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: hintergrund(`${ORDNER}/${typ}-karte.webp`) });
     const name = document.createElement("span");
     name.className = "karte-name";
     name.textContent = g.name;
@@ -757,6 +767,7 @@ if (partie?.wahl) {
   const thema = lernbereiche(w.klasse, w.gruppe)?.find((t) => t.nr === w.thema)?.titel ?? "";
   el("thema").textContent = `${thema}, ${STUFENNAMEN[w.stufe]}`;
   leisteBauen();
+  wetter(el("wetter"), jahreszeit);
   el("vorrat").append(...Object.keys(ROHSTOFFE).map((r) => {
     const li = document.createElement("li"), zahl = document.createElement("strong"), rate = document.createElement("small");
     zahl.id = `vorrat-${r}`;
@@ -768,7 +779,7 @@ if (partie?.wahl) {
   new ResizeObserver(() => document.body.style.setProperty("--leiste", `${el("leiste").offsetHeight}px`)).observe(el("leiste"));
   Object.assign(el("welt").style, { width: `${KARTE.breite}px`, height: `${KARTE.hoehe}px` });
   // Die Karte liegt in Kacheln, damit das iPad nur den sichtbaren Teil im Bildspeicher halten muss.
-  el("boden").append(...Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { src: `${ORDNER}/karte-${i}.jpg`, alt: "", draggable: false })));
+  el("boden").append(...Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { src: quelle(`${ORDNER}/karte-${i}.webp`), alt: "", draggable: false })));
   const blick = ansicht(el("ansicht"), el("welt"), KARTE.breite, KARTE.hoehe,
     { oben: 0, unten: () => el("leiste").offsetHeight - 14 });
   blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, 0.92);

@@ -1,6 +1,7 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
 import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
 import { laden, speichern } from "./speicher.js";
+import { wetter } from "./wetter.js";
 import { einfuehrung } from "./einfuehrung.js";
 
 const STUFEN = [
@@ -123,9 +124,16 @@ function nachricht() {
   }[wahl.stufe];
 }
 
+let jahreszeitJetzt = "";
 function aktualisieren() {
   el("nachricht").textContent = nachricht();
-  el("tal").src = `grafik/${wahl.jahreszeit}/tal.jpg`;
+  if (jahreszeitJetzt !== wahl.jahreszeit) {
+    jahreszeitJetzt = wahl.jahreszeit;
+    el("tal").src = `grafik/${wahl.jahreszeit}/tal.webp`;
+    document.body.classList.remove(...Object.keys(JAHRESZEITEN));
+    document.body.classList.add(wahl.jahreszeit);
+    wetter(el("wetter"), wahl.jahreszeit);
+  }
   el("start").disabled = !(thema().fertig && gegner().fertig);
   speichern("menue", wahl);
 }

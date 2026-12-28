@@ -28,7 +28,7 @@
   left: 50%;
   padding: 2px 12px;
   border-radius: 3px;
-  background: rgb(24 15 7 / .84);
+  background: var(--schild);
   color: #f3e3c0;
   font-size: 14px;
   line-height: 1.1;
@@ -55,12 +55,12 @@ input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset:
 .wappen .flaeche { flex-direction: column; gap: 2px; padding-bottom: 8px; border-radius: 6px; }
 .wappen img {
   height: 92px;
-  filter: brightness(.62) saturate(.7) drop-shadow(0 4px 3px rgb(0 0 0 / .6));
+  filter: brightness(.8) saturate(.8) drop-shadow(0 4px 3px rgb(0 0 0 / .5));
   transition: filter .15s, transform .15s;
 }
-.wappen-text { color: #bda983; font-weight: 700; }
+.wappen-text { color: #ecd6a8; font-weight: 700; }
 .wappen input:checked + .flaeche img {
-  filter: brightness(1.12) drop-shadow(0 0 9px rgb(255 205 110 / .6)) drop-shadow(0 6px 4px rgb(0 0 0 / .6));
+  filter: brightness(1.08) drop-shadow(0 0 9px rgb(255 205 110 / .6)) drop-shadow(0 6px 4px rgb(0 0 0 / .6));
   transform: scale(1.07);
 }
 .wappen input:checked + .flaeche .wappen-text { color: var(--gold); }
@@ -77,7 +77,7 @@ input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset:
 .gruppe input:checked + .flaeche,
 .stufe input:checked + .flaeche { border-image-source: url("../grafik/knopf-gewaehlt.webp"); }
 .gruppe input:not(:checked) + .flaeche,
-.stufe input:not(:checked) + .flaeche { filter: brightness(.8); }
+.stufe input:not(:checked) + .flaeche { filter: brightness(.92); }
 .gruppe input:active + .flaeche,
 .stufe input:active + .flaeche { transform: translateY(2px); }
 
@@ -107,7 +107,7 @@ input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset:
 .thema-nr { flex: none; width: 2em; font-weight: 700; color: #6b4a20; }
 .thema-name { flex: 1; }
 .thema input:checked + .flaeche {
-  background: linear-gradient(#7d2a1e, #64190f);
+  background: linear-gradient(#c93a26, #a5281a);
   box-shadow: inset 0 1px rgb(255 190 150 / .45), inset 0 -2px rgb(0 0 0 / .35), 0 2px 4px rgb(0 0 0 / .4);
   color: #fff3da;
   font-weight: 700;
@@ -127,7 +127,7 @@ h1 img { width: min(100%, 460px); height: auto; filter: drop-shadow(0 6px 6px rg
   margin: auto auto 12px;
   padding: 7px 18px;
   border-radius: 3px;
-  background: rgb(24 15 7 / .84);
+  background: var(--schild);
   box-shadow: inset 0 0 0 1px rgb(227 182 85 / .55), 0 3px 8px rgb(0 0 0 / .5);
   font-weight: 700;
   text-align: center;
@@ -140,24 +140,24 @@ h1 img { width: min(100%, 460px); height: auto; filter: drop-shadow(0 6px 6px rg
 .startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .reihe.zwei { grid-template-columns: 1fr 1fr; }
 .stufe .flaeche { justify-content: center; gap: 6px; min-height: 48px; font-weight: 800; }
-.sterne { letter-spacing: -1px; color: #5c2413; font-size: 17px; }
+.sterne { letter-spacing: -1px; color: #a02c14; font-size: 17px; }
 
 .gegner .flaeche {
   gap: 8px;
   min-height: 78px;
   padding: 6px;
   border-radius: 4px;
-  background: rgb(0 0 0 / .3);
+  background: rgb(0 0 0 / .22);
   box-shadow: inset 0 2px 5px rgb(0 0 0 / .65), 0 1px rgb(255 220 160 / .14);
 }
 .gegner { display: grid; }
 .gegner .flaeche { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 8px; }
-.gegner img { grid-row: 1 / 3; align-self: center; height: 64px; filter: brightness(.7) saturate(.75); }
+.gegner img { grid-row: 1 / 3; align-self: center; height: 64px; filter: brightness(.85) saturate(.85); }
 .gegner-name { align-self: center; font-weight: 700; line-height: 1.08; }
 .gegner-name:last-child { grid-row: 1 / 3; }
-.gegner .in-arbeit { align-self: start; color: #cdb07a; }
+.gegner .in-arbeit { align-self: start; color: #ecd6a8; }
 .gegner input:checked + .flaeche {
-  background: linear-gradient(#5c3b1a, #3c2510);
+  background: linear-gradient(#a5692f, #7a4a22);
   box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgb(0 0 0 / .5);
 }
 .gegner input:checked + .flaeche img { filter: none; }
