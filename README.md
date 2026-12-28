@@ -128,7 +128,7 @@ python uebernehmen.py ../../bilder           # verkleinert alles, legt es in gra
 - `js/start.js` holt vor jeder Partie alle Grafiken der gewählten Jahreszeit, die gemeinsamen Grafiken und die Schriften. Welche das sind und wie groß, steht in `js/dateien.js`.
 - Der Balken zählt die wirklich angekommenen Bytes der Grafiken. Schriften zählen, sobald sie geladen sind.
 - Aus dem Cache geht es sofort weiter, eine künstliche Wartezeit gibt es nicht.
-- Fehlt eine Datei, startet das Spiel ohne sie. Kommt 10 Sekunden lang nichts mehr an (`STILLSTAND`), startet es ebenfalls.
+- Bricht eine Verbindung ab, wird die Grafik einmal neu angefragt. Fehlt eine Datei ganz, startet das Spiel ohne sie. Kommt 10 Sekunden lang nichts mehr an (`STILLSTAND`), startet es ebenfalls.
 - Wer Grafiken oder Schriften austauscht, ruft danach `uebernehmen.py` auf, sonst stimmen die Größen nicht.
 
 Datenmenge ohne Komprimierung durch den Server: Menü rund 0,6 MB, Start einer Partie rund 2,7 MB im Sommer und 2,8 MB im Winter.

@@ -30,7 +30,8 @@ async function vorladen(dateien) {
   async function bild(pfad, groesse) {
     let da = 0;
     try {
-      const antwort = await fetch(pfad, { signal: abbruch.signal });
+      // Bricht eine Verbindung gleich ab, lohnt ein zweiter Versuch.
+      const holen = () => fetch(pfad, { signal: abbruch.signal }), antwort = await holen().catch(holen);
       if (!antwort.ok) throw new Error(antwort.status);
       const leser = antwort.body.getReader(), teile = [];
       for (;;) {
