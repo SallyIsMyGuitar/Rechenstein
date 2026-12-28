@@ -13,9 +13,18 @@ export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik"
     el, tempo, flughoehe, x: 0, y: 0, ziel: [], pause: 0, strecke: 0, bild: "", fertig: null,
     stellen(x, y) { f.x = x; f.y = y; malen(f, 6); },
     // Läuft die Punkte ab und ruft danach fertig() auf.
-    gehen(punkte, fertig) { f.ziel = punkte.map((p) => [...p]); f.fertig = fertig; },
+    gehen(punkte, fertig) { f.laeuft = false; f.ziel = punkte.map((p) => [...p]); f.fertig = fertig; },
     warten(sekunden, fertig) { f.pause = sekunden; f.fertig = fertig; },
-    unterwegs: () => f.ziel.length > 0,
+    // Setzt die Figur auf einen von außen berechneten Ort und dreht sie in Laufrichtung. Liefert, ob sie sich bewegt hat.
+    ruecken(x, y) {
+      const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy / STAUCHUNG);
+      f.laeuft = d > 0.05;
+      f.x = x;
+      f.y = y;
+      f.strecke += d;
+      malen(f, f.laeuft ? (Math.round(Math.atan2(-dy / STAUCHUNG, dx) / (Math.PI / 4)) + 8) % 8 : f.richtung ?? 6);
+      return f.laeuft;
+    },
     schauen(dx, dy) { malen(f, (Math.round(Math.atan2(-dy / STAUCHUNG, dx) / (Math.PI / 4)) + 8) % 8); },
     entfernen() { figuren.delete(f); el.remove(); },
   };
@@ -25,7 +34,7 @@ export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik"
 
 function malen(f, richtung) {
   f.richtung = richtung;
-  const schritt = f.ziel.length || f.flughoehe ? Math.floor(f.strecke / (f.flughoehe ? 11 : 6)) % 4 : 0;
+  const schritt = f.ziel.length || f.laeuft || f.flughoehe ? Math.floor(f.strecke / (f.flughoehe ? 11 : 6)) % 4 : 0;
   const bild = `${-richtung * ZB}px ${-schritt * ZH}px`;
   if (bild !== f.bild) f.el.style.backgroundPosition = f.bild = bild;
   f.el.style.transform = `translate(${f.x - FUSS_X}px, ${f.y - FUSS_Y - f.flughoehe}px)`;

@@ -556,6 +556,86 @@ const vorsilben = {
   },
 };
 
+// ---------- Fernkampf: Potenzwerte vergleichen ----------
+const VERGLEICHE = "Vergleiche. Setze <, > oder = ein.";
+// links, rechts: [Term, Wert]. hinweis steht bei beiden falschen Zeichen, falle nur bei dem Zeichen, das zum typischen Fehler gehört.
+function vergleich([termL, wertL], [termR, wertR], { hinweis, falle, ...rest }) {
+  const zeichen = (l, r) => (gleich(l, r) ? "=" : l < r ? "&lt;" : "&gt;"), richtig = zeichen(wertL, wertR);
+  return {
+    auftrag: VERGLEICHE,
+    zeilen: [`${termL} <span class="luecke">?</span> ${termR}`],
+    wahl: ["&lt;", "=", "&gt;"].map((html) => ({ html, ...(html !== richtig && { fehler: falle && html === zeichen(...falle.werte) ? falle.text : hinweis }) })),
+    fehler: [],
+    ...rest,
+  };
+}
+
+const vergleichen = {
+  1() {
+    const a = ganz(2, 10), m = ganz(2, 5), tausch = Math.random() < 0.7;
+    const [b, n] = tausch ? [m, a] : [ganz(2, 10), ganz(2, 5)], l = a ** m, r = b ** n;
+    if ((a === b && m === n) || l > 1024 || r > 1024) return null;
+    return vergleich([hoch(a, m), l], [hoch(b, n), r], {
+      hinweis: "Schreibe beide Potenzen als Produkt und berechne die Werte.",
+      falle: { werte: [a * m, b * n], text: `${hoch(a, m)} heißt nicht ${a} · ${m}. Der Exponent zählt die gleichen Faktoren.` },
+      tipps: ["Was bedeutet der Exponent? Schätze nicht, rechne beide Werte aus.",
+        `Der Exponent gibt an, wie oft die Basis als Faktor vorkommt: ${hoch("a", 3)} = a · a · a.`,
+        `${hoch(3, 6)} = 729 und ${hoch(6, 3)} = 216, also ${hoch(3, 6)} &gt; ${hoch(6, 3)}`],
+    });
+  },
+  2() {
+    const b = ganz(2, 10);
+    if (Math.random() < 0.55) {
+      const n = ganz(2, b > 5 ? 3 : 5), mit = [hoch(-b, n), (-b) ** n], ohne = [`−${hoch(b, n)}`, -(b ** n)];
+      if (b ** n > 1000) return null;
+      return vergleich(...(Math.random() < 0.5 ? [mit, ohne] : [ohne, mit]), {
+        variante: n % 2 ? "ungerade" : "gerade",
+        hinweis: `Achte auf die Klammer: In ${mit[0]} ist die Basis ${zahl(-b)}, in ${ohne[0]} ist sie ${b}. Zähle bei der Klammer die Minuszeichen im Produkt.`,
+        tipps: ["Worauf bezieht sich der Exponent: nur auf die Zahl oder auch auf das Minus davor?",
+          "Mit Klammer gehört das Minus zur Basis: Bei geradem Exponenten ist der Potenzwert positiv, bei ungeradem negativ. Ohne Klammer bleibt das Minus vor dem Ergebnis stehen.",
+          n % 2 ? `${hoch(-11, 3)} = −1331 und −${hoch(11, 3)} = −1331, also ${hoch(-11, 3)} = −${hoch(11, 3)}`
+            : `${hoch(-12, 2)} = 144 und −${hoch(12, 2)} = −144, also ${hoch(-12, 2)} &gt; −${hoch(12, 2)}`],
+      });
+    }
+    const basis = Math.random() < 0.5, c = basis ? b : ganz(2, 10), m = ganz(1, 4), n = basis ? ganz(1, 4) : m;
+    if ((b === c && m === n) || b ** m > 1000 || c ** n > 1000) return null;
+    return vergleich([hoch(b, -m), b ** -m], [hoch(c, -n), c ** -n], {
+      variante: "kehrwert",
+      hinweis: "Schreibe beide Potenzen als Bruch. Welcher Bruch ist größer?",
+      falle: { werte: [b ** m, c ** n], text: "Du vergleichst die Nenner. Je größer der Nenner bei gleichem Zähler, desto kleiner ist der Bruch." },
+      tipps: ["Ein negativer Exponent führt zum Kehrwert. Wie sehen beide Potenzen als Bruch aus?",
+        `${hoch("a", "−n")} = ${bruch(1, hoch("a", "n"))}. Bei gleichem Zähler ist der Bruch mit dem kleineren Nenner größer.`,
+        `${hoch(12, -2)} = ${bruch(1, 144)} und ${hoch(12, -1)} = ${bruch(1, 12)}, also ${hoch(12, -2)} &lt; ${hoch(12, -1)}`],
+    });
+  },
+  3() {
+    const m = ganz(11, 99) / 10, e = aus([-1, 1]) * ganz(3, 8);
+    if (Number.isInteger(m)) return null;
+    if (Math.random() < 0.3) {
+      // Gleicher Wert, einmal nicht in Normdarstellung
+      const s = aus([-1, 1]), anders = Math.round(m * 10 ** (2 + s)) / 100, paar = [[zehner(m, e), m * 10 ** e], [zehner(anders, e - s), m * 10 ** e]];
+      return vergleich(...(Math.random() < 0.5 ? paar : paar.reverse()), {
+        variante: "umgeformt",
+        hinweis: "Bringe beide Zahlen in Normdarstellung, bevor du vergleichst.",
+        tipps: ["Stehen beide Zahlen in Normdarstellung?",
+          "Wandert das Komma um eine Stelle nach links, wird der Exponent um 1 größer. Wandert es nach rechts, wird er um 1 kleiner.",
+          `${zehner(47, 5)} = ${zehner(4.7, 6)}`],
+      });
+    }
+    const m2 = ganz(11, 99) / 10, e2 = e + aus([-1, 0, 1, 1, -1]);
+    if (Number.isInteger(m2) || m === m2 || (e !== e2 && (m < m2) === (e < e2))) return null;    // die größere Zahl vorn soll in die Irre führen
+    return vergleich([zehner(m, e), m * 10 ** e], [zehner(m2, e2), m2 * 10 ** e2], {
+      variante: e === e2 ? "gleich" : "norm",
+      hinweis: e === e2 ? "Die Zehnerpotenzen sind gleich. Dann entscheidet die Zahl davor." : "Vergleiche zuerst die Exponenten der Zehnerpotenzen.",
+      ...(e !== e2 && { falle: { werte: [m, m2], text: e < 0 ? `Die Zehnerpotenz entscheidet, nicht die Zahl davor. Welcher Exponent ist größer: ${zahl(e)} oder ${zahl(e2)}?` : "Die Zehnerpotenz entscheidet, nicht die Zahl davor." } }),
+      tipps: ["Beide Zahlen stehen in Normdarstellung. Worauf schaust du zuerst?",
+        "In der Normdarstellung ist die Zahl mit dem größeren Exponenten größer. Nur bei gleichem Exponenten entscheidet die Zahl davor.",
+        e === e2 ? `${zehner(1.05, 9)} &lt; ${zehner(1.5, 9)}, denn die Exponenten sind gleich und 1,05 &lt; 1,5.`
+          : e < 0 ? `${zehner(9.25, -12)} &lt; ${zehner(1.05, -10)}, denn −12 &lt; −10.` : `${zehner(9.25, 10)} &lt; ${zehner(1.05, 12)}, denn 10 &lt; 12.`],
+    });
+  },
+};
+
 // ---------- Ausbauten: vermischte Übungen ----------
 const vermischt = {
   1() {
@@ -624,5 +704,6 @@ export const TYPEN = {
   baeckerei: { titel: "Gleiche Exponenten", stufen: gleicheExponenten },
   turm: { titel: "Normdarstellung", stufen: norm },
   wache: { titel: "Größen und Vorsilben", stufen: vorsilben },
+  werfer: { titel: "Potenzwerte vergleichen", stufen: vergleichen },
   ausbau: { titel: "Vermischte Übungen", stufen: vermischt },
 };

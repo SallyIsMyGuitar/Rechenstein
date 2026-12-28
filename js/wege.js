@@ -82,3 +82,16 @@ function glaetten(p) {
     return [0, 1].map((k) => teil.reduce((s, q) => s + q[k], 0) / teil.length);
   }).filter((_, i) => i % 3 === 2 && i < p.length - 2);
 }
+
+// Der nächste Ort, an dem jemand stehen kann, höchstens fünf Zellen entfernt
+export function begehbar([x, y]) {
+  let best = null, weite = 5 * ZELLE;
+  for (let dy = -100; dy <= 100; dy += ZELLE) {
+    for (let dx = -100; dx <= 100; dx += ZELLE) {
+      const p = [x + dx, y + dy], d = Math.hypot(dx, dy);
+      if (p[0] < 40 || p[1] < 40 || p[0] > SPALTEN * ZELLE - 40 || p[1] > ZEILEN * ZELLE - 40) continue;
+      if (d < weite && AUFWAND[boden[nummer(p)]] < 4) [best, weite] = [p, d];
+    }
+  }
+  return best;
+}

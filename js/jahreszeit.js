@@ -2,13 +2,13 @@
 export const JAHRESZEITEN = {
   sommer: {
     name: "Sommer", schlacht: "Wasserschlacht", geschosse: "nasse Schwämme",
-    verloren: "Gerdas Wachen haben besser getroffen. Deine Wachen trocknen sich zu Hause ab.",
-    vertrieben: "sind klatschnass und trocknen sich zu Hause ab",
+    verloren: "Gerdas Truppe war stärker. Deine trocknet sich zu Hause ab.",
+    vertrieben: "ist klatschnass und trocknet sich zu Hause ab",
   },
   winter: {
     name: "Winter", schlacht: "Schneeballschlacht", geschosse: "Schneebälle",
-    verloren: "Gerdas Wachen haben besser getroffen. Deine Wachen wärmen sich zu Hause auf.",
-    vertrieben: "sind eingeschneit und wärmen sich zu Hause auf",
+    verloren: "Gerdas Truppe war stärker. Deine wärmt sich zu Hause auf.",
+    vertrieben: "ist eingeschneit und wärmt sich zu Hause auf",
   },
 };
 

@@ -115,15 +115,71 @@
 .schild[hidden] { display: none; }
 .schild.warnung { background: rgb(135 40 28 / .94); font-weight: 700; }
 
-.wache.kaempft::after {
+/* ---------- Truppen ---------- */
+.einheit.kaempft::after {
   content: "";
   position: absolute;
-  left: 26px;
-  top: -9px;
-  width: calc(var(--puste) * 11px);
+  left: 42px;
+  top: -4px;
+  width: calc(var(--leben) * 10px);
   height: 8px;
-  background: radial-gradient(circle, #fff 45%, rgb(30 40 50 / .8) 52%, transparent 60%) 0 0 / 11px 8px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #fff 42%, rgb(30 40 50 / .8) 50%, transparent 60%) 0 0 / 10px 8px;
 }
+.einheit.gewaehlt::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 32px;
+  width: 44px;
+  height: 27px;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 7px var(--gold);
+}
+.einheit.schlaegt { animation: stoss .28s ease-out; }
+@keyframes stoss { 40% { translate: 0 -7px; } }
+.truppknopf { position: absolute; z-index: 2850; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.platziert .truppknopf { pointer-events: none; }
+.befehligt .platz:not(.turmknopf) { pointer-events: none; }
+.befehligt .turmknopf { background: radial-gradient(closest-side, rgb(255 214 110 / .55), transparent) 50% 100% / 100% 74px no-repeat; }
+.zielmarke {
+  position: absolute;
+  width: 74px;
+  height: 48px;
+  margin: -24px 0 0 -37px;
+  border: 4px solid var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ziel 1.1s ease-out forwards;
+}
+@keyframes ziel { from { scale: 1.6; opacity: 0; } 40% { scale: 1; opacity: 1; } to { opacity: 0; } }
+.federn {
+  position: absolute;
+  z-index: 2950;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 35%, #fffdf2 9%, transparent 11%), radial-gradient(circle at 68% 28%, #fffdf2 8%, transparent 10%),
+    radial-gradient(circle at 55% 66%, #f3e9cb 10%, transparent 12%), radial-gradient(circle at 22% 70%, #fffdf2 7%, transparent 9%), radial-gradient(circle at 80% 62%, #f3e9cb 7%, transparent 9%);
+  pointer-events: none;
+  animation: federn .45s ease-out forwards;
+}
+@keyframes federn { from { scale: .4; } to { scale: 1.35; opacity: 0; } }
+.wahlknopf {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: rgb(255 230 180 / .13);
+  color: var(--hell);
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.wahlknopf[aria-pressed="true"] { background: var(--gold); color: var(--tinte); }
+.wahlknopf[hidden] { display: none; }
 .geschoss {
   position: absolute;
   z-index: 2950;
@@ -146,7 +202,8 @@
 
 #info { width: min(680px, 92vw); }
 #info .start { font-size: 25px; }
-#info .dialog-knoepfe:has(#info-haupt:not([hidden])) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+#info:has(#info-fern:not([hidden])) { width: min(820px, 94vw); }
+#info .dialog-knoepfe:has(#info-fern:not([hidden])) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 #info .dialog-knoepfe:has(#info-haupt:not([hidden])) .start { margin-top: 6px; }
 #info [hidden] { display: none; }
 #info p:empty { display: none; }
@@ -280,6 +337,9 @@
 
 .aufgabe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .aufgabe-wahl:not(:empty) + .aufgabe-meldung { margin-top: 12px; }
+/* Vergleichszeichen stehen nebeneinander */
+.aufgabe-wahl:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.luecke { display: inline-block; min-width: 1.7em; margin: 0 .2em; border: 2px dashed rgb(80 50 18 / .6); border-radius: 5px; text-align: center; }
 .aufgabe-wahl:empty { display: none; }
 .antwort { min-height: 62px; padding: 8px; border: 2px solid rgb(80 50 18 / .6); border-radius: 4px; background: #f6ecd2; color: var(--tinte); font-size: 24px; font-weight: 700; cursor: pointer; }
 .antwort.falsch { background: #e3c3ac; opacity: .65; }
@@ -322,10 +382,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dreht, .waechst, .dreht.waechst { animation: none; }
+  .einheit.schlaegt, .zielmarke, .federn { animation-duration: .01s; }
   .rauch { display: none; }
 }
 
 /* Sommer: nasse Schwämme statt Schneebälle */
 .sommer .geschoss { border-radius: 4px; background: radial-gradient(circle at 30% 30%, #ffe48a, #d9a437 80%); rotate: 25deg; }
 .sommer .geschoss.zerplatzt { border-radius: 50%; background: radial-gradient(circle, #e2f4fb 12%, rgb(120 190 220 / .6) 38%, transparent 68%); }
-.sommer .wache.kaempft::after { background-image: radial-gradient(circle, #8fd3f0 45%, rgb(30 40 50 / .8) 52%, transparent 60%); }
+.sommer .einheit.kaempft::after { background-image: radial-gradient(circle, #8fd3f0 45%, rgb(30 40 50 / .8) 52%, transparent 60%); }

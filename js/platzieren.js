@@ -1,7 +1,7 @@
 // Freies Platzieren: Farben zeigen, wie gut ein Ort ist. Antippen setzt eine Vorschau, die sich
 // verschieben lässt, der Knopf "Hier bauen" bestätigt. Die Regeln stehen in bauland.js.
 import { GELAENDE } from "./gelaende.js";
-import { eignung, hindernis, naechsterOrt, empfehlung, ertrag, inReichweite } from "./bauland.js";
+import { eignung, hindernis, naechsterOrt, empfehlung, ertrag, turmguete } from "./bauland.js";
 import { weich } from "./gebiet.js";
 
 const FARBEN = [[186, 52, 34], [232, 184, 60], [104, 188, 70]];   // schlecht, mittel, gut
@@ -38,9 +38,12 @@ export function platzieren(spiel) {
   }
 
   function urteil() {
-    if (typ !== "turm") return { text: `${Math.round(ertrag(typ, ort, spiel.bauten(), spiel.land()) * 100)} %`, wert: ertrag(typ, ort, spiel.bauten(), spiel.land()) };
-    const n = spiel.ziele().filter((z) => inReichweite(ort, z)).length;
-    return { text: n ? `${n} ${n === 1 ? "Turm" : "Türme"} von Gerda in Reichweite` : "Kein Turm von Gerda in Reichweite", wert: n ? 1 : 0.2 };
+    if (typ === "turm") {
+      const wert = turmguete(ort, spiel.ziele());
+      return { text: `${wert > 0.66 ? "Kurzer" : wert > 0.33 ? "Mittlerer" : "Weiter"} Weg zu Gerdas Türmen`, wert };
+    }
+    const wert = ertrag(typ, ort, spiel.bauten(), spiel.land());
+    return { text: `${Math.round(wert * 100)} %`, wert };
   }
 
   function geistZeigen() {
@@ -64,14 +67,14 @@ export function platzieren(spiel) {
   function setzen(punkt, umkreis) {
     const neu = naechsterOrt(punkt, zellen, umkreis);
     if (neu) ort = neu.map(Math.round);
-    else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land()) ?? "Hier ist kein Bauland.");
+    else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land(), typ, spiel.ziele()) ?? "Hier ist kein Bauland.");
     geistZeigen();
   }
 
   function rechnen() {
     zellen = eignung(typ, spiel.bauten(), spiel.land(), spiel.ziele());
     malen();
-    if (ort && hindernis(ort, spiel.bauten(), spiel.land())) ort = null;
+    if (ort && hindernis(ort, spiel.bauten(), spiel.land(), typ, spiel.ziele())) ort = null;
     geistZeigen();
   }
 

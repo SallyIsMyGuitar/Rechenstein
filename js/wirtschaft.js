@@ -1,7 +1,7 @@
 // Rechenregeln der Wirtschaft, ohne Darstellung. Alle Zahlen zum Abstimmen des Tempos stehen hier.
 export const ROHSTOFFE = { holz: "Holz", stein: "Stein", brot: "Brot" };
 
-export const START = { holz: 40, stein: 0, brot: 0 };
+export const START = { holz: 60, stein: 14, brot: 0 };
 
 export const KOSTEN = {
   holzfaeller: { holz: 10 },

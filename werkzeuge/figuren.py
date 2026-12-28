@@ -249,7 +249,8 @@ if teil in ("gebaeude", "ausschneiden"):
 GERDA = "#33501f"
 WURF = "schnee" if WINTER else "schwamm"
 arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
-         "gegner": (("wache", lambda p: wache(p, wurf=WURF)), ("wache-gerda", lambda p: wache(p, GERDA, WURF)))}
+         "gegner": (("wache", wache), ("wache-gerda", lambda p: wache(p, GERDA)),
+                    ("werfer", lambda p: wache(p, wurf=WURF)), ("werfer-gerda", lambda p: wache(p, GERDA, WURF)))}
 if teil in arten:
     # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
     for name, bauen in arten[teil]:
@@ -258,7 +259,7 @@ if teil in arten:
         motive = []
         for schritt in range(4):
             netz = bauen(schritt * math.pi / 2).netz(glatt=True)
-            hoch = 1.0 if name == "eule" else 1.15
+            hoch = 1.0 if name.startswith(("eule", "werfer")) else 1.15
             motive += [lambda ort, n=netz, r=r, h=hoch: setze(n, ort, r * math.pi / 4, h) for r in range(8)]
         raster(motive, 8, 2, 1.6, .95, .55, ziel / f"tier-{name}.png")
 
