@@ -11,11 +11,15 @@ export const GERDATUERME = [
   { id: "k5", name: "Turm Südost" },
 ].map((k) => ({ ...k, ort: KARTE.grenztuerme[k.id] }));
 const TURMFOLGE = ["k2", "k4", "k1", "k3", "k5"];
-const BURGWACHE = 6, BURGWACHE_MIN = 2;
+const BURGWACHE = 7;
+export const BURGWACHE_MIN = 2;
 export const GERDABURG = { id: "kb", name: "Burg", ort: KARTE.gerdaburg };
 export const ZIELE = [...GERDATUERME, GERDABURG];
 // So viele Einheiten bildet Gerda höchstens für ihre Burg aus. Mit jedem Turm, den sie verliert, wird es eine weniger.
-export const burgwache = (stand) => Math.max(BURGWACHE_MIN, BURGWACHE - GERDATUERME.filter((k) => stand.erobert[k.id]).length);
+// geplant: so viele will sie im laufenden Schritt ihres Bauplans haben. Auch das sinkt, sonst brächten frühe Eroberungen nichts.
+export const burgwache = (stand, geplant = BURGWACHE) => Math.max(BURGWACHE_MIN, geplant - GERDATUERME.filter((k) => stand.erobert[k.id]).length);
+// Beute für jeden Turm, der zum ersten Mal erobert wird: genug für zwei neue Einheiten und einen Teil eines Ausbaus
+export const BEUTE = { holz: 12, stein: 8, brot: 8 };
 export const vonGerda = (id) => id.startsWith("k");
 
 // Gerda handelt nach Zügen statt nach Sekunden: Jeder Bau, jeder Ausbau und jede ausgebildete Einheit der Spielerin
@@ -35,8 +39,8 @@ export const NACHSICHT = 2;
 // Gerdas Vorhaben der Reihe nach, das erste noch offene ist an der Reihe. posten: Einheiten je Turm, burg: an der Burg
 const PLAN = [
   { holzfaeller: 1 }, { steinbruch: 1 }, { feld: 1 }, { muehle: 1 }, { baeckerei: 1 },
-  { burg: 3 }, { tuerme: 1 }, { posten: 1 }, { tuerme: 2 }, { posten: 1 }, { holzfaeller: 2 }, { burg: 4 }, { tuerme: 3 }, { posten: 1 },
-  { feld: 2 }, { baeckerei: 2 }, { posten: 2 }, { tuerme: 4 }, { posten: 2 }, { burg: 6 }, { tuerme: 5 }, { posten: 2 },
+  { burg: 4 }, { tuerme: 1 }, { posten: 1 }, { tuerme: 2 }, { posten: 1 }, { holzfaeller: 2 }, { burg: 5 }, { tuerme: 3 }, { posten: 1 },
+  { feld: 2 }, { baeckerei: 2 }, { posten: 2 }, { tuerme: 4 }, { posten: 2 }, { burg: 7 }, { tuerme: 5 }, { posten: 2 },
 ].flatMap((p) => Object.entries(p));
 
 const zahl = (n, max) => (Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0);
@@ -47,7 +51,9 @@ export function standLesen(alt) {
   for (const id of Object.keys(ausbau)) if (!erobert[id]) delete ausbau[id];
   // In älteren Spielständen standen alle Türme von Anfang an.
   const steht = alt && !alt.steht ? Object.fromEntries(GERDATUERME.map((k) => [k.id, true])) : { ...ja(alt?.steht, GERDATUERME), ...ja(erobert, GERDATUERME) };
-  return { erobert, ausbau, steht, zuege: Math.floor(zahl(alt?.zuege, 1e6)), guthaben: zahl(alt?.guthaben, GUTHABEN_MAX), nachsicht: Math.floor(zahl(alt?.nachsicht, NACHSICHT)), sieg: Boolean(erobert.kb) };
+  // Ohne Vermerk (ältere Spielstände) gilt die Beute eroberter Türme als schon verteilt.
+  const beute = ja(alt?.beute ?? erobert, GERDATUERME);
+  return { erobert, ausbau, steht, beute, zuege: Math.floor(zahl(alt?.zuege, 1e6)), guthaben: zahl(alt?.guthaben, GUTHABEN_MAX), nachsicht: Math.floor(zahl(alt?.nachsicht, NACHSICHT)), sieg: Boolean(erobert.kb) };
 }
 
 export const platzImTurm = (ausgebaut) => (ausgebaut ? 5 : 3);
@@ -92,7 +98,7 @@ export function vorhaben(stand, anzahl, frei) {
   if (bedroht && anzahl("baeckerei")) return ausbilden(bedroht.id);
   for (const [was, n] of PLAN) {
     if (was === "burg") {
-      if (da(GERDABURG.id) < Math.min(n, burgwache(stand))) return ausbilden(GERDABURG.id);
+      if (da(GERDABURG.id) < burgwache(stand, n)) return ausbilden(GERDABURG.id);
     } else if (was === "posten") {
       const schwach = tuerme.filter((k) => da(k.id) < Math.min(n, voll(k.id))).sort((a, b) => da(a.id) - da(b.id))[0];
       if (schwach) return ausbilden(schwach.id);

@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="grafik/symbol-180.png">
   <link rel="stylesheet" href="css/basis.css">
   <link rel="stylesheet" href="css/spiel.css">
+  <link rel="stylesheet" href="css/einfuehrung.css">
   <script type="module" src="js/spiel.js"></script>
 </head>
 <body>
@@ -23,9 +24,11 @@
 
     <header class="kopf">
       <a class="menueknopf" href="index.html">Menü</a>
+      <button id="hilfeknopf" class="menueknopf hilfeknopf" type="button" aria-label="Einführung öffnen">?</button>
       <p class="schild"><strong id="thema"></strong></p>
       <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
-      <button id="bonusknopf" class="schild grenzknopf bonusknopf" type="button">Bonusaufgabe</button>
+      <button id="bonusknopf" class="schild grenzknopf bonusknopf" type="button">Aufgabe für Rohstoffe</button>
+      <button id="lernstandknopf" class="schild grenzknopf" type="button">Lernstand</button>
       <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
       <p id="meldung" class="schild meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </header>
@@ -57,6 +60,7 @@
     <p id="info-text"></p>
     <p id="info-ertrag"></p>
     <p id="info-kosten"></p>
+    <ul id="info-briefe" class="briefliste" aria-label="Meisterbriefe"></ul>
     <div class="dialog-knoepfe drei">
       <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
       <button id="info-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
@@ -70,11 +74,21 @@
   <dialog id="sieg" aria-labelledby="sieg-titel">
     <h2 id="sieg-titel">Gerdas Burg gehört dir</h2>
     <p id="sieg-text"></p>
-    <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><table class="auswertung">
-      <thead><tr><th>Aufgaben</th><th>gelöst</th><th>höchstens Tipp 1</th></tr></thead>
-      <tbody id="sieg-tabelle"></tbody>
-    </table></div>
+    <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><div id="sieg-lernstand"></div></div>
     <button id="sieg-menue" class="start" type="button" autofocus>Zurück zum Hauptmenü</button>
+  </dialog>
+
+  <dialog id="lohn" aria-labelledby="lohn-titel">
+    <h2 id="lohn-titel">Aufgabe für Rohstoffe</h2>
+    <p>Die Lagermeisterin braucht jemanden, der rechnen kann. Welchen Lohn möchtest du dafür?</p>
+    <div id="lohn-wahl" class="lohnwahl"></div>
+    <button id="lohn-zu" class="start zweitrangig" type="button">Schließen</button>
+  </dialog>
+
+  <dialog id="lernstand" aria-labelledby="lernstand-titel">
+    <h2 id="lernstand-titel">Dein Lernstand in dieser Partie</h2>
+    <div id="lernstand-blatt" class="blatt"></div>
+    <button id="lernstand-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
   </dialog>
 
   <dialog id="aufgabe" class="aufgabe" aria-labelledby="aufgabe-titel">
@@ -99,7 +113,6 @@
         <button type="button" data-taste="minus" aria-label="Vorzeichen">−</button><button type="button" data-taste="0">0</button><button type="button" data-taste="komma" aria-label="Komma">,</button>
         <button type="button" data-taste="weg" class="wort">Löschen</button><button type="button" data-taste="weiter" class="wort breit">Nächstes Feld</button>
       </div>
-      <div id="aufgabe-lohn" class="aufgabe-lohn" hidden></div>
       <button id="aufgabe-tipp" class="start zweitrangig" type="button">Tipp</button>
       <button id="aufgabe-haupt" class="start" type="button" autofocus>Prüfen</button>
     </div>

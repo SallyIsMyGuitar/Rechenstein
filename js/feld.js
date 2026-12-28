@@ -1,10 +1,11 @@
 // Darstellung und Steuerung der Truppen und der Türme von Gerda. Die Regeln stehen in truppen.js und gerda.js.
-import { GERDATUERME, GERDABURG, ZIELE, meineTuerme, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
+import { GERDATUERME, GERDABURG, BEUTE, ZIELE, meineTuerme, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
 import { ARTEN, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
 import { gerdadorf } from "./gerdadorf.js";
 import { begehbar } from "./wege.js";
 import { GEBAEUDE } from "./gebaeude.js";
 import { KARTE } from "./karte.js";
+import { kostenText } from "./wirtschaft.js";
 import { figur } from "./figuren.js";
 
 const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
@@ -13,7 +14,7 @@ export const truppText = (einheiten) => Object.entries(ARTEN)
 
 // spiel: { rahmen, ebene, bild, bilder, ordner, jahr, eigene(), turmName(id), turmInfo(id), banner(turm, neu), weg(von, nach), dorfplatz, blick, tafel,
 //          tafelText, arten, melden, wichtig, zaehlen(was), warnen, geaendert(), gewaehlt(), sekunden(), sieg(),
-//          bauten(), gerdaFertig(bau, neu) }
+//          bauten(), gerdaFertig(bau, neu), beute() Vorräte eines eroberten Turms gutschreiben }
 export function feld(spiel, stand) {
   const { ebene, melden, wichtig, jahr, turmName } = spiel;
   const eigenerTurm = (id) => spiel.eigene().find((t) => t.id === id);
@@ -133,7 +134,12 @@ export function feld(spiel, stand) {
       turmZeigen(tuerme.get(id), true);
       const name = GERDATUERME.find((k) => k.id === id).name;
       spiel.zaehlen(mein ? "erobert" : "verloren");
-      if (mein) wichtig(`${name} erobert. Er gehört jetzt dir.`, "gut");
+      if (mein) {
+        const beute = !stand.beute[id];
+        stand.beute[id] = true;
+        if (beute) spiel.beute();
+        wichtig(`${name} erobert. ${beute ? `Beute: ${kostenText(BEUTE)}. ` : ""}Gerdas Burgwache wird schwächer.`, "gut");
+      }
       else {
         stand.nachsicht = NACHSICHT;
         wichtig(`${name} verloren. Er gehört jetzt wieder Gerda.`);
@@ -303,7 +309,6 @@ export function feld(spiel, stand) {
     turm: ziel,
     ortName,
     platzFuer,
-    kampf: () => stand.einheiten.some((e) => e.mein && e.kampf),
     kaempft: regeln.kaempft,
     waehlt: () => Boolean(wahl),
     waehlen,

@@ -4,16 +4,20 @@
 // gehört oder will, ein Sammelpunkt (s1, s2 ..., Orte in stand.sammel) oder "heim".
 import { GELAENDE } from "./gelaende.js";
 import { KARTE } from "./karte.js";
-import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
+import { ZIELE, GERDABURG, BURGWACHE_MIN, burgwache, vonGerda } from "./gerda.js";
 
 // name: das Tier (Einzahl und Mehrzahl lauten gleich, das nutzt truppText in feld.js), klasse: seine Kampfart
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
+// chance: Trefferquote. Beide Arten brauchen einander: Mit einem gegnerischen Widder direkt vor sich treffen Eichhörnchen
+// nur noch mit bedraengt, eigene Widder halten ihnen den Rücken frei. Der Topfhelm der Widder dämpft Würfe auf helm.
 export const ARTEN = {
-  wache: { name: "Widder", klasse: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
-  werfer: { name: "Eichhörnchen", klasse: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
+  wache: { name: "Widder", klasse: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46, helm: 0.7 },
+  werfer: { name: "Eichhörnchen", klasse: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72, bedraengt: 0.45 },
 };
 const TEMPO = 84;
 export const FLUGZEIT = 0.7;
+const BEDRAENGT = 60;                  // so nah stört ein gegnerischer Widder beim Werfen
+const GEMISCHT = 0.4;                  // so viel besser trifft ein Trupp, der halb aus Widdern und halb aus Eichhörnchen besteht
 const SICHT = 240, WACHKREIS = 290;    // wer unterwegs ist, sieht so weit; Wachen schützen den Umkreis ihres Postens
 const AM_TURM = 125;                   // so nah gilt eine Einheit als am Turm
 const EINNAHME = 3;                    // Sekunden, bis ein Turm ohne Verteidigung den Besitzer wechselt
@@ -108,19 +112,26 @@ export function truppen(stand, welt) {
     return Math.max(0, strecke - d);
   }
 
-  function schaden(g, von) {
+  function schaden(g, von, wucht = 1) {
     if (!stand.einheiten.includes(g)) return;
-    g.leben -= 1;
+    g.leben -= wucht;
     if (g.leben > 0.01) return;
     stand.einheiten = stand.einheiten.filter((e) => e !== g);
     welt.melde("aus", { e: g });
     if (!amPosten(stand, g.posten, g.mein).length) welt.melde("aufgerieben", { mein: g.mein, posten: g.posten, angriff: greiftAn(g), ort: [von?.x ?? g.x, von?.y ?? g.y] });
   }
 
+  // Wie gemischt ist der Trupp einer Einheit? 0 bei nur einer Art, 1 bei gleich vielen von beiden
+  function mischung(e) {
+    const trupp = amPosten(stand, e.posten, e.mein), nah = trupp.filter((a) => a.art === "wache").length;
+    return 2 * Math.min(nah, trupp.length - nah) / trupp.length;
+  }
+
   function angreifen(e, g) {
-    const art = ARTEN[e.art], trifft = e.schwung + art.chance >= 1;
+    const art = ARTEN[e.art], gestoert = art.bedraengt && stand.einheiten.some((a) => a.mein !== e.mein && a.art === "wache" && a.posten !== HEIM && fern(e.x, e.y, a.x, a.y) < BEDRAENGT);
+    const chance = (gestoert ? art.bedraengt : art.chance) * (1 + GEMISCHT * mischung(e)), trifft = e.schwung + chance >= 1;
     // Treffer kommen in gleichmäßiger Folge statt in Glückssträhnen. Zufällig sind nur der Anfang und die Pausen.
-    e.schwung += art.chance - (trifft ? 1 : 0);
+    e.schwung += chance - (trifft ? 1 : 0);
     e.pause = zufallAus(art.pause);
     if (e.art === "werfer") {
       fluege.push({ rest: FLUGZEIT, von: e.nr, an: g.nr, trifft });
@@ -175,7 +186,7 @@ export function truppen(stand, welt) {
   // Fällt ein Turm, verlässt eine Wache die Burg, außer dort wird gerade gekämpft.
   function burgwacheAnpassen() {
     const wache = amPosten(stand, GERDABURG.id, false);
-    if (wache.length > burgwache(stand) && !wache.some((e) => e.kampf)) versetzen(wache.at(-1), HEIM);
+    if (wache.length > BURGWACHE_MIN && !wache.some((e) => e.kampf)) versetzen(wache.at(-1), HEIM);
   }
 
   function einnehmen(dt) {
@@ -262,7 +273,7 @@ export function truppen(stand, welt) {
       for (const f of fluege) {
         f.rest -= dt;
         const g = f.rest <= 0 && f.trifft && einheit(f.an);
-        if (g) schaden(g, einheit(f.von));
+        if (g) schaden(g, einheit(f.von), ARTEN[g.art].helm);
       }
       fluege = fluege.filter((f) => f.rest > 0);
       for (const e of [...stand.einheiten]) if (stand.einheiten.includes(e)) bewegen(e, dt);
