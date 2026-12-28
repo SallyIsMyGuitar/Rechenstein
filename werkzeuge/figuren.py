@@ -1,8 +1,10 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
+Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -10,11 +12,16 @@ import bpy
 from mathutils import Matrix, Vector
 from PIL import Image
 
+import bau
 from bau import *
 from karte import EINHEIT, NEIGUNG
 
 teil, ziel = sys.argv[1], Path(sys.argv[2])
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
+WINTER = "winter" in sys.argv
+if teil in ("gebaeude", "ausschneiden", "gegner"):
+    ziel = ziel / ("winter" if WINTER else "sommer")
+    ziel.mkdir(parents=True, exist_ok=True)
 FEIN = 1.5                       # Bildpunkte je CSS-Pixel
 ZB, ZH, LINKS, UNTEN = 8, 7, 3.2, 1.9   # Zelle und Lage des Bodenpunkts darin, in Einheiten
 COS = math.cos(math.radians(NEIGUNG))
@@ -29,7 +36,7 @@ def raster(motive, spalten, zb, zh, links, unten, datei):
         m((x, s / COS, 0))
     b = Bau("boden")
     b.teil([(-9, -9, 0), (spalten * zb + 9, -9, 0), (spalten * zb + 9, zeilen * zh / COS + 9, 0), (-9, zeilen * zh / COS + 9, 0)],
-           [(0, 1, 2, 3)], material("fang", "#6f7f35"), 0)
+           [(0, 1, 2, 3)], material("fang", "#dfe6ec" if WINTER else "#6f7f35"), 0)
     b.objekt().is_shadow_catcher = True
     licht(4.3, himmel=("#a9bccd", 1.0))
     px = FEIN * EINHEIT
@@ -152,8 +159,14 @@ def wachturm(ort, fahne="#8e2a1f"):
     for x, y in ((1.05, -.5), (1.3, -.2)):
         b.rohr((x, y, 0), (x, y, .4), .16, .16, brett(), 11)
         b.rohr((x, y, .1), (x, y, .14), .17, .17, eisen(), 11)
-    for i in range(7):              # Vorrat an Schneebällen
-        b.kugel((-1.05 + (i % 3) * .2 + (.1 if i > 5 else 0), -.55 + (i // 3 % 2) * .19, .1 + (.16 if i > 5 else 0)), (.11,) * 3, material("schnee", "#d5dde2", "#f2f5f6", korn=9), 8)
+    if not WINTER:                  # Zuber mit nassen Schwämmen
+        b.rohr((-.95, -.5, 0), (-.95, -.5, .3), .26, .3, brett(), 14)
+        b.rohr((-.95, -.5, .2), (-.95, -.5, .24), .3, .3, eisen(), 14)
+        b.rohr((-.95, -.5, .3), (-.95, -.5, .31), .26, .26, material("nass", "#2f6070", rau=.1), 14)
+        for dx, dy, w in ((-.1, .02, .3), (.1, -.06, 1.2), (.03, .12, 2)):
+            b.kasten((-.95 + dx, -.5 + dy, .36), (.2, .15, .12), schwamm(), Matrix.Rotation(w, 3, "Z"), .05)
+    for i in range(7 if WINTER else 0):   # Vorrat an Schneebällen
+        b.kugel((-1.05 + (i % 3) * .2 + (.1 if i > 5 else 0), -.55 + (i // 3 % 2) * .19, .1 + (.16 if i > 5 else 0)), (.11,) * 3, schnee(), 8)
     b.objekt(ort)
 
 
@@ -206,6 +219,7 @@ if teil in ("gebaeude", "ausschneiden"):
     datei = ziel / "raster-gebaeude.png"
     if teil == "gebaeude":
         leeren()
+        bau.winter = WINTER
         raster(motive, 6, ZB, ZH, LINKS, UNTEN, datei)
     bild = Image.open(datei).convert("RGBA")
     px, daten = FEIN * EINHEIT, {}
@@ -238,17 +252,21 @@ if teil in ("gebaeude", "ausschneiden"):
     for i, n in enumerate(namen[:10]):
         ablegen(n, [zelle(i)])
     ablegen("muehle", [zelle(10 + i) for i in range(8)])
-    text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const BILDER = " + json.dumps(daten, separators=(",", ":")) + ";\n"
-    (Path(__file__).parent.parent / "js" / "bilder.js").write_text(text)
+    # Die Maße gelten für beide Jahreszeiten getrennt.
+    js = Path(__file__).parent.parent / "js" / "bilder.js"
+    alle = json.loads(re.search(r"= ({.*});", js.read_text())[1]) if js.exists() else {}
+    alle = {j: alle.get(j, {}) for j in ("sommer", "winter")} | {ziel.name: daten}
+    text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n"
+    js.write_text(text)
 
 GERDA = "#33501f"
+WURF = "schnee" if WINTER else "schwamm"
 arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
-         "gegner": (("wache", wache), ("wache-gerda", lambda p: wache(p, GERDA)))}
+         "gegner": (("wache", lambda p: wache(p, wurf=WURF)), ("wache-gerda", lambda p: wache(p, GERDA, WURF)))}
 if teil in arten:
     # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
     for name, bauen in arten[teil]:
         leeren()
-        import bau
         bau._mat.clear()
         motive = []
         for schritt in range(4):
@@ -316,12 +334,12 @@ if teil == "beiwerk":
 
 if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
     leeren()
-    import bau
     bau._mat.clear()
+    bau.winter = WINTER
     bild = raster([lambda ort: wachturm(ort, GERDA)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
     bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
     text = (Path(__file__).parent.parent / "js" / "bilder.js").read_text()
-    m = json.loads(text[text.index("{"):text.rindex("}") + 1])["turm"]
+    m = json.loads(text[text.index("{"):text.rindex("}") + 1])[ziel.name]["turm"]
     px = FEIN * EINHEIT
     x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
     bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")

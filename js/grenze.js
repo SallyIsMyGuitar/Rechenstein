@@ -1,14 +1,12 @@
-// Regeln an der Grenze, ohne Darstellung: Türme, Wachen, Schneeballschlacht und Gerdas Züge.
+import { KARTE } from "./karte.js";
+
+// Regeln an der Grenze, ohne Darstellung: Türme, Wachen, Schneeball- oder Wasserschlacht und Gerdas Züge.
 // g1 bis g3 sind die Bauplätze am eigenen Ufer, k1 bis k3 Gerdas Türme gegenüber.
-export const GERDATUERME = [
-  { id: "k1", ort: [1565, 392], gegenueber: "g1" },
-  { id: "k2", ort: [1585, 578], gegenueber: "g2" },
-  { id: "k3", ort: [1565, 872], gegenueber: "g3" },
-];
+export const GERDATUERME = ["k1", "k2", "k3"].map((id) => ({ id, ort: KARTE.grenztuerme[id], gegenueber: id.replace("k", "g") }));
 export const TURMNAMEN = { g1: "Turm Nord", g2: "Turm Mitte", g3: "Turm Süd", k1: "Gerdas Turm Nord", k2: "Gerdas Turm Mitte", k3: "Gerdas Turm Süd" };
 
 export const WACHENKOSTEN = { holz: 4, brot: 8 };
-export const TREFFER = 3;          // so viele Schneebälle hält eine Wache aus
+export const TREFFER = 3;          // so viele Treffer hält eine Wache aus
 const TREFFERCHANCE = 0.5;
 export const WURFPAUSE = [1.9, 2.9];  // Sekunden zwischen zwei Würfen einer Wache
 export const VORWARNUNG = 20;      // Sekunden zwischen Gerdas Ankündigung und ihrem Angriff
@@ -70,7 +68,7 @@ export function zugZaehlen(stand, sekunden, zufall = Math.random) {
   return antworten;
 }
 
-// ---------- Schneeballschlacht ----------
+// ---------- Schlacht ----------
 // ich und gerda sind Listen mit den verbleibenden Treffern je Wache.
 export function schlachtBeginnen(angriff, ich, gerda) {
   const neu = (n) => Array.from({ length: n }, () => ({ rest: TREFFER, pause: 0.6 + Math.random() * WURFPAUSE[1] }));
@@ -80,7 +78,7 @@ const steht = (w) => w.rest > 0;
 export const gewinner = (s) => (!s.gerda.some(steht) ? "ich" : !s.ich.some(steht) ? "gerda" : null);
 
 // Lässt dt Sekunden vergehen. wurf(seite, werfer, ziel, trifft) meldet jeden Wurf.
-// Den Treffer selbst trägt treffen() ein, wenn der Schneeball ankommt.
+// Den Treffer selbst trägt treffen() ein, wenn das Geschoss ankommt.
 export function schlachtSchritt(s, dt, wurf, zufall = Math.random) {
   for (const [seite, andere] of [["ich", "gerda"], ["gerda", "ich"]]) {
     s[seite].forEach((w, i) => {

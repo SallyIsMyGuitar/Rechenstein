@@ -1,4 +1,5 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
+import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
 import { laden, speichern } from "./speicher.js";
 
 const STUFEN = [
@@ -13,10 +14,11 @@ const GEGNER = [
   { id: "franzi", name: "Freche Franzi", kurz: "Franzi" },
 ];
 
-const STANDARD = { klasse: 7, gruppe: "I", thema: 1, stufe: 1, gegner: "gerda" };
+const STANDARD = { klasse: 7, gruppe: "I", thema: 1, stufe: 1, gegner: "gerda", jahreszeit: jahreszeitHeute() };
 
 const el = (id) => document.getElementById(id);
-const wahl = pruefen(laden("menue", STANDARD));
+// Die Jahreszeit richtet sich bei jedem Aufruf nach dem Datum, umstellen gilt für die nächste Partie.
+const wahl = pruefen({ ...laden("menue", STANDARD), jahreszeit: jahreszeitHeute() });
 
 // Gespeicherte Werte können aus einer älteren Fassung stammen.
 function pruefen(roh) {
@@ -26,6 +28,7 @@ function pruefen(roh) {
   if (!lernbereiche(w.klasse, w.gruppe).some((t) => t.nr === w.thema)) w.thema = 1;
   if (!STUFEN.some((s) => s.id === w.stufe)) w.stufe = STANDARD.stufe;
   if (!GEGNER.some((g) => g.id === w.gegner)) w.gegner = STANDARD.gegner;
+  w.jahreszeit = jahreszeitLesen(w.jahreszeit);
   return w;
 }
 
@@ -78,6 +81,9 @@ function zeichneFest() {
       return option("stufe", s.id, s.id === wahl.stufe, [sterne, element("span", "", s.name)], "stufe");
     }),
   );
+  el("jahreszeiten").append(
+    ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit, [j.name], "stufe")),
+  );
   el("gegner").append(
     ...GEGNER.map((g) => {
       const inhalt = [wappen(g.id), element("span", "gegner-name", g.name)];
@@ -118,6 +124,7 @@ function nachricht() {
 
 function aktualisieren() {
   el("nachricht").textContent = nachricht();
+  el("tal").src = `grafik/${wahl.jahreszeit}/tal.jpg`;
   el("start").disabled = !(thema().fertig && gegner().fertig);
   speichern("menue", wahl);
 }
@@ -137,7 +144,7 @@ document.addEventListener("change", (e) => {
 
 const beschreibung = (w) => {
   const t = lernbereiche(w.klasse, w.gruppe).find((x) => x.nr === w.thema);
-  return `Klasse ${w.klasse}, WPFG ${w.gruppe}: ${t.titel}, ${STUFEN[w.stufe - 1].name}`;
+  return `Klasse ${w.klasse}, WPFG ${w.gruppe}: ${t.titel}, ${STUFEN[w.stufe - 1].name}, ${JAHRESZEITEN[w.jahreszeit].name}`;
 };
 
 function neuePartie() {

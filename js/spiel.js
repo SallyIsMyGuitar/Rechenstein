@@ -1,5 +1,6 @@
 import { KARTE } from "./karte.js";
-import { BILDER } from "./bilder.js";
+import { MASSE } from "./bilder.js";
+import { JAHRESZEITEN, jahreszeitLesen } from "./jahreszeit.js";
 import { GEBAEUDE, PLATZARTEN } from "./gebaeude.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
@@ -26,6 +27,9 @@ const streuen = ([x, y], r) => [x + zufall(-r, r), y + zufall(-r, r) * 0.67];
 
 const partie = laden("partie", null);
 if (!partie?.wahl) location.replace("index.html");
+const jahreszeit = jahreszeitLesen(partie?.wahl?.jahreszeit), jahr = JAHRESZEITEN[jahreszeit];
+const BILDER = MASSE[jahreszeit], ORDNER = `grafik/${jahreszeit}`;
+document.body.classList.add(jahreszeit);
 const bauten = Object.fromEntries(
   Object.entries(partie?.bauten ?? {}).filter(([platz, typ]) =>
     GEBAEUDE[typ] && KARTE.plaetze.some((p) => p.id === platz && p.art === GEBAEUDE[typ].platz)));
@@ -49,12 +53,12 @@ let gewaehlterTyp = null;
 let gewaehlterPlatz = null;
 
 // ---------- Darstellung ----------
-function bild(name, [x, y], klasse = "", m = BILDER[name]) {
+function bild(name, [x, y], klasse = "", m = BILDER[name], ordner = ORDNER) {
   const d = document.createElement("div");
   d.className = `objekt ${klasse}`;
   Object.assign(d.style, {
     left: `${x - m.x}px`, top: `${y - m.y}px`, width: `${m.b}px`, height: `${m.h}px`,
-    zIndex: Math.round(y), backgroundImage: `url("grafik/${name}.webp")`,
+    zIndex: Math.round(y), backgroundImage: `url("${ordner}/${name}.webp")`,
   });
   ebene.append(d);
   return d;
@@ -79,7 +83,7 @@ function rauch([x, y], stellen) {
 const BANNER = { b: 132, h: 105.6, x: 30.8, y: 79.2 };
 function bannerZeigen(platz, neu) {
   const m = BILDER[bauten[platz.id]], rechts = m.kern[0] + m.kern[2] - m.x;
-  platz.teile.push(bild("banner", [platz.ort[0] + rechts - 14, platz.ort[1] + 34], neu ? "waechst" : "", BANNER));
+  platz.teile.push(bild("banner", [platz.ort[0] + rechts - 14, platz.ort[1] + 34], neu ? "waechst" : "", BANNER, "grafik"));
 }
 
 function gebaeudeZeigen(platz, typ, neu) {
@@ -251,7 +255,7 @@ function wachenWunsch(id) {
 
 function abreissen(platz) {
   if (bauten[platz.id] === "turm") {
-    if (grenze.beteiligt(platz.id)) return melden("Während der Schneeballschlacht bleibt der Turm stehen.");
+    if (grenze.beteiligt(platz.id)) return melden(`Während der ${jahr.schlacht} bleibt der Turm stehen.`);
     grenze.raeumen(platz.id);
   }
   const zurueck = erstattung(bauten[platz.id], ausbau[platz.id]);
@@ -300,7 +304,7 @@ function karteAntippen(typ) {
 
 const ERTRAG = { holzfaeller: "holz", steinbruch: "stein", baeckerei: "brot" };
 let infoPlatz = null;
-let hauptKnopf = null;   // { text, geht(), tun() } für Türme: Wache ausbilden oder Schneeballschlacht
+let hauptKnopf = null;   // { text, geht(), tun() } für Türme: Wache ausbilden oder Schlacht
 const turmName = (id) => (stand.erobert[id] ? TURMNAMEN[id].replace("Gerdas ", "Eroberter ") : TURMNAMEN[id]);
 const wachenText = (n) => (n === 1 ? "1 Wache" : `${n} Wachen`);
 
@@ -327,7 +331,7 @@ function turmInfo(id) {
     el("info-kosten").textContent = von ? "" : bauten[k.gegenueber] === "turm"
       ? `Bilde zuerst Wachen in deinem ${TURMNAMEN[k.gegenueber]} aus.`
       : "Baue gegenüber am Grenzufer einen Turm und bilde dort Wachen aus.";
-    hauptKnopf = { text: "Schneeballschlacht", geht: () => grenze.ruhe() && Boolean(grenze.angriffVon(id)), tun: () => grenze.angreifen(id) };
+    hauptKnopf = { text: jahr.schlacht, geht: () => grenze.ruhe() && Boolean(grenze.angriffVon(id)), tun: () => grenze.angreifen(id) };
   }
   infoOeffnen(false);
 }
@@ -483,7 +487,7 @@ function leisteBauen() {
     const b = document.createElement("span");
     b.className = "karte-bild";
     Object.assign(b.style, {
-      width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: `url("grafik/${typ}.webp")`,
+      width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: `url("${ORDNER}/${typ}.webp")`,
       backgroundSize: `${m.b * s * (typ === "muehle" ? 8 : 1)}px ${m.h * s}px`, backgroundPosition: `${-kx * s}px ${-ky * s}px`,
     });
     const name = document.createElement("span");
@@ -522,6 +526,8 @@ if (partie?.wahl) {
     return li;
   }));
   Object.assign(el("welt").style, { width: `${KARTE.breite}px`, height: `${KARTE.hoehe}px` });
+  // Die Karte liegt in Kacheln, damit das iPad nur den sichtbaren Teil im Bildspeicher halten muss.
+  el("boden").append(...Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { src: `${ORDNER}/karte-${i}.jpg`, alt: "", draggable: false })));
   plaetze.forEach(platzKnopf);
   const blick = ansicht(el("ansicht"), el("welt"), KARTE.breite, KARTE.hoehe,
     { oben: 0, unten: () => el("leiste").offsetHeight - 14 });
@@ -529,7 +535,7 @@ if (partie?.wahl) {
   for (const [id, typ] of Object.entries(bauten)) gebaeudeZeigen(plaetze.get(id), typ, false);
   dorfBeleben(true);
   grenze = grenzland({
-    ebene, bild, plaetze, ausbau, blick, melden,
+    ebene, bild, bilder: BILDER, ordner: ORDNER, jahr, plaetze, ausbau, blick, melden,
     warnen: (text) => { el("warnung").textContent = text; el("warnung").hidden = !text; },
     istMein: (id) => bauten[id] === "turm",
     dorfplatz: KARTE.dorfplatz,
@@ -540,7 +546,8 @@ if (partie?.wahl) {
   }, stand);
   // Der Grenzknopf springt zwischen Grenze und Dorf hin und her.
   el("grenzknopf").addEventListener("click", () => {
-    if (blick.mitte()[0] < 1200) blick.zentrieren(1400, 600, undefined, true);
+    const [fx, fy] = KARTE.bruecken[0][0].map((v, i) => (v + KARTE.bruecken[0][1][i]) / 2);
+    if (blick.mitte()[0] < (fx + KARTE.dorfplatz[0]) / 2) blick.zentrieren(fx, fy, undefined, true);
     else blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, undefined, true);
   });
   setInterval(() => { if (!document.hidden && !stand.sieg) dauer += 1; }, 1000);

@@ -1,20 +1,21 @@
-// Darstellung der Grenze: Gerdas Türme, Wachen, Schneeballschlacht. Die Regeln stehen in grenze.js.
+// Darstellung der Grenze: Gerdas Türme, Wachen, Schneeball- oder Wasserschlacht. Die Regeln stehen in grenze.js.
 import {
   GERDATUERME, TURMNAMEN, TREFFER, VORWARNUNG, wachenplatz, angriffVon, zugZaehlen,
   schlachtBeginnen, schlachtSchritt, treffen, gewinner, schlachtBeenden,
 } from "./grenze.js";
-import { BILDER } from "./bilder.js";
+import { KARTE } from "./karte.js";
 import { figur } from "./figuren.js";
 
-const GERDABURG = [1905, 490];
-const BRUECKE = [[1300, 648], [1490, 654]];
+const GERDABURG = KARTE.gerdaburg;
+const BRUECKE = KARTE.bruecken[0];
+const FLUSS = (BRUECKE[0][0] + BRUECKE[1][0]) / 2;
 const STELLEN = [[-30, 34], [6, 46], [40, 34], [-58, 14], [66, 14]];
 const FLUGZEIT = 0.9;
 const kopie = (p) => [...p];
 
-// spiel: { ebene, bild, plaetze, ausbau, istMein(id), dorfplatz, blick, melden, warnen, geaendert(), sekunden(), sieg() }
+// spiel: { ebene, bild, bilder, jahr, plaetze, ausbau, istMein(id), dorfplatz, blick, melden, warnen, geaendert(), sekunden(), sieg() }
 export function grenzland(spiel, stand) {
-  const { ebene, plaetze, melden } = spiel;
+  const { ebene, plaetze, melden, jahr } = spiel;
   const orte = Object.fromEntries(GERDATUERME.map((k) => [k.id, k.ort]));
   const wachen = {}, tuerme = {}, knoepfe = {};
   let schlacht = null, ueberfall = null, baelle = [];
@@ -25,7 +26,7 @@ export function grenzland(spiel, stand) {
 
   // ---------- Wachen ----------
   function wache(meine, [x, y]) {
-    const f = figur(ebene, meine ? "wache" : "wache-gerda", { tempo: 46 });
+    const f = figur(ebene, meine ? "wache" : "wache-gerda", { tempo: 56, ordner: spiel.ordner });
     f.el.classList.add("wache");
     f.stellen(x, y);
     return f;
@@ -33,7 +34,7 @@ export function grenzland(spiel, stand) {
   const blickrichtung = (f, meine) => () => f.schauen(meine ? 1 : -1, 0);
   function heimgehen(f, meine) {
     f.el.classList.remove("kaempft");
-    f.gehen(meine ? [...(f.x > 1400 ? BRUECKE.toReversed().map(kopie) : []), spiel.dorfplatz] : [GERDABURG], () => f.entfernen());
+    f.gehen(meine ? [...(f.x > FLUSS ? BRUECKE.toReversed().map(kopie) : []), spiel.dorfplatz] : [GERDABURG], () => f.entfernen());
   }
   // Gleicht die sichtbaren Wachen eines Turms mit dem Stand ab.
   function aufstellen(id) {
@@ -54,7 +55,7 @@ export function grenzland(spiel, stand) {
   // ---------- Türme ----------
   function turmZeigen(k, neu) {
     tuerme[k.id]?.remove();
-    tuerme[k.id] = spiel.bild(stand.erobert[k.id] ? "turm" : "turm-gerda", k.ort, neu ? "waechst" : "", BILDER.turm);
+    tuerme[k.id] = spiel.bild(stand.erobert[k.id] ? "turm" : "turm-gerda", k.ort, neu ? "waechst" : "", spiel.bilder.turm);
   }
   for (const k of GERDATUERME) {
     turmZeigen(k, false);
@@ -76,7 +77,7 @@ export function grenzland(spiel, stand) {
 
   const beteiligt = (id) => Boolean(schlacht) && (schlacht.von === id || schlacht.ziel === id);
 
-  // ---------- Schneeballschlacht ----------
+  // ---------- Schlacht ----------
   function beginnen(angriff, ich, gerda) {
     schlacht = schlachtBeginnen(angriff, ich.length, gerda.length);
     schlacht.figuren = { ich, gerda };
@@ -96,7 +97,7 @@ export function grenzland(spiel, stand) {
     const von = schlacht.figuren[seite][werfer], nach = schlacht.figuren[seite === "ich" ? "gerda" : "ich"][ziel];
     if (!von.unterwegs()) von.schauen(nach.x - von.x, nach.y - von.y);
     const e = document.createElement("div");
-    e.className = "schneeball";
+    e.className = "geschoss";
     ebene.append(e);
     const daneben = trifft ? 0 : 26 + Math.random() * 22;
     baelle.push({ e, t: 0, seite, ziel, trifft, nach, x: von.x, y: von.y - 26, dx: daneben * (Math.random() < 0.5 ? -1 : 1), dy: trifft ? -24 : 8 });
@@ -138,7 +139,7 @@ export function grenzland(spiel, stand) {
       } else {
         wachen[s.ziel] = [];
         for (const f of gerda) einruecken(s.ziel, f, []);
-        melden("Gerdas Wachen haben mehr Schneebälle getroffen. Deine Wachen wärmen sich zu Hause auf.");
+        melden(jahr.verloren);
       }
     } else if (sieger === "ich") {
       wachen[s.ziel] = [];
@@ -152,7 +153,7 @@ export function grenzland(spiel, stand) {
         melden(`Gerda hat sich ${name.replace("Gerdas ", "den ")} zurückgeholt.`);
       } else {
         for (const f of gerda) heimgehen(f, false);
-        melden(`Deine Wachen an ${name} sind eingeschneit und wärmen sich zu Hause auf.`);
+        melden(`Deine Wachen an ${name} ${jahr.vertrieben}.`);
       }
     }
     for (const id of Object.keys(TURMNAMEN)) aufstellen(id);
@@ -195,7 +196,7 @@ export function grenzland(spiel, stand) {
       const von = angriffVon(stand, ziel);
       if (!von || schlacht) return;
       beginnen({ von, ziel }, wachen[von], wachen[ziel]);
-      melden(`Schneeballschlacht um ${TURMNAMEN[ziel]}.`);
+      melden(`${jahr.schlacht} um ${TURMNAMEN[ziel]}.`);
     },
     platzFuer: (id) => wachenplatz(id, spiel.ausbau[id]) - stand.wachen[id],
     neueWache(id) {

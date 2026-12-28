@@ -4,10 +4,10 @@ const STAUCHUNG = 0.669;   // Tiefe wirkt in der Schrägansicht kürzer
 
 const figuren = new Set();
 
-export function figur(ebene, art, { tempo = 26, flughoehe = 0 } = {}) {
+export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik" } = {}) {
   const el = document.createElement("div");
   el.className = "figur";
-  el.style.backgroundImage = `url("grafik/tier-${art}.webp")`;
+  el.style.backgroundImage = `url("${ordner}/tier-${art}.webp")`;
   ebene.append(el);
   const f = {
     el, tempo, flughoehe, x: 0, y: 0, ziel: [], pause: 0, strecke: 0, bild: "", fertig: null,
