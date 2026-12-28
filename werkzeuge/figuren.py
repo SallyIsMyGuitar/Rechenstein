@@ -1,5 +1,5 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben]   (teil: gebaeude, ausschneiden, tiere)
+Aufruf: python figuren.py teil zielordner [proben]   (teil: gebaeude, ausschneiden, tiere, beiwerk)
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
 import math
@@ -253,3 +253,60 @@ if teil == "tiere":
             hoch = 1.0 if name == "eule" else 1.15
             motive += [lambda ort, n=netz, r=r, h=hoch: setze(n, ort, r * math.pi / 4, h) for r in range(8)]
         raster(motive, 8, 2, 1.6, .95, .55, ziel / f"tier-{name}.png")
+
+
+# ---------- Rohstoffsymbole und Banner für Ausbauten ----------
+def symbol_holz(ort):
+    b = Bau("symbol-holz", 5)
+    stapel(b, 0, -.25, 2, .52)
+    b.objekt(ort, -.35)
+
+
+def symbol_stein(ort):
+    b = Bau("symbol-stein", 6)
+    for x, y, z, w in ((-.27, 0, .17, .1), (.27, .03, .17, -.08), (0, .02, .5, .2)):
+        b.kasten((x, y, z), (.5, .42, .32), stein(), Matrix.Rotation(w, 3, "Z"), .15)
+    b.objekt(ort, .15, fase=.03)
+
+
+def symbol_brot(ort):
+    b = Bau("symbol-brot", 7)
+    laib, schnitt = material("brot", "#a5682a", "#c98d44", korn=12), material("krume", "#dcbc82", "#ecd6a6", korn=9)
+    b.kugel((0, 0, .22), (.56, .32, .27), laib, 14)
+    for x in (-.26, 0, .26):
+        oben = lambda q, y: .23 + .27 * math.sqrt(max(0, 1 - (y / .32) ** 2 - (q / .56) ** 2))
+        ys = [-.24 + k * .06 for k in range(6)]
+        for y, y2 in zip(ys, ys[1:]):
+            b.balken((x + y * .3, y, oben(x, y)), (x + y2 * .3, y2, oben(x, y2)), .06, schnitt)
+    b.objekt(ort, .3)
+
+
+def banner(ort):
+    b = Bau("banner", 3)
+    tuch = material("tuch", "#a87a1e", "#dcae48", korn=9, bump=.1)
+    b.rohr((0, 0, 0), (0, 0, 2.0), .045, .035, balken(), 9)
+    b.kugel((0, 0, 2.05), (.07, .07, .08), gold(), 9)
+    b.rohr((-.06, -.02, 1.88), (.62, -.02, 1.88), .025, .025, balken(), 8)
+    for i in range(6):              # Stoffbahn in Falten, unten spitz
+        x, z = .07 + i * .1, .95 + abs(i - 2.5) * .09
+        b.kasten((x, -.03 + .03 * math.sin(i * 1.9), (1.86 + z) / 2), (.104, .02, 1.86 - z), tuch, Matrix.Rotation(.25 * math.cos(i * 1.9), 3, "Z"), .05)
+    for z in (1.42, 1.58):          # Winkel als Zeichen des Ausbaus
+        for s in (-1, 1):
+            b.balken((.32 + s * .2, -.085, z - .1), (.32, -.085, z + .04), .045, material("rot", "#7d2418", "#97301f"))
+    for i in range(6):
+        w = i * math.tau / 6
+        b.kasten((math.cos(w) * .12, math.sin(w) * .12, .06), (.13, .11, .12), stein(), Matrix.Rotation(w, 3, "Z"), .2)
+    b.objekt(ort)
+
+
+if teil == "beiwerk":
+    leeren()
+    bild = raster([symbol_holz, symbol_stein, symbol_brot, banner], 4, 3, 2.4, .7, .6, ziel / "raster-beiwerk.png")
+    px = FEIN * EINHEIT
+    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else a))
+    for i, name in enumerate(("symbol-holz", "symbol-stein", "symbol-brot", "banner")):
+        z = bild.crop((round(i * 3 * px), 0, round((i + 1) * 3 * px), bild.height))
+        if name != "banner":        # Symbole ohne Schatten eng zuschneiden, Banner behält die Zelle
+            z.putalpha(z.getchannel("A").point(lambda a: 0 if a < 200 else a))
+            z = z.crop(z.getbbox())
+        z.save(ziel / f"{name}.png")

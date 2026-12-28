@@ -3,7 +3,7 @@
 Mittelalterliches Aufbauspiel zum Mathelernen für die Realschule in Bayern.
 Zielgerät ist das iPad (Safari, Querformat).
 
-Stand: Meilenstein 3 (Menü, Karte und Bauen, Aufgaben und Tipps). Es folgen Wirtschaft, Gegner.
+Stand: Meilenstein 4 (Menü, Karte und Bauen, Aufgaben und Tipps, Wirtschaft). Es folgt der Gegner.
 
 ## Aufbau
 
@@ -15,6 +15,7 @@ Stand: Meilenstein 3 (Menü, Karte und Bauen, Aufgaben und Tipps). Es folgen Wir
 - `js/aufgaben/potenzen.js`: Aufgabenvorlagen, eine Datei je Lernbereich; `stellen.js` erzeugt und prüft, `satz.js` setzt Zahlen, Potenzen und Brüche
 - `aufgaben.html`: Übersicht aller Aufgabentypen mit Lösungen, Tipps und Fehlerhinweisen für Lehrkräfte
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
+- `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
 - `js/gebaeude.js`: Gebäude und Platzarten
 - `js/karte.js`, `js/bilder.js`: Maße, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
 - `js/speicher.js`: Speichern im Browser (localStorage)

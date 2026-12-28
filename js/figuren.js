@@ -72,11 +72,18 @@ export function anhalten(ja) {
   document.body.classList.toggle("steht", ja);
 }
 
+const taktgeber = [];
+// Ruft fn(sekunden) in jedem Bild auf, solange das Dorf nicht stillsteht.
+export const beiTakt = (fn) => taktgeber.push(fn);
+
 let zuletzt = 0;
 function takt(zeit) {
   const dt = Math.min(0.1, (zeit - zuletzt) / 1000);
   zuletzt = zeit;
-  if (!steht) for (const f of figuren) bewegen(f, dt);
+  if (!steht) {
+    for (const f of figuren) bewegen(f, dt);
+    for (const fn of taktgeber) fn(dt);
+  }
   requestAnimationFrame(takt);
 }
 requestAnimationFrame(takt);

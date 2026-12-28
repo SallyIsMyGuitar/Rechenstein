@@ -3,7 +3,11 @@ import { BILDER } from "./bilder.js";
 import { GEBAEUDE, PLATZARTEN } from "./gebaeude.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
-import { figur } from "./figuren.js";
+import { figur, beiTakt } from "./figuren.js";
+import {
+  ROHSTOFFE, START, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
+  versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
+} from "./wirtschaft.js";
 import { aufgabeStellen } from "./aufgabe.js";
 import { TYPEN } from "./aufgaben/potenzen.js";
 import { laden, speichern } from "./speicher.js";
@@ -25,15 +29,19 @@ const bauten = Object.fromEntries(
     GEBAEUDE[typ] && KARTE.plaetze.some((p) => p.id === platz && p.art === GEBAEUDE[typ].platz)));
 
 const meister = Object.fromEntries(Object.keys(GEBAEUDE).map((typ) => [typ, Math.min(MEISTER, Number(partie?.meister?.[typ]) || 0)]));
-const sichern = () => speichern("partie", { ...partie, bauten, meister });
+const ausbau = Object.fromEntries(Object.keys(partie?.ausbau ?? {}).filter((id) => AUSBAUKOSTEN[bauten[id]]).map((id) => [id, true]));
+const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
+  const alt = partie?.vorrat?.[r];
+  return [r, Number.isFinite(alt) && alt >= 0 ? Math.floor(alt) : n];
+}));
+const sichern = () => speichern("partie", { ...partie, bauten, meister, ausbau, vorrat });
 
 const plaetze = new Map(KARTE.plaetze.map((p) => [p.id, { ...p, teile: [], figuren: [] }]));
 let gewaehlterTyp = null;
 let gewaehlterPlatz = null;
 
 // ---------- Darstellung ----------
-function bild(name, [x, y], klasse = "") {
-  const m = BILDER[name];
+function bild(name, [x, y], klasse = "", m = BILDER[name]) {
   const d = document.createElement("div");
   d.className = `objekt ${klasse}`;
   Object.assign(d.style, {
@@ -59,10 +67,18 @@ function rauch([x, y], stellen) {
   });
 }
 
+// Ausgebaute Gebäude tragen ein goldenes Banner.
+const BANNER = { b: 132, h: 105.6, x: 30.8, y: 79.2 };
+function bannerZeigen(platz, neu) {
+  const m = BILDER[bauten[platz.id]], rechts = m.kern[0] + m.kern[2] - m.x;
+  platz.teile.push(bild("banner", [platz.ort[0] + rechts - 14, platz.ort[1] + 34], neu ? "waechst" : "", BANNER));
+}
+
 function gebaeudeZeigen(platz, typ, neu) {
   const g = GEBAEUDE[typ];
   const haus = bild(typ, platz.ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`);
   platz.teile.push(haus, ...rauch(platz.ort, g.rauch));
+  if (ausbau[platz.id]) bannerZeigen(platz, neu);
   if (g.tier) {
     const f = figur(ebene, g.tier, { tempo: zufall(22, 30) });
     platz.figuren.push(f);
@@ -82,6 +98,10 @@ function platzKnopf(platz) {
   k.addEventListener("click", () => platzAntippen(platz));
   ebene.append(k);
   platz.pfosten = bild("bauplatz", platz.ort, "pfosten");
+  platz.schildchen = document.createElement("p");
+  platz.schildchen.className = "schildchen";
+  Object.assign(platz.schildchen.style, { left: `${platz.ort[0]}px`, top: `${platz.ort[1] + 26}px` });
+  ebene.append(platz.schildchen);
 }
 
 // ---------- Dorfleben ----------
@@ -119,10 +139,14 @@ function euleZurBaustelle([x, y]) {
 
 // ---------- Bauen ----------
 const freie = (art) => [...plaetze.values()].filter((p) => p.art === art && !bauten[p.id]);
+const betriebe = () => [...plaetze.values()].filter((p) => bauten[p.id] && !p.imBau)
+  .map((p) => ({ id: p.id, typ: bauten[p.id], ausbau: Boolean(ausbau[p.id]) }));
+const fehltText = (kosten) => `Es fehlen ${kostenText(fehlend(vorrat, kosten))}.`;
 const melden = (text) => { el("meldung").textContent = text; };
 
 // Vor jedem Bau steht eine Aufgabe, bis der Meisterbrief für dieses Gebäude erreicht ist.
 function bauWunsch(platz, typ) {
+  if (!reicht(vorrat, KOSTEN[typ])) return melden(`${GEBAEUDE[typ].name}: ${fehltText(KOSTEN[typ])}`);
   if (meister[typ] >= MEISTER) return bauen(platz, typ);
   aufgabeStellen({
     typ: TYPEN[typ],
@@ -144,7 +168,28 @@ function loesungZaehlen(typ, tipps) {
     : `Meisterbrief erreicht. ${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`;
 }
 
+function ausbauWunsch(platz, typ) {
+  aufgabeStellen({
+    typ: TYPEN.ausbau,
+    stufe: partie.wahl.stufe,
+    titel: `${GEBAEUDE[typ].name} ausbauen`,
+    knopf: "Ausbauen",
+    geloest: () => "Der Ausbau kann beginnen.",
+    weiter: () => {
+      zahlen(vorrat, AUSBAUKOSTEN[typ]);
+      ausbau[platz.id] = true;
+      sichern();
+      bannerZeigen(platz, true);
+      euleZurBaustelle(platz.ort);
+      melden(`${GEBAEUDE[typ].name} ausgebaut.`);
+      aktualisieren();
+    },
+  });
+}
+
+// Bezahlt wird erst nach der gelösten Aufgabe.
 function bauen(platz, typ) {
+  zahlen(vorrat, KOSTEN[typ]);
   bauten[platz.id] = typ;
   sichern();
   gewaehlterTyp = gewaehlterPlatz = null;
@@ -159,17 +204,22 @@ function bauen(platz, typ) {
     gebaeudeZeigen(platz, typ, true);
     dorfBeleben(false);
     aktualisieren();
-    melden(`${GEBAEUDE[typ].name} fertig. ${GEBAEUDE[typ].text}`);
+    const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(platz.id);
+    melden(`${GEBAEUDE[typ].name} fertig. ${ohne ? `${mangel(betriebe())} noch.` : GEBAEUDE[typ].text}`);
     setTimeout(() => geruest.remove(), ruhig ? 0 : 1300);
   }, ruhig ? 300 : BAUZEIT);
 }
 
 function abreissen(platz) {
+  const zurueck = erstattung(bauten[platz.id], ausbau[platz.id]);
+  for (const [r, n] of Object.entries(zurueck)) vorrat[r] += n;
   delete bauten[platz.id];
+  delete ausbau[platz.id];
+  fortschritt.delete(platz.id);
   sichern();
   platz.teile.splice(0).forEach((t) => t.remove());
   platz.figuren.splice(0).forEach((f) => f.entfernen());
-  melden("Der Bauplatz ist wieder frei.");
+  melden(`Der Bauplatz ist wieder frei. Du bekommst ${kostenText(zurueck)} zurück.`);
   aktualisieren();
 }
 
@@ -194,7 +244,10 @@ function karteAntippen(typ) {
   }
   gewaehlterTyp = gewaehlterTyp === typ ? null : typ;
   if (!gewaehlterTyp) melden("Wähle ein Gebäude oder tippe auf einen Bauplatz.");
-  else if (freie(g.platz).length) melden(`${g.name}: Tippe auf einen leuchtenden Bauplatz (${PLATZARTEN[g.platz]}).`);
+  else if (freie(g.platz).length && !reicht(vorrat, KOSTEN[typ])) {
+    gewaehlterTyp = null;
+    melden(`${g.name}: ${fehltText(KOSTEN[typ])}`);
+  } else if (freie(g.platz).length) melden(`${g.name}: Tippe auf einen leuchtenden Bauplatz (${PLATZARTEN[g.platz]}).`);
   else {
     gewaehlterTyp = null;
     melden(`${g.name}: Hier ist kein passender Platz mehr frei (${PLATZARTEN[g.platz]}).`);
@@ -202,14 +255,30 @@ function karteAntippen(typ) {
   aktualisieren();
 }
 
+const ERTRAG = { holzfaeller: "holz", steinbruch: "stein", baeckerei: "brot" };
 let infoPlatz = null;
+function infoPruefen() {
+  const kosten = AUSBAUKOSTEN[bauten[infoPlatz?.id]];
+  el("info-ausbau").hidden = !kosten || Boolean(ausbau[infoPlatz.id]);
+  if (kosten) el("info-ausbau").disabled = !reicht(vorrat, kosten);
+}
 function infoZeigen(platz, typ) {
   infoPlatz = platz;
   el("info-titel").textContent = GEBAEUDE[typ].name;
   el("info-text").textContent = GEBAEUDE[typ].text;
+  const jetzt = einzelnProMinute(typ, ausbau[platz.id]), kosten = AUSBAUKOSTEN[typ];
+  const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(platz.id);
+  el("info-ertrag").textContent = ohne ? `Steht still: ${mangel(betriebe())}.`
+    : jetzt ? `Liefert ${jetzt} ${ROHSTOFFE[ERTRAG[typ]]} je Minute${ausbau[platz.id] ? "." : `, mit Ausbau ${einzelnProMinute(typ, true)}.`}` : "";
+  el("info-kosten").textContent = ausbau[platz.id] ? "Voll ausgebaut."
+    : !kosten ? "Ausbau in Arbeit, er kommt mit den Wachen."
+      : `Ausbau: ${kostenText(kosten)}.`;
+  el("info-abriss").title = `Zurück: ${kostenText(erstattung(typ, ausbau[platz.id]))}`;
+  infoPruefen();
   el("info").showModal();
 }
 el("info-zu").addEventListener("click", () => el("info").close());
+el("info-ausbau").addEventListener("click", () => { el("info").close(); ausbauWunsch(infoPlatz, bauten[infoPlatz.id]); });
 el("info-abriss").addEventListener("click", () => { el("info").close(); abreissen(infoPlatz); });
 
 function aktualisieren() {
@@ -231,6 +300,60 @@ function aktualisieren() {
     brief.dataset.stand = meister[typ];
     brief.setAttribute("aria-label", `Meisterbrief ${meister[typ]} von ${MEISTER}`);
     k.querySelector(".karte-platz").textContent = `${PLATZARTEN[g.platz]}, ${n} frei`;
+  }
+  const laeuft = versorgte(betriebe()), grund = mangel(betriebe());
+  for (const p of plaetze.values()) {
+    p.schildchen.hidden = bauten[p.id] !== "baeckerei" || p.imBau || laeuft.has(p.id);
+    p.schildchen.textContent = grund;
+  }
+  vorratZeigen();
+}
+
+// ---------- Vorräte ----------
+const fortschritt = new Map();
+const symbol = (r) => {
+  const s = document.createElement("img");
+  s.src = `grafik/symbol-${r}.webp`;
+  s.alt = ROHSTOFFE[r];
+  return s;
+};
+
+function vorratZeigen() {
+  const rate = proMinute(betriebe());
+  for (const r of Object.keys(ROHSTOFFE)) {
+    el(`vorrat-${r}`).textContent = vorrat[r];
+    el(`rate-${r}`).textContent = `+${Math.round(rate[r])}/min`;
+  }
+  for (const typ of Object.keys(GEBAEUDE)) {
+    const fehlt = fehlend(vorrat, KOSTEN[typ]);
+    el(`karte-${typ}`).classList.toggle("zu-teuer", Object.keys(fehlt).length > 0);
+    for (const k of el(`karte-${typ}`).querySelectorAll("[data-rohstoff]")) k.classList.toggle("fehlt", k.dataset.rohstoff in fehlt);
+  }
+  if (el("info").open) infoPruefen();
+}
+
+function lieferungZeigen(platz, rohstoff, anzahl) {
+  if (ruhig) return;
+  const l = document.createElement("div");
+  l.className = "lieferung";
+  Object.assign(l.style, { left: `${platz.ort[0]}px`, top: `${platz.ort[1] - 90}px` });
+  l.append(`+${anzahl}`, symbol(rohstoff));
+  l.addEventListener("animationend", () => l.remove());
+  ebene.append(l);
+}
+
+let seitSichern = 0;
+function wirtschaften(dt) {
+  let neu = false;
+  arbeiten(dt, vorrat, betriebe(), fortschritt, (id, rohstoff, anzahl) => {
+    neu = true;
+    if (plaetze.has(id)) lieferungZeigen(plaetze.get(id), rohstoff, anzahl);
+  });
+  if (neu) vorratZeigen();
+  seitSichern += dt;
+  if (seitSichern > 5) {
+    seitSichern = 0;
+    sichern();
   }
 }
 
@@ -257,7 +380,15 @@ function leisteBauen() {
     brief.className = "brief";
     brief.setAttribute("role", "img");
     brief.append(...Array.from({ length: MEISTER }, () => document.createElement("i")));
-    k.append(b, name, platz, brief);
+    const kosten = document.createElement("span");
+    kosten.className = "karte-kosten";
+    kosten.append(...Object.entries(KOSTEN[typ]).map(([r, n]) => {
+      const t = document.createElement("span");
+      t.dataset.rohstoff = r;
+      t.append(symbol(r), String(n));
+      return t;
+    }));
+    k.append(b, name, kosten, platz, brief);
     k.addEventListener("click", () => karteAntippen(typ));
     return k;
   }));
@@ -268,6 +399,13 @@ if (partie?.wahl) {
   const thema = lernbereiche(w.klasse, w.gruppe)?.find((t) => t.nr === w.thema)?.titel ?? "";
   el("thema").textContent = `${thema}, ${STUFENNAMEN[w.stufe]}`;
   leisteBauen();
+  el("vorrat").append(...Object.keys(ROHSTOFFE).map((r) => {
+    const li = document.createElement("li"), zahl = document.createElement("strong"), rate = document.createElement("small");
+    zahl.id = `vorrat-${r}`;
+    rate.id = `rate-${r}`;
+    li.append(symbol(r), zahl, rate);
+    return li;
+  }));
   Object.assign(el("welt").style, { width: `${KARTE.breite}px`, height: `${KARTE.hoehe}px` });
   plaetze.forEach(platzKnopf);
   const blick = ansicht(el("ansicht"), el("welt"), KARTE.breite, KARTE.hoehe,
@@ -277,4 +415,8 @@ if (partie?.wahl) {
   dorfBeleben(true);
   euleKreist();
   aktualisieren();
+  beiTakt(wirtschaften);
+  addEventListener("pagehide", sichern);
+  // Zurück aus dem Menü zeigt Safari die alte Seite samt altem Stand. Dann neu laden.
+  addEventListener("pageshow", (e) => e.persisted && location.reload());
 }
