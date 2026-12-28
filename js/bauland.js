@@ -5,7 +5,7 @@ import { abstand, weich } from "./gebiet.js";
 const { zelle: ZELLE, spalten: SPALTEN, zeilen: ZEILEN } = GELAENDE;
 const BAULAND = "3";
 const TURMNAEHE = 12;                  // Einheiten, bis hierher ist der Weg zu Gerdas Turm kurz
-const TURMABSTAND = 9;                 // näher lässt Gerda keinen Turm bauen, sonst stünden sich die Wachen im Dauerkampf gegenüber
+export const TURMABSTAND = 9;          // so weit bleiben Türme beider Seiten auseinander, sonst stünden sich die Wachen im Dauerkampf gegenüber
 const MINDESTLAND = 0.15;              // unter diesem eigenen Einfluss lässt Gerda niemanden bauen
 const PLATZBEDARF = [128, 88];         // CSS-Pixel zwischen zwei Gebäuden, waagrecht und in die Tiefe
 
@@ -29,17 +29,20 @@ const naeheZu = (quelle, ort) => parseInt(GELAENDE[quelle][nummer(ort)] ?? "z", 
 
 const zuNah = ([x, y], [a, b]) => ((x - a) / PLATZBEDARF[0]) ** 2 + ((y - b) / PLATZBEDARF[1]) ** 2 < 1;
 
+// bauten: alle Gebäude auf der Karte. Die der Gegenseite tragen fremd: true, sie nehmen nur Platz weg.
+// feinde: Orte, zu denen ein Turm Abstand halten muss.
 // Warum lässt sich hier nicht bauen? null heißt: Hier ist Platz.
-export function hindernis(ort, bauten, land, typ, ziele) {
+export function hindernis(ort, bauten, land, typ, feinde) {
   if (GELAENDE.boden[nummer(ort)] !== BAULAND) return "Hier ist kein Bauland.";
   if (land(ort) < MINDESTLAND) return "Hier ist Gerdas Einfluss zu groß.";
   if (bauten.some((b) => zuNah(ort, b.ort))) return "Hier ist es zu eng.";
-  if (typ === "turm" && ziele.some((z) => abstand(ort, z) < TURMABSTAND)) return "Hier ist es zu nah an Gerdas Turm.";
+  if (typ === "turm" && feinde.some((z) => abstand(ort, z) < TURMABSTAND)) return "Hier ist es zu nah an Gerda.";
   return null;
 }
 
 // Güte eines Orts ohne Gerdas Einfluss, 0 bis 1. eigene: die Nummer des Gebäudes, falls es schon steht.
-function guete(typ, ort, bauten, eigene) {
+function guete(typ, ort, alle, eigene) {
+  const bauten = alle.filter((b) => !b.fremd);
   const s = STANDORT[typ];
   const andere = bauten.filter((b) => b.id !== eigene);
   const d = s.quelle ? naeheZu(s.quelle, ort) : Math.min(Infinity, ...andere.filter((b) => b.typ === s.gebaeude).map((b) => abstand(ort, b.ort)));
@@ -54,15 +57,15 @@ function guete(typ, ort, bauten, eigene) {
 export const ertrag = (typ, ort, bauten, land, eigene) =>
   Math.max(0.1, guete(typ, ort, bauten, eigene) * (0.4 + 0.6 * weich(0, 0.75, land(ort))));
 
-// Für Türme zählt, wie kurz der Weg zu Gerdas Türmen ist.
+// Für Türme zählt, wie kurz der Weg zu Gerdas Türmen und Turmplätzen ist.
 export const turmguete = (ort, ziele) => 1 - weich(TURMNAEHE - 1, TURMNAEHE + 7, Math.min(Infinity, ...ziele.map((z) => abstand(ort, z))));
 
 // Eignung aller Zellen für ein Gebäude: { ort, wert, land } oder null, wo nichts gebaut werden kann.
-export function eignung(typ, bauten, land, ziele) {
+export function eignung(typ, bauten, land, feinde, ziele = []) {
   return Array.from({ length: SPALTEN * ZEILEN }, (_, n) => {
     if (GELAENDE.boden[n] !== BAULAND) return null;
     const ort = mitte(n);
-    if (hindernis(ort, bauten, land, typ, ziele)) return null;
+    if (hindernis(ort, bauten, land, typ, feinde)) return null;
     return { ort, land: land(ort), wert: typ === "turm" ? turmguete(ort, ziele) : ertrag(typ, ort, bauten, land) };
   });
 }

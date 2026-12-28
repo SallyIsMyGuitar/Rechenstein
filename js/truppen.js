@@ -6,10 +6,11 @@ import { GELAENDE } from "./gelaende.js";
 import { KARTE } from "./karte.js";
 import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
 
+// name: das Tier (Einzahl und Mehrzahl lauten gleich, das nutzt truppText in feld.js), klasse: seine Kampfart
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
 export const ARTEN = {
-  wache: { name: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
-  werfer: { name: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
+  wache: { name: "Widder", klasse: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
+  werfer: { name: "Eichhörnchen", klasse: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
 };
 const TEMPO = 84;
 export const FLUGZEIT = 0.7;
@@ -46,10 +47,8 @@ export const amPosten = (stand, posten, mein) => stand.einheiten.filter((e) => e
 // Liest gespeicherte Truppen. gibtEs(posten) prüft, ob ein eigener Turm noch steht.
 export function truppenLesen(stand, alt, gibtEs) {
   Object.assign(stand, { einheiten: [], nummer: 0, sammel: {} });
-  if (!Array.isArray(alt?.einheiten)) {
-    // Zum Anfang bewacht Gerda die vorderen Türme schwach und die hinteren etwas besser.
-    for (const k of ZIELE) k.start.forEach((art, i) => neueEinheit(stand, art, false, [k.ort[0] + aufstellung(i)[0], k.ort[1] + aufstellung(i)[1]], k.id));
-  } else {
+  // Zum Anfang hat keine Seite Truppen.
+  if (Array.isArray(alt?.einheiten)) {
     for (const [id, o] of Object.entries(alt.sammel ?? {})) if (/^s\d+$/.test(id) && Array.isArray(o) && o.length === 2 && o.every(istZahl)) stand.sammel[id] = o;
     for (const e of alt.einheiten.slice(0, 80)) {
       if (!Object.hasOwn(ARTEN, e?.art) || !istZahl(e.x) || !istZahl(e.y) || !(e.leben > 0)) continue;
@@ -181,6 +180,7 @@ export function truppen(stand, welt) {
 
   function einnehmen(dt) {
     for (const k of ZIELE) {
+      if (k !== GERDABURG && !stand.steht[k.id]) continue;
       const meins = Boolean(stand.erobert[k.id]);
       const nah = (e, weite) => fern(e.x, e.y, ...k.ort) < weite;
       const angreifer = stand.einheiten.filter((e) => e.mein !== meins && e.posten === k.id && nah(e, AM_TURM));
@@ -212,6 +212,11 @@ export function truppen(stand, welt) {
       welt.melde("abzug", { posten });
     }
     for (const e of stand.einheiten.filter((a) => a.posten === HEIM && fern(a.x, a.y, ...KARTE.gerdaburg) < 5)) {
+      // Wer zurückkehrt, verstärkt die Burgwache, solange dort Platz ist.
+      if (!stand.sieg && amPosten(stand, GERDABURG.id, false).length < burgwache(stand)) {
+        versetzen(e, GERDABURG.id);
+        continue;
+      }
       stand.einheiten = stand.einheiten.filter((a) => a !== e);
       welt.melde("daheim", { e });
     }
@@ -240,6 +245,13 @@ export function truppen(stand, welt) {
       for (const e of einheiten) versetzen(e, posten);
       aufraeumen();
       return posten;
+    },
+    // Gerdas Truppe sammelt sich kurz, dann bricht sie auf.
+    ueberfall(einheiten, id) {
+      for (const e of einheiten) {
+        versetzen(e, id);
+        e.start = AUFBRUCH;
+      }
     },
     // Die Einheiten eines abgerissenen Turms bleiben, wo sie sind.
     freistellen(posten) {

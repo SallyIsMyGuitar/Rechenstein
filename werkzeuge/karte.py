@@ -48,7 +48,7 @@ PLAETZE = {
     "g3": ("grenze", (-4.8, -9), "sued", 2, [(-8, -10.6), (-4.8, -10.8)]),
 }
 HAEUSER = [((-15.6, 8), .2), ((-23.6, 5.2), -.25), ((-14.6, -2.4), .3)]   # erscheinen, wenn das Dorf wächst
-GERDA = [((22, 5), .3), ((24.6, -2.2), -.2), ((19.4, -2.2), -.1), ((29.6, -1.4), .15), ((32.6, 3), -.2)]
+GERDA = [((22, 5), .3), ((24.6, -2.2), -.2), ((19.4, -2.2), -.1), ((29.6, -1.4), .15), ((32.6, 3), -.2)]     # ebenso in Gerdas Dorf
 GRENZTUERME = {"k1": (4.8, 8.8), "k2": (4.8, 1.4), "k3": (4.8, -9.2), "k4": (15.6, 9.4), "k5": (14.6, -8.6)}
 # Mitte und Halbachsen
 WAELDER = [(-31.6, -19.6, 5, 4.4), (-21, -22.6, 4, 1.9), (-11.6, -22.8, 4.6, 2), (-7.6, 23, 6.6, 4.4), (-34, 11, 2.6, 4.6), (-12.4, 13, 1.6, 1.1), (-15.6, -8.6, 1.2, .9),
@@ -130,6 +130,7 @@ def masse_schreiben():
         "burg": auf(BURG), "gerda": auf(GERDABURG),
         "grenztuerme": {k: auf(p) for k, p in GRENZTUERME.items()},
         "haeuser": [auf(p) for p, _ in HAEUSER],
+        "gerdahaeuser": [auf(p) for p, _ in GERDA],
     }
     text = "// Erzeugt von werkzeuge/karte.py, nicht von Hand ändern. Maße in CSS-Pixeln.\nexport const KARTE = " + json.dumps(daten, separators=(",", ":")) + ";\n"
     (Path(__file__).parent.parent / "js" / "karte.js").write_text(text)
@@ -264,7 +265,7 @@ def karte_rendern(ziel, breite, proben):
     setze(me, (0, 0, 0))
     wasserflaeche([(X0, Y0, -.62), (X1, Y0, -.62), (X1, Y1, -.62), (X0, Y1, -.62)], .72)
 
-    # Burgen und Gerdas Dorf
+    # Burgen
     def burg(ort, fahne, saat):
         x, y = ort
         turm("bergfried", 3.5, .95, fahne, saat).objekt(auf(x, y))
@@ -280,9 +281,6 @@ def karte_rendern(ziel, breite, proben):
         b.objekt()
     burg(BURG, "#8e2a1f", 2)
     burg(GERDABURG, "#4b5a2a", 4)
-    decks = [stroh(), schiefer(), ziegel(), stroh(), schiefer()]
-    for i, ((x, y), w) in enumerate(GERDA):
-        haus(f"gerda{i}", 2.2, 1.7, 1.05, 1.1, decks[i], saat=30 + i).objekt(auf(x, y), w)
     brunnen(auf(S[0] - .4, S[1] + 1.2))
 
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]

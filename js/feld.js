@@ -1,7 +1,9 @@
 // Darstellung und Steuerung der Truppen und der Türme von Gerda. Die Regeln stehen in truppen.js und gerda.js.
-import { GERDATUERME, GERDABURG, ZIELE, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
-import { ARTEN, AUFBRUCH, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
+import { GERDATUERME, GERDABURG, ZIELE, meineTuerme, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
+import { ARTEN, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
+import { gerdadorf } from "./gerdadorf.js";
 import { begehbar } from "./wege.js";
+import { GEBAEUDE } from "./gebaeude.js";
 import { KARTE } from "./karte.js";
 import { figur } from "./figuren.js";
 
@@ -10,7 +12,8 @@ export const truppText = (einheiten) => Object.entries(ARTEN)
   .map(([art, a]) => [einheiten.filter((e) => e.art === art).length, a.name]).filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
 
 // spiel: { rahmen, ebene, bild, bilder, ordner, jahr, eigene(), turmName(id), turmInfo(id), banner(turm, neu), weg(von, nach), dorfplatz, blick, tafel,
-//          tafelText, arten, melden, wichtig, zaehlen(was), warnen, geaendert(), gewaehlt(), sekunden(), sieg() }
+//          tafelText, arten, melden, wichtig, zaehlen(was), warnen, geaendert(), gewaehlt(), sekunden(), sieg(),
+//          bauten(), gerdaFertig(bau, neu) }
 export function feld(spiel, stand) {
   const { ebene, melden, wichtig, jahr, turmName } = spiel;
   const eigenerTurm = (id) => spiel.eigene().find((t) => t.id === id);
@@ -32,18 +35,20 @@ export function feld(spiel, stand) {
   const ziel = (id) => (id === burg.id ? burg : tuerme.get(id));
   function turmZeigen(t, neu) {
     for (const e of t.teile.splice(0)) e.remove();
+    t.knopf.hidden = !stand.steht[t.id];
+    if (!stand.steht[t.id]) return;
     t.teile.push(spiel.bild(stand.erobert[t.id] ? "turm" : "turm-gerda", t.ort, neu ? "waechst" : "", spiel.bilder.turm));
     if (t.ausbau) spiel.banner(t, false);
   }
   for (const t of [...tuerme.values(), burg]) {
-    if (t === burg) burgZeigen(false);
-    else turmZeigen(t, false);
     const b = t.knopf = document.createElement("button");
     b.type = "button";
     b.className = `platz belegt turmknopf ${t === burg ? "burgknopf" : "grenzturm"}`;
     Object.assign(b.style, { left: `${t.ort[0]}px`, top: `${t.ort[1]}px`, zIndex: Math.round(t.ort[1]) + 1 });
     b.addEventListener("click", (e) => turmAntippen(t.id, e));
     ebene.append(b);
+    if (t === burg) burgZeigen(false);
+    else turmZeigen(t, false);
   }
 
   // ---------- Figuren ----------
@@ -96,7 +101,7 @@ export function feld(spiel, stand) {
     },
     schlag({ e, g, trifft }) {
       anstossen(figurFuer(e));
-      if (trifft) klecks(g.x, g.y - 24, "federn");
+      if (trifft) klecks(g.x, g.y - 24, "staub");
     },
     aus({ e }) {
       const f = figurFuer(e);
@@ -247,6 +252,34 @@ export function feld(spiel, stand) {
   }
 
   // ---------- Gerda ----------
+  const gerda = gerdadorf(stand, {
+    bauten: spiel.bauten,
+    tuerme: () => meineTuerme(stand, spiel.eigene()),
+    melde: (art, daten) => gerdaMeldet[art](daten),
+  });
+  const gerueste = new Map();
+  const gerdaMeldet = {
+    baut(bau) {
+      gerueste.set(bau.id, spiel.bild("baustelle", bau.ort, "waechst"));
+      if (stand.dorf.bauten.length === 1) melden(`Auch Gerda fängt an zu bauen: ${GEBAEUDE[bau.typ].name}.`);
+      spiel.geaendert();
+    },
+    fertig(bau) {
+      if (bau.typ === "turm") turmZeigen(tuerme.get(bau.id), true);
+      else spiel.gerdaFertig(bau, true);
+      const g = gerueste.get(bau.id);
+      gerueste.delete(bau.id);
+      setTimeout(() => g?.remove(), 1300);
+      if (bau.typ === "turm") melden(`${turmName(bau.id)} ist fertig.`);
+      spiel.geaendert();
+    },
+    bildetAus({ einheit, posten }) { neueEinheit(stand, einheit, false, KARTE.gerdaburg, posten); },
+  };
+  for (const bau of stand.dorf.bauten) {
+    if (bau.rest) gerueste.set(bau.id, spiel.bild("baustelle", bau.ort));
+    else if (bau.typ !== "turm") spiel.gerdaFertig(bau, false);
+  }
+
   const unterwegs = () => stand.einheiten.find((e) => !e.mein && e.posten !== HEIM && regeln.gehoertMir(e.posten));
   let warnung = "";
   function lageZeigen() {
@@ -286,14 +319,13 @@ export function feld(spiel, stand) {
     ausbilden(id, art) { neueEinheit(stand, art, true, spiel.dorfplatz, id); },
     raeumen: regeln.freistellen.bind(regeln),
     zug() {
-      for (const a of zugZaehlen(stand, spiel.sekunden(), spiel.eigene())) {
-        if (a.art === "verstaerkt") neueEinheit(stand, a.einheit, false, KARTE.gerdaburg, a.turm);
-        else if (!unterwegs()) {
-          a.truppe.forEach((art, i) => neueEinheit(stand, art, false, [KARTE.gerdaburg[0] - i * 26, KARTE.gerdaburg[1] + i * 14], a.ziel).start = AUFBRUCH);
-        }
-      }
+      const ueberfall = zugZaehlen(stand, spiel.sekunden(), spiel.eigene());
+      if (ueberfall && !unterwegs()) regeln.ueberfall(ueberfall.einheiten, ueberfall.ziel);
     },
+    // Nach Änderungen an Türmen und Gebäuden
+    auffrischen: gerda.auffrischen,
     takt(dt) {
+      gerda.takt(dt);
       regeln.schritt(dt);
       figurenZeigen();
       baelleBewegen(dt);

@@ -14,11 +14,13 @@ export function weich(a, b, x) {
 }
 
 // meine, ihre: Orte der Türme. Liefert eine Funktion ort => 0 (Gerdas Land) bis 1 (mein Land).
-export function einfluss(meine, ihre) {
+// Mit fuerGerda gilt dasselbe aus ihrer Sicht.
+export function einfluss(meine, ihre, fuerGerda = false) {
+  const [hier, dort] = fuerGerda ? [KARTE.gerda, KARTE.burg] : [KARTE.burg, KARTE.gerda];
   const naehe = (burg, tuerme, ort) =>
     Math.min(abstand(ort, burg) / REICHWEITE.burg, ...tuerme.map((t) => abstand(ort, t) / REICHWEITE.turm));
   return (ort) => {
-    const ich = naehe(KARTE.burg, meine, ort), sie = naehe(KARTE.gerda, ihre, ort);
+    const ich = naehe(hier, meine, ort), sie = naehe(dort, ihre, ort);
     return weich(...UEBERGANG, sie / (ich + sie || 1));
   };
 }
