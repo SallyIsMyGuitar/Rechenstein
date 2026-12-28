@@ -2,6 +2,7 @@
 import { DATEIEN, SCHRIFTEN } from "./dateien.js";
 import { merken, quelle } from "./bildquelle.js";
 import { jahreszeitLesen } from "./jahreszeit.js";
+import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden } from "./speicher.js";
 
 const STILLSTAND = 10000;   // Kommt so viele Millisekunden lang nichts mehr an, startet das Spiel ohne den Rest.
@@ -58,10 +59,14 @@ async function vorladen(dateien) {
   clearTimeout(wache);
 }
 
+// Türme, Truppen und Fahnen der beiden anderen Nachbardörfer kommen in dieser Partie nicht vor.
+const ohneFremde = (dateien, nachbar) => Object.fromEntries(Object.entries(dateien)
+  .filter(([pfad]) => !Object.keys(NACHBARN).some((n) => n !== nachbar && pfad.includes(`-${n}`))));
+
 const wahl = laden("partie", null)?.wahl;
 try {
   // Ohne Partie führt spiel.js sofort zurück ins Menü.
-  if (wahl) await vorladen({ ...DATEIEN.gemeinsam, ...DATEIEN[jahreszeitLesen(wahl.jahreszeit)] });
+  if (wahl) await vorladen({ ...DATEIEN.gemeinsam, ...ohneFremde(DATEIEN[jahreszeitLesen(wahl.jahreszeit)], nachbarLesen(wahl.gegner)) });
   await import("./spiel.js");
   // Die Karte muss gezeichnet sein, bevor der Ladebildschirm verschwindet.
   await Promise.race([

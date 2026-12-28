@@ -40,7 +40,7 @@ export function platzieren(spiel) {
   function urteil() {
     if (typ === "turm") {
       const wert = turmguete(ort, spiel.ziele());
-      return { text: `${wert > 0.66 ? "Kurzer" : wert > 0.33 ? "Mittlerer" : "Weiter"} Weg zu Gerdas Turmplätzen`, wert };
+      return { text: `${wert > 0.66 ? "Kurzer" : wert > 0.33 ? "Mittlerer" : "Weiter"} Weg zu den gegnerischen Turmplätzen`, wert };
     }
     const wert = ertrag(typ, ort, spiel.bauten(), spiel.land());
     return { text: `${Math.round(wert * 100)} %`, wert };

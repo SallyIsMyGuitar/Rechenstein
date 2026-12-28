@@ -1,7 +1,7 @@
 # Rechenstein
 
 Ein Aufbauspiel zum Mathelernen für die Realschule in Bayern, gemacht für das iPad (Safari, Querformat).
-Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg der Nachbarin Gerda erobert ist.
+Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg des gewählten Nachbardorfs erobert ist.
 
 ![Das eigene Dorf im Sommer](doku/spiel.webp)
 ![Aufgabe mit Tipp im Winter](doku/aufgabe.webp)
@@ -10,7 +10,10 @@ Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Part
 
 - Spielbar ist Klasse 7, Lernbereich Potenzen, für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen.
 - Es gibt neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
-- Gegnerin ist die Gemütliche Gerda. Ferdl und Franzi stehen im Menü, sind aber noch in Arbeit.
+- Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
+  - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
+  - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
+  - **Freche Franzi** (Orange) überfällt früh und oft, meist mit Eichhörnchen. Ihre Burg ist schwächer bewacht.
 - Alle anderen Lernbereiche zeigt das Menü mit dem Hinweis „In Arbeit“.
 - Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Von Dezember bis Februar ist der Winter vorausgewählt.
 
@@ -29,13 +32,13 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 
 ## Regeln zum Lernen
 
-- **Kein Zeitdruck beim Rechnen:** Während einer Aufgabe steht das Spiel still. Gerda handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten.
+- **Kein Zeitdruck beim Rechnen:** Während einer Aufgabe steht das Spiel still. Das Nachbardorf handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten.
 - **Tipps in drei Stufen:** Denkanstoß, Regel, vorgerechnetes Beispiel. Nach dem dritten Tipp folgt dieselbe Art Aufgabe mit neuen Zahlen.
 - **Meisterbrief:** Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei. Beim Auswählen zählt nur der erste Versuch. Gebäude lassen sich danach in dieser Partie ohne Aufgabe bauen. Bei Truppen sind je Einheitentyp drei Ausbildungen frei, dann kommt eine Wiederholungsaufgabe.
 - **Aufgaben für Rohstoffe** bringen nach Wahl 8 Holz, 6 Stein oder 4 Brot. Danach sind 35 Sekunden Pause. Selten bearbeitete und fehlerhaft gelöste Aufgabentypen kommen bevorzugt dran.
 - **Kein Durchprobieren:** Bei Wiederholungen und Aufgaben für Rohstoffe gibt es nach einer falschen Auswahl neue Zahlen.
 - **Lernstand:** Er zählt je Aufgabentyp gelöste Aufgaben, richtige Antworten beim ersten Versuch, Korrekturen und Tippstufen. Er steht nur im Spielstand im Browser, enthält nichts zur Person und wird mit der Partie gelöscht.
-- **Truppen:** Gemischte Trupps sind am stärksten. Widder dämpfen Würfe mit dem Topfhelm, Eichhörnchen treffen schlecht, wenn ein gegnerischer Widder vor ihnen steht, und ein gemischter Trupp trifft bis zu 40 % öfter. Für Gerda gilt dasselbe.
+- **Truppen:** Gemischte Trupps sind am stärksten. Widder dämpfen Würfe mit dem Topfhelm, Eichhörnchen treffen schlecht, wenn ein gegnerischer Widder vor ihnen steht, und ein gemischter Trupp trifft bis zu 40 % öfter. Für das Nachbardorf gilt dasselbe.
 - **Sieg:** Jeder eroberte Turm nimmt der Burg eine Wache und bringt beim ersten Mal Beute. Die Burg lässt sich auch direkt angreifen, eine Mindestzahl an Aufgaben gibt es nicht. Mit dem Sieg endet die Partie, der Spielstand wird gelöscht.
 - **Richtwerte:** 20 bis 25 Minuten und 20 bis 30 Aufgaben bei etwa 45 Sekunden je Aufgabe. Frühere automatische Partien mit gemischten Trupps dauerten 22 bis 30 Minuten mit 20 bis 26 Aufgaben, bei 30 Sekunden je Aufgabe 18 bis 22 Minuten.
 
@@ -47,7 +50,8 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 | Spieltempo: Sekunden je Rohstoff | `js/wirtschaft.js` | `DAUER`, `BURG`, `VERSORGT` |
 | Meisterbrief, freie Ausbildungen, Lohn und Pause | `js/wirtschaft.js` | `MEISTER`, `FREIE_EINHEITEN`, `BONUS`, `BONUSPAUSE` |
 | Kosten und Stärke der Truppen | `js/truppen.js` | `ARTEN`, `GEMISCHT` |
-| Gerdas Tempo, Bauplan, Überfälle, Burgwache, Beute | `js/gerda.js` | `TEMPO`, `PLAN`, `UEBERFALL_AB`, `BURGWACHE`, `BEUTE` |
+| Tempo, Bauplan, Überfälle und Burgwache je Nachbardorf | `js/nachbarn.js` | `NACHBARN` |
+| Beute, Regeln für alle Nachbardörfer | `js/gerda.js` | `BEUTE`, `ANFANG`, `MUEDE_AB` |
 | Beste Standorte und Ertrag | `js/bauland.js` | `STANDORT` |
 
 ## Aufbau des Projekts
@@ -63,7 +67,8 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 
 **Spielregeln**
 - `js/wirtschaft.js`, `js/truppen.js`, `js/gerda.js`: siehe Tabelle oben
-- `js/gerdadorf.js`: Gerdas Wirtschaft und Bauen, mit denselben Kosten und Erträgen wie im eigenen Dorf
+- `js/nachbarn.js`: Gerda, Ferdl und Franzi mit Texten und Spielweise. Im übrigen Code steht „gerda“ für das gewählte Nachbardorf
+- `js/gerdadorf.js`: seine Wirtschaft und Bauen, mit denselben Kosten und Erträgen wie im eigenen Dorf
 - `js/gebiet.js`: Einfluss beider Dörfer; `js/bauland.js`: wo gebaut werden darf; `js/wege.js`: Wege um Wasser, Berge und Häuser
 - `js/gebaeude.js`: Gebäude mit Texten und Rauchstellen; `js/jahreszeit.js`: Sommer und Winter
 
@@ -92,7 +97,7 @@ Klassisches Aufbauspiel mit eigener 3D-Grafik, leicht comicartig: satte Farben, 
 | Siegelrot | `#bf3222` | Fehler, erste Siegel am Meisterbrief |
 | Hell | `#fff1d0` | Schrift auf Holz |
 
-- **Dörfer:** Das eigene Dorf trägt Rot, Gerdas Dorf Grün.
+- **Dörfer:** Das eigene Dorf trägt Rot, Gerdas Dorf Grün, Ferdls Blau, Franzis Orange.
 - **Schriften:** Grenze Gotisch (600) für Überschriften und Knöpfe, Alegreya Sans (500, 700, 800) für Texte und Mathematik.
 - **Formen:** wenige dicke Schindeln, hohe Wände, leuchtende Fenster. Tiere sind im Verhältnis zu den Häusern groß und haben deutliche Augen.
 - **Kontur:** feine Linie in Dunkelbraun um alles, was sich vom Hintergrund abhebt (`konturieren` in `werkzeuge/bau.py`).
@@ -112,13 +117,15 @@ mkdir -p ../../bilder
 python karte.py ../../bilder/karte-sommer.png 4650 14          # Karte, für den Winter karte-winter.png und am Ende "winter"
 python tal.py ../../bilder/tal-sommer.png 2048 20              # Hintergrund des Menüs, ebenso mit "winter"
 python figuren.py gebaeude ../../bilder 32                     # ebenso mit "winter", schreibt js/bilder.js
-python figuren.py gegner ../../bilder 32                       # Truppen und Gerdas Turm, ebenso mit "winter", nach gebaeude
+python figuren.py truppen ../../bilder 32                      # eigene Truppen, ebenso mit "winter"
+python figuren.py gegner ../../bilder 32                       # Truppen und Türme der Nachbardörfer, ebenso mit "winter", nach gebaeude
+                                                               # einzelne Dörfer: Namen anhängen, zum Beispiel "ferdl"
 python figuren.py tiere ../../bilder 32
 python figuren.py portraets ../../bilder 48                    # große Tiere für Aufgaben, Einführung und Ladebildschirm
 python figuren.py beiwerk ../../bilder 48                      # Symbole und Banner
 python bedienung.py tafel ../../bilder schrift.ttf             # ebenso knoepfe, wappen, titel
 python uebernehmen.py ../../bilder                             # verkleinert alles, legt es in grafik/ ab, schreibt js/dateien.js
-python burgfahne.py                                            # schneidet die rote Fahne aus der Karte, danach uebernehmen.py wiederholen
+python burgfahne.py                                            # schneidet die rote Fahne aus der Karte und färbt sie um, danach uebernehmen.py wiederholen
 ```
 
 - Die Zahl am Ende ist die Zahl der Proben: wenige für einen schnellen Versuch, mehr für ein sauberes Bild. Bei `karte.py` und `tal.py` steht davor die Breite in Bildpunkten.

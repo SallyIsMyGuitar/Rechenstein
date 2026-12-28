@@ -1,5 +1,6 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
 import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
+import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
 import { wetter } from "./wetter.js";
 import { einfuehrung } from "./einfuehrung.js";
@@ -8,12 +9,6 @@ const STUFEN = [
   { id: 1, sterne: "★", name: "leicht" },
   { id: 2, sterne: "★★", name: "mittel" },
   { id: 3, sterne: "★★★", name: "schwer" },
-];
-
-const GEGNER = [
-  { id: "gerda", name: "Gemütliche Gerda", kurz: "Gerda", fertig: true },
-  { id: "ferdl", name: "Fleißiger Ferdl", kurz: "Ferdl" },
-  { id: "franzi", name: "Freche Franzi", kurz: "Franzi" },
 ];
 
 const STANDARD = { klasse: 7, gruppe: "I", thema: 1, stufe: 1, gegner: "gerda", jahreszeit: jahreszeitHeute() };
@@ -29,13 +24,12 @@ function pruefen(roh) {
   if (!GRUPPEN.includes(w.gruppe)) w.gruppe = STANDARD.gruppe;
   if (!lernbereiche(w.klasse, w.gruppe).some((t) => t.nr === w.thema)) w.thema = 1;
   if (!STUFEN.some((s) => s.id === w.stufe)) w.stufe = STANDARD.stufe;
-  if (!GEGNER.some((g) => g.id === w.gegner)) w.gegner = STANDARD.gegner;
+  w.gegner = nachbarLesen(w.gegner);
   w.jahreszeit = jahreszeitLesen(w.jahreszeit);
   return w;
 }
 
 const thema = () => lernbereiche(wahl.klasse, wahl.gruppe).find((t) => t.nr === wahl.thema);
-const gegner = () => GEGNER.find((g) => g.id === wahl.gegner);
 
 function element(tag, klasse, text) {
   const e = document.createElement(tag);
@@ -87,11 +81,8 @@ function zeichneFest() {
     ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit, [j.name], "stufe")),
   );
   el("gegner").append(
-    ...GEGNER.map((g) => {
-      const inhalt = [wappen(g.id), element("span", "gegner-name", g.name)];
-      if (!g.fertig) inhalt.push(element("span", "in-arbeit", "In Arbeit"));
-      return option("gegner", g.id, g.id === wahl.gegner, inhalt, "gegner");
-    }),
+    ...Object.entries(NACHBARN).map(([id, n]) =>
+      option("gegner", id, id === wahl.gegner, [wappen(id), element("span", "gegner-name", n.name)], "gegner")),
   );
 }
 
@@ -116,12 +107,12 @@ function nachricht() {
       ? `„${thema().titel}“ ist noch in Arbeit. Spielbar wird zuerst „Potenzen“.`
       : `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar wird zuerst „Potenzen“ in Klasse 7.`;
   }
-  if (!gegner().fertig) return `${gegner().name} ist noch in Arbeit. Tritt zuerst gegen die Gemütliche Gerda an.`;
-  return {
+  const inhalt = {
     1: "Potenzen, leicht: ein Rechenschritt, kleine Exponenten.",
     2: "Potenzen, mittel: negative Exponenten und Potenzwerte.",
     3: "Potenzen, schwer: Variablen, Platzhalter und Sachaufgaben.",
   }[wahl.stufe];
+  return `${inhalt} ${NACHBARN[wahl.gegner].art}`;
 }
 
 let jahreszeitJetzt = "";
@@ -134,7 +125,7 @@ function aktualisieren() {
     document.body.classList.add(wahl.jahreszeit);
     wetter(el("wetter"), wahl.jahreszeit);
   }
-  el("start").disabled = !(thema().fertig && gegner().fertig);
+  el("start").disabled = !thema().fertig;
   speichern("menue", wahl);
 }
 
@@ -153,7 +144,7 @@ document.addEventListener("change", (e) => {
 
 const beschreibung = (w) => {
   const t = lernbereiche(w.klasse, w.gruppe).find((x) => x.nr === w.thema);
-  return `Klasse ${w.klasse}, WPFG ${w.gruppe}: ${t.titel}, ${STUFEN[w.stufe - 1].name}, ${JAHRESZEITEN[w.jahreszeit].name}`;
+  return `Klasse ${w.klasse}, WPFG ${w.gruppe}: ${t.titel}, ${STUFEN[w.stufe - 1].name}, ${JAHRESZEITEN[w.jahreszeit].name}, gegen ${NACHBARN[w.gegner].kurz}`;
 };
 
 function neuePartie() {
@@ -172,7 +163,7 @@ el("start").addEventListener("click", () => {
 });
 el("weiter-neu").addEventListener("click", neuePartie);
 el("weiter-ja").addEventListener("click", () => { location.href = "spiel.html"; });
-el("einfuehrung").addEventListener("click", einfuehrung({ jahreszeit: () => wahl.jahreszeit }).oeffnen);
+el("einfuehrung").addEventListener("click", einfuehrung({ jahreszeit: () => wahl.jahreszeit, nachbar: () => wahl.gegner }).oeffnen);
 
 zeichneFest();
 zeichneThemen();

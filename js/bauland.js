@@ -34,9 +34,9 @@ const zuNah = ([x, y], [a, b]) => ((x - a) / PLATZBEDARF[0]) ** 2 + ((y - b) / P
 // Warum lässt sich hier nicht bauen? null heißt: Hier ist Platz.
 export function hindernis(ort, bauten, land, typ, feinde) {
   if (GELAENDE.boden[nummer(ort)] !== BAULAND) return "Hier ist kein Bauland.";
-  if (land(ort) < MINDESTLAND) return "Hier ist Gerdas Einfluss zu groß.";
+  if (land(ort) < MINDESTLAND) return "Hier ist der Einfluss des Nachbardorfs zu groß.";
   if (bauten.some((b) => zuNah(ort, b.ort))) return "Hier ist es zu eng.";
-  if (typ === "turm" && feinde.some((z) => abstand(ort, z) < TURMABSTAND)) return "Hier ist es zu nah an Gerda.";
+  if (typ === "turm" && feinde.some((z) => abstand(ort, z) < TURMABSTAND)) return "Hier ist es zu nah am Nachbardorf.";
   return null;
 }
 

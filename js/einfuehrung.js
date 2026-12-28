@@ -4,6 +4,7 @@ import { KARTE } from "./karte.js";
 import { MASSE } from "./bilder.js";
 import { GEBAEUDE } from "./gebaeude.js";
 import { ARTEN } from "./truppen.js";
+import { NACHBARN } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
 import { hintergrund } from "./bildquelle.js";
 
@@ -32,24 +33,30 @@ function einheit(art) {
   bild.style.backgroundImage = hintergrund(`grafik/figur-${art}.webp`);
   return bild;
 }
-// Gerdas Burg steht auf der rechten oberen Kachel der Karte.
-function burg(jahreszeit) {
+// Die gegnerische Burg steht mit grüner Fahne auf der rechten oberen Kachel der Karte. Ferdls und Franzis Fahne liegt darüber.
+function burg(jahreszeit, nachbar) {
   const bild = element("span", "einf-bild einf-burg"), s = 0.72, kb = KARTE.breite / 3 * s, kh = KARTE.hoehe / 2 * s, [x, y] = KARTE.gerda.map((n) => n * s);
   Object.assign(bild.style, { backgroundImage: hintergrund(`grafik/${jahreszeit}/karte-2.webp`), backgroundSize: `${kb}px ${kh}px`, backgroundPosition: `${180 - (x - 2 * kb)}px ${138 - y}px` });
+  if (nachbar !== "gerda") {
+    const fahne = element("span", "einf-fahne");
+    Object.assign(fahne.style, { left: `${180 - 8 * s}px`, top: `${138 - 166 * s}px`, width: `${64 * s}px`, height: `${40 * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/burgfahne-${nachbar}.webp`) });
+    bild.append(fahne);
+  }
   return bild;
 }
 
+// j: Jahreszeit, n: Schlüssel des Nachbardorfs, wes: sein Name im Genitiv
 const SEITEN = [
   {
-    titel: "Dein Ziel: Gerdas Burg",
-    bilder: (j) => [burg(j)],
-    text: [
-      "Baue ein Dorf auf, bilde Truppen aus und erobere Gerdas Burg. Damit gewinnst du die Partie.",
+    titel: ({ wes }) => `Dein Ziel: ${wes} Burg`,
+    bilder: (j, n) => [burg(j, n)],
+    text: ({ wes }) => [
+      `Baue ein Dorf auf, bilde Truppen aus und erobere ${wes} Burg. Damit gewinnst du die Partie.`,
       "Vor dem Bauen und Ausbilden löst du eine Aufgabe. Dabei steht das Spiel still, du kannst in Ruhe rechnen. Gut gelöste Aufgaben bringen dir Meisterbriefe, mit denen es schneller geht.",
     ],
   },
   {
-    titel: "Holz, Stein und Brot",
+    titel: () => "Holz, Stein und Brot",
     bilder: (j) => [
       ...["holzfaeller", "steinbruch"].map((t) => mitText(gebaeude(j, t), GEBAEUDE[t].name, t === "steinbruch" ? "liefert Stein" : "liefert Holz")),
       element("span", "einf-trenner"),
@@ -57,37 +64,37 @@ const SEITEN = [
       mitText(gebaeude(j, "muehle"), GEBAEUDE.muehle.name, "Mehl"), pfeil(),
       mitText(gebaeude(j, "baeckerei"), GEBAEUDE.baeckerei.name, "liefert Brot"),
     ],
-    text: [
+    text: () => [
       "Brot gibt es nur, wenn Feld, Mühle und Bäckerei zusammenarbeiten. Du brauchst es für Türme, Truppen und Ausbauten.",
       "Wähle unten ein Gebäude und tippe auf die Karte. Je grüner die Stelle, desto besser der Standort.",
     ],
   },
   {
-    titel: "Truppen ausbilden",
+    titel: () => "Truppen ausbilden",
     bilder: (j) => [
       mitText(gebaeude(j, "turm"), GEBAEUDE.turm.name, "bildet aus"), pfeil(),
       ...Object.entries(ARTEN).map(([art, a]) => mitText(einheit(art), a.name, a.klasse)),
     ],
-    text: [
+    text: () => [
       "Baue einen Turm und tippe ihn an. Dort bildest du Widder für den Nahkampf und Eichhörnchen für den Fernkampf aus. Gemischte Truppen ergänzen sich gut.",
-      "Mit „Truppe schicken“ wählst du die Truppe aus. Tippe dann auf ihr Ziel: einen Turm, Gerdas Burg oder eine freie Stelle.",
+      "Mit „Truppe schicken“ wählst du die Truppe aus. Tippe dann auf ihr Ziel: einen Turm, die gegnerische Burg oder eine freie Stelle.",
     ],
   },
   {
-    titel: "Warum Türme wichtig sind",
-    bilder: (j) => [
+    titel: () => "Warum Türme wichtig sind",
+    bilder: (j, n) => [
       mitText(gebaeude(j, "turm"), "Dein Turm", "schützt dein Gebiet"),
-      mitText(gebaeude(j, "turm", "turm-gerda"), "Gerdas Turm", "kannst du erobern"),
+      mitText(gebaeude(j, "turm", `turm-${n}`), `${NACHBARN[n].wes} Turm`, "kannst du erobern"),
     ],
-    text: [
+    text: () => [
       "Deine Türme vergrößern dein Gebiet. An ihnen erholen sich deine Truppen.",
-      "Jeder Turm, den du Gerda abnimmst, schwächt ihre Burgwache. Du kannst die Burg auch direkt angreifen, dann ist sie aber stärker bewacht.",
+      "Jeder Turm, den du eroberst, schwächt die gegnerische Burgwache. Du kannst die Burg auch direkt angreifen, dann ist sie aber stärker bewacht.",
     ],
   },
 ];
 
-// geoeffnet(), geschlossen(): zum Anhalten des Spiels. jahreszeit(): bestimmt die Bilder.
-export function einfuehrung({ jahreszeit, geoeffnet, geschlossen }) {
+// geoeffnet(), geschlossen(): zum Anhalten des Spiels. jahreszeit() und nachbar(): bestimmen Bilder und Namen.
+export function einfuehrung({ jahreszeit, nachbar, geoeffnet, geschlossen }) {
   const fenster = element("dialog", "einfuehrung"), titel = element("h2"), stand = element("p", "einf-stand"), blatt = element("section", "blatt");
   const knopf = (text, klasse, tun) => {
     const k = element("button", klasse, text);
@@ -107,10 +114,10 @@ export function einfuehrung({ jahreszeit, geoeffnet, geschlossen }) {
 
   function zeigen(nr) {
     seite = nr;
-    const s = SEITEN[nr], letzte = nr === SEITEN.length - 1;
-    titel.textContent = s.titel;
+    const s = SEITEN[nr], n = nachbar(), letzte = nr === SEITEN.length - 1;
+    titel.textContent = s.titel(NACHBARN[n]);
     stand.textContent = `${nr + 1} von ${SEITEN.length}`;
-    blatt.replaceChildren(zeile(...s.bilder(jahreszeit())), ...s.text.map((t) => element("p", "", t)));
+    blatt.replaceChildren(zeile(...s.bilder(jahreszeit(), n)), ...s.text(NACHBARN[n]).map((t) => element("p", "", t)));
     blatt.scrollTop = 0;
     zurueck.disabled = nr === 0;
     // Der Platz bleibt frei, damit "Weiter" beim Blättern nicht wandert.
