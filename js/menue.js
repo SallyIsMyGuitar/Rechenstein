@@ -1,7 +1,6 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
 import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
 import { laden, speichern } from "./speicher.js";
-import { wetter } from "./wetter.js";
 import { einfuehrung } from "./einfuehrung.js";
 
 const STUFEN = [
@@ -59,9 +58,10 @@ function option(name, wert, gewaehlt, inhalt, klasse) {
   return label;
 }
 
-function portraet(datei) {
-  const bild = element("span", "portraet");
-  bild.style.backgroundImage = `url("grafik/${datei}.webp")`;
+function wappen(datei) {
+  const bild = element("img");
+  bild.src = `grafik/${datei}.webp`;
+  bild.alt = "";
   return bild;
 }
 
@@ -69,8 +69,8 @@ function zeichneFest() {
   el("klassen").append(
     ...KLASSEN.map((k) =>
       option("klasse", k, k === wahl.klasse,
-        [element("span", "", "Klasse"), element("strong", "", k)],
-        "klasse")),
+        [wappen(`klasse-${k}`), element("span", "wappen-text", `Klasse ${k}`)],
+        "wappen")),
   );
   el("gruppen").append(
     ...GRUPPEN.map((g) => option("gruppe", g, g === wahl.gruppe, [`WPFG ${g}`], "gruppe")),
@@ -87,7 +87,7 @@ function zeichneFest() {
   );
   el("gegner").append(
     ...GEGNER.map((g) => {
-      const inhalt = [portraet(g.id), element("span", "", g.kurz)];
+      const inhalt = [wappen(g.id), element("span", "gegner-name", g.name)];
       if (!g.fertig) inhalt.push(element("span", "in-arbeit", "In Arbeit"));
       return option("gegner", g.id, g.id === wahl.gegner, inhalt, "gegner");
     }),
@@ -123,16 +123,9 @@ function nachricht() {
   }[wahl.stufe];
 }
 
-let jahreszeitJetzt = "";
 function aktualisieren() {
   el("nachricht").textContent = nachricht();
-  if (jahreszeitJetzt !== wahl.jahreszeit) {
-    jahreszeitJetzt = wahl.jahreszeit;
-    el("tal").src = `grafik/${wahl.jahreszeit}/titelbild.webp`;
-    document.body.classList.remove(...Object.keys(JAHRESZEITEN));
-    document.body.classList.add(wahl.jahreszeit);
-    wetter(el("wetter"), wahl.jahreszeit);
-  }
+  el("tal").src = `grafik/${wahl.jahreszeit}/tal.jpg`;
   el("start").disabled = !(thema().fertig && gegner().fertig);
   speichern("menue", wahl);
 }

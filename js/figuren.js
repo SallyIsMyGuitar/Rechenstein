@@ -1,18 +1,13 @@
-import { hintergrund } from "./bildquelle.js";
-
 // Laufende Tiere. Jedes Bild enthält 8 Richtungen (ab Osten gegen den Uhrzeigersinn) mal 4 Schritte.
-// Zellgröße und Bodenpunkt in CSS-Pixeln, siehe ZELLE in werkzeuge/figuren.py
-const ZB = 110, ZH = 105.6, FUSS_X = 50.6, FUSS_Y = 74.8;
+const ZB = 88, ZH = 70.4, FUSS_X = 41.8, FUSS_Y = 46.2;
 const STAUCHUNG = 0.669;   // Tiefe wirkt in der Schrägansicht kürzer
 
 const figuren = new Set();
 
-// scheibe: Farbe der Dorfscheibe unter den Füßen von Truppen
-export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik", scheibe = "" } = {}) {
+export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik" } = {}) {
   const el = document.createElement("div");
   el.className = "figur";
-  el.style.backgroundImage = hintergrund(`${ordner}/tier-${art}.webp`);
-  if (scheibe) el.style.backgroundImage += `, radial-gradient(closest-side, ${scheibe} 78%, #24173a 82% 96%, transparent)`;
+  el.style.backgroundImage = `url("${ordner}/tier-${art}.webp")`;
   ebene.append(el);
   const f = {
     el, tempo, flughoehe, x: 0, y: 0, ziel: [], pause: 0, strecke: 0, bild: "", fertig: null,
@@ -40,7 +35,7 @@ export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik"
 function malen(f, richtung) {
   f.richtung = richtung;
   const schritt = f.ziel.length || f.laeuft || f.flughoehe ? Math.floor(f.strecke / (f.flughoehe ? 11 : 6)) % 4 : 0;
-  const bild = `${-richtung * ZB}px ${-schritt * ZH}px, ${FUSS_X - 31}px ${FUSS_Y - 21}px`;
+  const bild = `${-richtung * ZB}px ${-schritt * ZH}px`;
   if (bild !== f.bild) f.el.style.backgroundPosition = f.bild = bild;
   f.el.style.transform = `translate(${f.x - FUSS_X}px, ${f.y - FUSS_Y - f.flughoehe}px)`;
   f.el.style.zIndex = Math.round(f.y) + (f.flughoehe ? 2000 : 0);

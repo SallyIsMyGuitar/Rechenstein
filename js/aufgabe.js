@@ -1,8 +1,6 @@
 // Aufgabenfenster: Tastenfeld, Prüfung, Tippleiter. Das Thema liefert die Vorlagen.
 import { stellen, pruefen, kennung } from "./aufgaben/stellen.js";
 import { anhalten } from "./figuren.js";
-import { siegel, siegelSetzen } from "./lernstand.js";
-import { funken } from "./funken.js";
 
 const el = (id) => document.getElementById(id);
 const fenster = el("aufgabe"), felder = el("aufgabe-zeilen"), haupt = el("aufgabe-haupt"), tippKnopf = el("aufgabe-tipp");
@@ -28,21 +26,7 @@ function melden(html, art = "") {
   el("aufgabe-meldung").innerHTML = html;
 }
 
-// Das Tier neben der Meldung wartet ab, denkt nach oder jubelt.
-const haltung = (h) => { el("aufgabe-tier").dataset.haltung = h; };
-
-function briefZeigen() {
-  const platz = el("aufgabe-brief"), [stand, noetig] = lauf.brief?.() ?? [];
-  platz.hidden = noetig === undefined;
-  if (platz.hidden) return;
-  if (!platz.firstChild) platz.append(siegel(stand, noetig));
-  const brief = platz.firstChild, vorher = Number(brief.dataset.stand);
-  siegelSetzen(brief, stand, noetig);
-  if (zustand === "geloest" && stand > vorher) brief.children[stand - 1].classList.add("neu");
-}
-
 function zeigen(optionen) {
-  haltung("wartet");
   aufgabe = stellen(lauf.typ, lauf.stufe, { ...optionen, gesperrt: lauf.gesperrt });
   zuletzt.set(lauf.typ, [aufgabe, ...(zuletzt.get(lauf.typ) ?? [])].slice(0, 2));
   eingaben = (aufgabe.loesung ?? []).map(() => "");
@@ -91,7 +75,6 @@ function tippGeben() {
   p.innerHTML = `<strong>${TIPPNAMEN[tipps]}</strong> ${aufgabe.tipps[tipps]}`;
   el("aufgabe-tipps").append(p);
   tipps += 1;
-  haltung("denkt");
   lauf.tipp?.(tipps);
   if (tipps === 3) {
     zustand = "neu";
@@ -107,19 +90,12 @@ function auswerten(werte, knopf) {
     zustand = "geloest";
     falsch = [];
     knopf?.classList.add("stimmt");
-    haltung("jubel");
-    el("aufgabe-tipps").replaceChildren();
-    const [vorher] = lauf.brief?.() ?? [], text = lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) });
-    const [stand, noetig] = lauf.brief?.() ?? [], meister = stand > vorher && stand === noetig;
-    melden(`<strong>${meister ? "Meisterbrief!" : "Richtig!"}</strong> ${meister ? text.replace("Meisterbrief erreicht. ", "") : text}`, meister ? "gut meister" : "gut");
-    briefZeigen();
+    melden(`<strong>Richtig.</strong> ${lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) })}`, "gut");
     auffrischen();
-    funken(el("aufgabe-tier").parentElement, 90, 60, { anzahl: meister ? 34 : 20, weite: meister ? 250 : 200, dauer: meister ? 1.4 : 0.9 });
     haupt.focus({ preventScroll: true });
     return;
   }
   fehlversuche += 1;
-  haltung("denkt");
   if (ersterVersuch) lauf.falsch?.();
   ersterVersuch = false;
   if (knopf) {
@@ -177,17 +153,13 @@ function schliessen(weiter) {
 // geloest({ tipps, versuche, ersterVersuch, kennung }): wird je Fenster genau einmal bei richtiger Antwort gerufen
 // und liefert den Text dazu, weiter(): danach. tipp(stufe): bei jedem Tipp. falsch(): nur bei der ersten falschen Antwort.
 // neuNachFehler: Bei Auswahlaufgaben gibt es nach einer falschen Antwort neue Zahlen, damit Durchprobieren nichts bringt.
-// tier: Bild des Tiers, brief(): Stand des Meisterbriefs und nötige Lösungen, sofern die Aufgabe dafür zählt.
 // gesperrt: Kennungen von Aufgaben, die nicht noch einmal kommen sollen.
 export function aufgabeStellen(auftrag) {
   lauf = auftrag;
   el("aufgabe-titel").textContent = auftrag.titel;
   el("aufgabe-typ").textContent = auftrag.typ.titel;
-  el("aufgabe-tier").style.backgroundImage = auftrag.tier;
-  el("aufgabe-brief").replaceChildren();
   ersterVersuch = true;
   zeigen(frische(auftrag.typ));
-  briefZeigen();
   anhalten(true);
   fenster.showModal();
 }

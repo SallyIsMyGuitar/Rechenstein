@@ -1,132 +1,182 @@
-.menueseite { background: var(--tinte); }
-.tal { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right top; }
+/* Das Dorf liegt im Bild rechts oben, links steht die Tafel. */
+.tal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+}
 
 .menue {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
   height: 100vh;
   height: 100dvh;
   padding:
-    max(16px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-top))
     max(18px, env(safe-area-inset-right))
-    max(26px, env(safe-area-inset-bottom) + 6px)
+    max(26px, env(safe-area-inset-bottom))
     max(18px, env(safe-area-inset-left));
 }
 
 .version {
   position: absolute;
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(3px, env(safe-area-inset-bottom) - 16px);
-  color: var(--tinte);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
+  bottom: max(3px, env(safe-area-inset-bottom) - 20px);
+  left: 50%;
+  padding: 2px 12px;
+  border-radius: 3px;
+  background: rgb(24 15 7 / .84);
+  color: #f3e3c0;
+  font-size: 14px;
+  line-height: 1.1;
+  transform: translateX(-50%);
 }
 
 /* Auswahlfelder: Das Optionsfeld liegt unsichtbar über seiner Fläche. */
 label { position: relative; display: block; cursor: pointer; }
-label input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.flaeche {
-  --kante: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: var(--linie);
-  border-radius: 13px;
-  background: var(--weiss);
-  box-shadow: 0 var(--kante) 0 var(--tinte);
-  font-weight: 700;
-  transition: transform .08s, box-shadow .08s;
+label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-label input:active + .flaeche { --kante: 1px; transform: translateY(3px); }
-label input:checked + .flaeche { background: var(--gelb); }
-label:not(.thema) input:checked + .flaeche { --kante: 6px; transform: translateY(-3px); box-shadow: 0 var(--kante) 0 var(--tinte), inset 0 0 0 3px #fff; }
-input:focus-visible + .flaeche { outline: 4px solid var(--lila); outline-offset: 2px; }
+.flaeche { display: flex; align-items: center; }
+input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset: 2px; }
 
-/* Linke Tafel: Klasse, Gruppe, Lernbereich */
-.brett { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 16px 18px; }
-.klassenreihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.klasse .flaeche { flex-direction: column; min-height: 84px; padding-top: 6px; font-size: 15px; line-height: 1; }
-.klasse strong { font: var(--titel); font-size: 46px; line-height: .95; }
-.klasse:nth-child(1) input:not(:checked) + .flaeche { background: #6fd3f5; }
-.klasse:nth-child(2) input:not(:checked) + .flaeche { background: #93dc55; }
-.klasse:nth-child(3) input:not(:checked) + .flaeche { background: #ff9f85; }
-.klasse:nth-child(4) input:not(:checked) + .flaeche { background: #bd9cff; }
-.gruppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gruppe .flaeche { min-height: 46px; }
+.brett { display: flex; flex-direction: column; min-height: 0; padding: 12px; }
 
-.themen-feld { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0 0 6px; overflow: hidden; }
-#themen-titel { float: left; width: 100%; padding: 9px 14px 6px; border-bottom: var(--linie); background: var(--tinte); color: var(--weiss); font: var(--titel); font-size: 19px; }
+.wappenreihe { display: grid; grid-template-columns: repeat(4, 1fr); }
+.wappen .flaeche { flex-direction: column; gap: 2px; padding-bottom: 8px; border-radius: 6px; }
+.wappen img {
+  height: 92px;
+  filter: brightness(.62) saturate(.7) drop-shadow(0 4px 3px rgb(0 0 0 / .6));
+  transition: filter .15s, transform .15s;
+}
+.wappen-text { color: #bda983; font-weight: 700; }
+.wappen input:checked + .flaeche img {
+  filter: brightness(1.12) drop-shadow(0 0 9px rgb(255 205 110 / .6)) drop-shadow(0 6px 4px rgb(0 0 0 / .6));
+  transform: scale(1.07);
+}
+.wappen input:checked + .flaeche .wappen-text { color: var(--gold); }
+
+.tafel-innen { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+/* Steinplatten als Knöpfe */
+.gruppe .flaeche, .stufe .flaeche {
+  border: 11px solid transparent;
+  border-image: url("../grafik/knopf-stein.webp") 34 fill / 13px;
+  color: var(--tinte);
+  text-shadow: 0 1px rgb(255 255 255 / .35);
+}
+.gruppe input:checked + .flaeche,
+.stufe input:checked + .flaeche { border-image-source: url("../grafik/knopf-gewaehlt.webp"); }
+.gruppe input:not(:checked) + .flaeche,
+.stufe input:not(:checked) + .flaeche { filter: brightness(.8); }
+.gruppe input:active + .flaeche,
+.stufe input:active + .flaeche { transform: translateY(2px); }
+
+.gruppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gruppe .flaeche { justify-content: center; min-height: 50px; font-weight: 800; }
+
+/* Pergament mit den Lernbereichen */
+.themen-feld {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 14px;
+}
+#themen-titel {
+  float: left;
+  width: 100%;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgb(80 50 18 / .55);
+  font-size: 21px;
+  font-weight: 800;
+}
 .themen { flex: 1; clear: both; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-.thema { flex: 1 0 auto; display: flex; max-height: 72px; }
-.thema + .thema { border-top: 2px solid rgb(36 23 58 / .14); }
-.thema .flaeche { flex: 1; justify-content: flex-start; gap: 8px; min-height: 45px; padding: 3px 14px; border: 0; border-radius: 0; box-shadow: none; font-weight: 500; line-height: 1.12; }
-.thema input:active + .flaeche { transform: none; background: #ffeebb; }
-.thema-nr { flex: none; width: 2.1em; color: var(--tinte-hell); font-weight: 700; }
+.thema { flex: 1 0 auto; display: flex; max-height: 56px; }
+.thema + .thema { border-top: 1px solid rgb(80 50 18 / .28); }
+.thema .flaeche { flex: 1; gap: 8px; min-height: 45px; padding: 3px 8px; line-height: 1.12; }
+.thema-nr { flex: none; width: 2em; font-weight: 700; color: #6b4a20; }
 .thema-name { flex: 1; }
-.thema input:checked + .flaeche { box-shadow: inset 0 0 0 3px var(--tinte); font-weight: 900; }
-.thema:first-child input:checked + .flaeche { box-shadow: inset 0 -3px var(--tinte); }
-.thema input:checked + .flaeche .thema-nr { color: var(--tinte); font-weight: 900; }
-.thema input:focus-visible + .flaeche { outline-offset: -5px; }
-.in-arbeit { flex: none; padding: 2px 8px 1px; border-radius: 99px; background: #ebe5f2; color: var(--tinte-hell); font-size: 12.5px; font-weight: 700; }
-.thema:has(.in-arbeit) .thema-name { color: var(--tinte-hell); }
-.thema input:checked + .flaeche .in-arbeit { color: var(--tinte); }
+.thema input:checked + .flaeche {
+  background: linear-gradient(#7d2a1e, #64190f);
+  box-shadow: inset 0 1px rgb(255 190 150 / .45), inset 0 -2px rgb(0 0 0 / .35), 0 2px 4px rgb(0 0 0 / .4);
+  color: #fff3da;
+  font-weight: 700;
+}
+.thema input:checked + .flaeche .thema-nr { color: var(--gold); }
+.thema input:focus-visible + .flaeche { outline-color: var(--siegel); outline-offset: -4px; }
+
+.in-arbeit { flex: none; font-size: 15px; font-weight: 700; color: #6b4a20; }
+.thema input:checked + .flaeche .in-arbeit { color: #f0cf93; }
 
 /* Rechte Seite */
-.rechts { display: flex; flex-direction: column; min-height: 0; }
+.rechts { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
 h1 { line-height: 0; text-align: center; }
-h1 img { width: min(100%, 570px); height: auto; }
+h1 img { width: min(100%, 460px); height: auto; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .6)); }
 
-/* Biber und Eichhörnchen stehen auf der Kante der Tafel. */
-.buehne { flex: 1; display: flex; align-items: flex-end; justify-content: space-between; min-height: 0; padding: 0 6px; }
-.buehne .tier { width: 178px; margin-bottom: -10px; transform-origin: 50% 100%; animation: atmen 2.6s ease-in-out infinite alternate; }
-.buehne .tier:last-child { animation-delay: -1.7s; transform: scaleX(-1); animation-name: atmen-links; }
-@keyframes atmen { from { transform: scale(1.015, .985); } to { transform: scale(.99, 1.02); } }
-@keyframes atmen-links { from { transform: scale(-1.015, .985); } to { transform: scale(-.99, 1.02); } }
-.nachricht { flex: 1; max-width: 270px; margin: 0 -8px 76px; padding: 11px 16px; font-weight: 700; text-align: center; text-wrap: balance; }
+.nachricht {
+  margin: auto auto 12px;
+  padding: 7px 18px;
+  border-radius: 3px;
+  background: rgb(24 15 7 / .84);
+  box-shadow: inset 0 0 0 1px rgb(227 182 85 / .55), 0 3px 8px rgb(0 0 0 / .5);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
 
-.partie { position: relative; display: grid; gap: 11px; padding: 14px 16px 18px; }
-.partie fieldset { display: grid; grid-template-columns: 122px 1fr; align-items: center; }
-.partie legend { float: left; font: var(--titel); font-size: 17px; }
-.reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.partie { display: grid; gap: 8px; padding: 10px 12px 12px; }
+.partie legend { margin-bottom: 2px; color: var(--gold); font: 600 22px/1.1 "Grenze Gotisch", serif; }
+.reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .reihe.zwei { grid-template-columns: 1fr 1fr; }
-.stufe .flaeche { gap: 6px; min-height: 46px; }
-.sterne { font-size: 15px; letter-spacing: -1px; }
-.gegner .flaeche { position: relative; flex-direction: column; justify-content: flex-end; min-height: 88px; padding: 0 2px 5px; line-height: 1.05; }
-.gegner .portraet { display: block; width: 74px; height: 56px; margin-top: -14px; background-position: 50% 0; background-size: 88px auto; background-repeat: no-repeat; }
-.gegner:nth-child(2) .portraet { background-position: 40% 0; }
-.gegner:nth-child(3) .portraet { background-position: 46% 0; }
-.gegner .in-arbeit { padding: 0; background: none; font-size: 13px; }
-/* Wer noch in Arbeit ist, zeigt nur seinen Umriss. */
-.gegner:has(.in-arbeit) .portraet { margin-top: -6px; background-size: 70px auto; filter: brightness(0); opacity: .3; }
-.startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 2px; }
-.startreihe .start { min-height: 66px; }
-.startreihe .zweitrangig { font-size: 19px; padding: 4px 6px 2px; }
-#start { font-size: 30px; }
-#start:not(:disabled) { background: var(--rot); color: #fff; box-shadow: 0 var(--kante) 0 var(--tinte), inset 0 -5px 0 rgb(120 0 40 / .28), inset 0 3px 0 rgb(255 255 255 / .4); }
+.stufe .flaeche { justify-content: center; gap: 6px; min-height: 48px; font-weight: 800; }
+.sterne { letter-spacing: -1px; color: #5c2413; font-size: 17px; }
+
+.gegner .flaeche {
+  gap: 8px;
+  min-height: 78px;
+  padding: 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / .3);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / .65), 0 1px rgb(255 220 160 / .14);
+}
+.gegner { display: grid; }
+.gegner .flaeche { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 8px; }
+.gegner img { grid-row: 1 / 3; align-self: center; height: 64px; filter: brightness(.7) saturate(.75); }
+.gegner-name { align-self: center; font-weight: 700; line-height: 1.08; }
+.gegner-name:last-child { grid-row: 1 / 3; }
+.gegner .in-arbeit { align-self: start; color: #cdb07a; }
+.gegner input:checked + .flaeche {
+  background: linear-gradient(#5c3b1a, #3c2510);
+  box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgb(0 0 0 / .5);
+}
+.gegner input:checked + .flaeche img { filter: none; }
 
 /* Niedrige Fenster, zum Beispiel Safari mit Tableiste auf kleinen iPads */
-@media (max-height: 790px) {
-  .menue { padding-top: max(10px, env(safe-area-inset-top)); }
-  .brett { gap: 10px; padding: 10px 12px 14px; }
-  .klasse .flaeche { min-height: 70px; }
-  .klasse strong { font-size: 38px; }
-  .partie { gap: 8px; padding: 10px 12px 14px; }
-  .gegner .flaeche { min-height: 74px; }
-  .gegner .portraet { height: 46px; background-size: 72px auto; }
-  .startreihe .start { min-height: 56px; }
-  .buehne .tier { width: 150px; }
-  .nachricht { margin-bottom: 56px; }
+@media (max-height: 760px) {
+  .wappen img { height: 70px; }
+  .wappen .flaeche { padding-bottom: 4px; }
+  .brett { padding: 8px; }
+  .tafel-innen { gap: 6px; }
+  .themen-feld { padding: 6px 10px; }
+  .partie { gap: 5px; padding: 6px 8px; }
+  .gegner .flaeche { min-height: 66px; }
+  .gegner img { height: 52px; }
+  .start { min-height: 54px; }
 }
 @media (max-width: 1100px) {
-  .menue { gap: 16px; }
-  .partie fieldset { grid-template-columns: 104px 1fr; }
-  .partie legend { font-size: 15px; }
-  .buehne .tier { width: 150px; }
-  .nachricht { font-size: 17px; }
-  .stufe .flaeche { gap: 4px; font-size: 16px; }
-  .sterne { font-size: 13px; }
+  body { font-size: 17px; }
+  .menue { gap: 14px; }
+  .gegner .flaeche { column-gap: 5px; padding: 4px; }
+  .gegner img { height: 46px; }
 }
-@media (prefers-reduced-motion: reduce) { .buehne .tier { animation: none; } }

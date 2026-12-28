@@ -7,9 +7,7 @@ import { GEBAEUDE } from "./gebaeude.js";
 import { KARTE } from "./karte.js";
 import { kostenText } from "./wirtschaft.js";
 import { figur } from "./figuren.js";
-import { funken } from "./funken.js";
 
-const DORFFARBE = (e) => (e.mein ? "#ee3f34" : "#8b4be0");
 const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 export const truppText = (einheiten) => Object.entries(ARTEN)
   .map(([art, a]) => [einheiten.filter((e) => e.art === art).length, a.name]).filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
@@ -30,10 +28,10 @@ export function feld(spiel, stand) {
   }]));
   const burg = { id: GERDABURG.id, typ: "burg", ort: GERDABURG.ort, teile: [] };
   // Gerdas Burg steht schon auf der Karte, nur die Fahne wechselt.
-  const FAHNE = { b: 52, h: 34.5, x: -1.5, y: 178.5 };
+  const FAHNE = { b: 64, h: 40, x: 8, y: 166 };
   function burgZeigen(neu) {
     for (const e of burg.teile.splice(0)) e.remove();
-    if (stand.sieg) burg.teile.push(spiel.bild("burgfahne", KARTE.gerda, neu ? "gehisst" : "", FAHNE, "grafik"));
+    if (stand.sieg) burg.teile.push(spiel.bild("burgfahne", KARTE.gerda, neu ? "gehisst" : "", FAHNE));
   }
   const ziel = (id) => (id === burg.id ? burg : tuerme.get(id));
   function turmZeigen(t, neu) {
@@ -59,26 +57,13 @@ export function feld(spiel, stand) {
   function figurFuer(e) {
     let f = figuren.get(e.nr);
     if (!f) {
-      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner, scheibe: DORFFARBE(e) });
+      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner });
       f.el.classList.add("einheit");
-      f.el.style.setProperty("--dorf", DORFFARBE(e));
-      f.el.style.setProperty("--max", ARTEN[e.art].leben);
       f.stellen(e.x, e.y);
       f.schauen(e.mein ? 1 : -1, 0);
       figuren.set(e.nr, f);
     }
     return f;
-  }
-  // Stehen Kämpfende eng, rücken ihre Lebensbalken übereinander statt ineinander.
-  function balkenStapeln() {
-    const belegt = [];
-    for (const e of stand.einheiten.filter((a) => figuren.get(a.nr).el.classList.contains("kaempft")).sort((a, b) => b.y - a.y)) {
-      const f = figuren.get(e.nr);
-      let hoch = 0;
-      while (belegt.some(([x, y]) => Math.abs(x - e.x) < 44 && Math.abs(y - (e.y - hoch * 13)) < 13)) hoch += 1;
-      belegt.push([e.x, e.y - hoch * 13]);
-      if (f.hoch !== hoch) f.el.style.setProperty("--hoch", f.hoch = hoch);
-    }
   }
   function figurenZeigen() {
     for (const e of stand.einheiten) {
@@ -91,7 +76,6 @@ export function feld(spiel, stand) {
       f.el.classList.toggle("kaempft", e.kampf || leben < max);
       f.el.classList.toggle("gewaehlt", istGewaehlt(e));
     }
-    balkenStapeln();
   }
 
   // ---------- Kampf ----------
@@ -114,11 +98,11 @@ export function feld(spiel, stand) {
       ball.className = "geschoss";
       ebene.append(ball);
       anstossen(figurFuer(e));
-      baelle.push({ ball, t: 0, x: e.x, y: e.y - 58, nach: g, dx: daneben, dy: trifft ? -34 : 8 });
+      baelle.push({ ball, t: 0, x: e.x, y: e.y - 40, nach: g, dx: daneben, dy: trifft ? -24 : 8 });
     },
     schlag({ e, g, trifft }) {
       anstossen(figurFuer(e));
-      if (trifft) klecks(g.x, g.y - 34, "staub");
+      if (trifft) klecks(g.x, g.y - 24, "staub");
     },
     aus({ e }) {
       const f = figurFuer(e);
@@ -153,7 +137,6 @@ export function feld(spiel, stand) {
       if (mein) {
         const beute = !stand.beute[id];
         stand.beute[id] = true;
-        funken(ebene, tuerme.get(id).ort[0], tuerme.get(id).ort[1] - 60, { anzahl: 22, weite: 170 });
         if (beute) spiel.beute();
         wichtig(`${name} erobert. ${beute ? `Beute: ${kostenText(BEUTE)}. ` : ""}Gerdas Burgwache wird schwächer.`, "gut");
       }
@@ -268,7 +251,7 @@ export function feld(spiel, stand) {
       }
       const xs = g.map((e) => e.x), ys = g.map((e) => e.y), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
       k.setAttribute("aria-label", `Truppe, ${ortName(posten)}: ${truppText(g)}`);
-      Object.assign(k.style, { left: `${x0 - 36}px`, top: `${y0 - 66}px`, width: `${x1 - x0 + 72}px`, height: `${y1 - y0 + 82}px` });
+      Object.assign(k.style, { left: `${x0 - 34}px`, top: `${y0 - 46}px`, width: `${x1 - x0 + 68}px`, height: `${y1 - y0 + 60}px` });
     }
     if (wahl && !gruppen.has(wahl.posten)) waehlen(null);
     else if (wahl) spiel.tafelText.textContent = `${ortName(wahl.posten)}: ${truppText(gewaehlte())}`;

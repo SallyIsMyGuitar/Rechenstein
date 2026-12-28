@@ -4,58 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rechenstein</title>
-  <meta name="theme-color" content="#24173a">
+  <meta name="theme-color" content="#1c140c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="grafik/symbol-180.png" type="image/png">
   <link rel="apple-touch-icon" href="grafik/symbol-180.png">
   <link rel="stylesheet" href="css/basis.css">
   <link rel="stylesheet" href="css/spiel.css">
   <link rel="stylesheet" href="css/einfuehrung.css">
-  <link rel="preload" href="schrift/grandstander-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="js/aufgabe.js">
-  <link rel="modulepreload" href="js/aufgaben/potenzen.js">
-  <link rel="modulepreload" href="js/aufgaben/satz.js">
-  <link rel="modulepreload" href="js/aufgaben/stellen.js">
-  <link rel="modulepreload" href="js/ansicht.js">
-  <link rel="modulepreload" href="js/bauland.js">
-  <link rel="modulepreload" href="js/bilder.js">
-  <link rel="modulepreload" href="js/bildquelle.js">
-  <link rel="modulepreload" href="js/dateien.js">
-  <link rel="modulepreload" href="js/einfuehrung.js">
-  <link rel="modulepreload" href="js/feld.js">
-  <link rel="modulepreload" href="js/figuren.js">
-  <link rel="modulepreload" href="js/funken.js">
-  <link rel="modulepreload" href="js/gebaeude.js">
-  <link rel="modulepreload" href="js/gebiet.js">
-  <link rel="modulepreload" href="js/gelaende.js">
-  <link rel="modulepreload" href="js/gerda.js">
-  <link rel="modulepreload" href="js/gerdadorf.js">
-  <link rel="modulepreload" href="js/jahreszeit.js">
-  <link rel="modulepreload" href="js/karte.js">
-  <link rel="modulepreload" href="js/lehrplan.js">
-  <link rel="modulepreload" href="js/lernstand.js">
-  <link rel="modulepreload" href="js/platzieren.js">
-  <link rel="modulepreload" href="js/speicher.js">
-  <link rel="modulepreload" href="js/spiel.js">
-  <link rel="modulepreload" href="js/truppen.js">
-  <link rel="modulepreload" href="js/wege.js">
-  <link rel="modulepreload" href="js/wetter.js">
-  <link rel="modulepreload" href="js/wirtschaft.js">
-  <script type="module" src="js/start.js"></script>
+  <script type="module" src="js/spiel.js"></script>
 </head>
-<body class="laedt">
-  <script>
-    // Die Farben der Jahreszeit gelten schon für den Ladebildschirm.
-    try { document.body.classList.add(JSON.parse(localStorage.getItem("rechenstein.partie")).wahl.jahreszeit === "winter" ? "winter" : "sommer"); } catch { /* spiel.js entscheidet */ }
-  </script>
-  <div id="laden" class="laden">
-    <img src="grafik/titel.svg" alt="Rechenstein" width="620" height="135">
-    <div class="laden-bahn"><img class="laden-tier" src="grafik/lader.webp" alt="" width="115" height="118"></div>
-    <div id="laden-balken" class="laden-balken" role="progressbar" aria-label="Das Dorf wird geladen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-    <p class="laden-text">Das Dorf wacht auf … <span id="laden-prozent">0 %</span></p>
-    <p class="laden-fehler">Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und <a href="spiel.html">versuche es noch einmal</a>.</p>
-  </div>
-
+<body>
   <main class="spiel">
     <div id="ansicht" class="ansicht">
       <div id="welt" class="welt">
@@ -63,34 +21,30 @@
         <div id="objekte"></div>
       </div>
     </div>
-    <div id="wetter" class="wetter" aria-hidden="true"></div>
 
     <header class="kopf">
       <a class="menueknopf" href="index.html">Menü</a>
       <button id="hilfeknopf" class="menueknopf hilfeknopf" type="button" aria-label="Einführung öffnen">?</button>
-      <button id="grenzknopf" class="menueknopf grenzknopf" type="button"></button>
-      <button id="lernstandknopf" class="menueknopf" type="button">Lernstand</button>
-      <button id="bonusknopf" class="menueknopf bonusknopf" type="button">Aufgabe für Rohstoffe</button>
-      <ul id="vorrat" class="vorrat" aria-label="Vorräte"></ul>
+      <p class="schild"><strong id="thema"></strong></p>
+      <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
+      <button id="bonusknopf" class="schild grenzknopf bonusknopf" type="button">Aufgabe für Rohstoffe</button>
+      <button id="lernstandknopf" class="schild grenzknopf" type="button">Lernstand</button>
+      <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
+      <p id="meldung" class="schild meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </header>
-    <div class="ansage">
-      <button id="ansage-tier" class="tier" type="button" aria-label="Letzte Meldung zeigen"></button>
-      <p id="meldung" class="sprechblase meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
-    </div>
-    <p id="thema" class="thema"></p>
 
     <div class="lage">
       <p id="warnung" class="schild warnung" hidden></p>
       <p id="ereignis" class="schild ereignis" role="alert" hidden></p>
     </div>
 
-    <div id="bautafel" class="bautafel" hidden>
+    <div id="bautafel" class="schild bautafel" hidden>
       <p id="bautafel-text" aria-live="polite"></p>
       <button id="bautafel-nein" class="start zweitrangig" type="button">Abbrechen</button>
       <button id="bautafel-ja" class="start" type="button">Hier bauen</button>
     </div>
 
-    <div id="trupptafel" class="bautafel" hidden>
+    <div id="trupptafel" class="schild bautafel" hidden>
       <p id="trupptafel-text" aria-live="polite"></p>
       <button class="wahlknopf" type="button" data-art="">Alle</button>
       <button class="wahlknopf" type="button" data-art="wache">Widder</button>
@@ -98,69 +52,48 @@
       <button id="trupptafel-nein" class="start zweitrangig" type="button">Abbrechen</button>
     </div>
 
-    <nav id="leiste" class="leiste" aria-label="Gebäude bauen"></nav>
+    <nav id="leiste" class="leiste tafel" aria-label="Gebäude bauen"></nav>
   </main>
 
   <dialog id="info" aria-labelledby="info-titel">
-    <h2 id="info-titel" class="kasten"></h2>
-    <div class="info-inhalt">
-      <div id="info-bild" class="info-bild"></div>
-      <div>
-        <p id="info-text"></p>
-        <p id="info-ertrag"></p>
-        <p id="info-kosten"></p>
-      </div>
-    </div>
-    <button id="info-zu" class="menueknopf schliesser" type="button" aria-label="Schließen" autofocus>×</button>
-    <div class="info-befehle">
+    <h2 id="info-titel"></h2>
+    <p id="info-text"></p>
+    <p id="info-ertrag"></p>
+    <p id="info-kosten"></p>
+    <ul id="info-briefe" class="briefliste" aria-label="Meisterbriefe"></ul>
+    <div class="dialog-knoepfe drei">
+      <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
+      <button id="info-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
+      <button id="info-ausbau" class="start" type="button">Ausbauen</button>
+      <button id="info-los" class="start zweitrangig" type="button"></button>
       <button id="info-haupt" class="start" type="button"></button>
       <button id="info-fern" class="start" type="button"></button>
-    </div>
-    <div class="info-fuss">
-      <button id="info-abriss" class="abriss" type="button">Abreißen</button>
-      <button id="info-los" class="start zweitrangig" type="button"></button>
-      <button id="info-ausbau" class="start" type="button"></button>
     </div>
   </dialog>
 
   <dialog id="sieg" aria-labelledby="sieg-titel">
-    <header class="sieg-kopf">
-      <div id="sieg-konfetti" aria-hidden="true"></div>
-      <span id="sieg-links" class="tier" data-haltung="jubel"></span>
-      <div>
-        <h2 id="sieg-titel" class="kasten">Gerdas Burg gehört dir!</h2>
-        <p id="sieg-text"></p>
-      </div>
-      <span id="sieg-rechts" class="tier" data-haltung="jubel"></span>
-    </header>
-    <dl id="sieg-gross" class="grosszahlen"></dl>
-    <details class="sieg-mehr">
-      <summary>Auswertung ansehen</summary>
-      <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><div id="sieg-lernstand"></div></div>
-    </details>
+    <h2 id="sieg-titel">Gerdas Burg gehört dir</h2>
+    <p id="sieg-text"></p>
+    <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><div id="sieg-lernstand"></div></div>
     <button id="sieg-menue" class="start" type="button" autofocus>Zurück zum Hauptmenü</button>
   </dialog>
 
   <dialog id="lohn" aria-labelledby="lohn-titel">
-    <h2 id="lohn-titel" class="kasten">Aufgabe für Rohstoffe</h2>
-    <div class="mit-tier">
-      <span id="lohn-tier" class="tier"></span>
-      <p class="sprechblase">Die Lagermeisterin braucht jemanden, der rechnen kann. Welchen Lohn möchtest du dafür?</p>
-    </div>
+    <h2 id="lohn-titel">Aufgabe für Rohstoffe</h2>
+    <p>Die Lagermeisterin braucht jemanden, der rechnen kann. Welchen Lohn möchtest du dafür?</p>
     <div id="lohn-wahl" class="lohnwahl"></div>
-    <button id="lohn-zu" class="menueknopf schliesser" type="button" aria-label="Schließen">×</button>
+    <button id="lohn-zu" class="start zweitrangig" type="button">Schließen</button>
   </dialog>
 
   <dialog id="lernstand" aria-labelledby="lernstand-titel">
-    <h2 id="lernstand-titel" class="kasten">Dein Lernstand in dieser Partie</h2>
+    <h2 id="lernstand-titel">Dein Lernstand in dieser Partie</h2>
     <div id="lernstand-blatt" class="blatt"></div>
-    <button id="lernstand-zu" class="menueknopf schliesser" type="button" aria-label="Schließen" autofocus>×</button>
+    <button id="lernstand-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
   </dialog>
 
   <dialog id="aufgabe" class="aufgabe" aria-labelledby="aufgabe-titel">
     <header class="aufgabe-kopf">
-      <h2 id="aufgabe-titel" class="kasten"></h2>
-      <span id="aufgabe-brief"></span>
+      <h2 id="aufgabe-titel"></h2>
       <p id="aufgabe-typ"></p>
       <button id="aufgabe-zu" class="menueknopf" type="button">Abbrechen</button>
     </header>
@@ -169,13 +102,8 @@
       <p id="aufgabe-frage"></p>
       <div id="aufgabe-zeilen" class="aufgabe-zeilen"></div>
       <div id="aufgabe-wahl" class="aufgabe-wahl"></div>
-      <div class="helfer">
-        <span id="aufgabe-tier" class="tier"></span>
-        <div class="sprechblase">
-          <p id="aufgabe-meldung" class="aufgabe-meldung" aria-live="polite"></p>
-          <ol id="aufgabe-tipps" class="aufgabe-tipps"></ol>
-        </div>
-      </div>
+      <p id="aufgabe-meldung" class="aufgabe-meldung" aria-live="polite"></p>
+      <ol id="aufgabe-tipps" class="aufgabe-tipps"></ol>
     </section>
     <div class="aufgabe-seite">
       <div id="tasten" class="tasten">
