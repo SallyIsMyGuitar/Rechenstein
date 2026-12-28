@@ -6,10 +6,11 @@ import { GELAENDE } from "./gelaende.js";
 import { KARTE } from "./karte.js";
 import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
 
+// name: das Tier (Einzahl und Mehrzahl lauten gleich, das nutzt truppText in feld.js), klasse: seine Kampfart
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
 export const ARTEN = {
-  wache: { name: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
-  werfer: { name: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
+  wache: { name: "Widder", klasse: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
+  werfer: { name: "Eichhörnchen", klasse: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
 };
 const TEMPO = 84;
 export const FLUGZEIT = 0.7;
