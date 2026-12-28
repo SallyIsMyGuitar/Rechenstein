@@ -10,7 +10,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
-from PIL import Image
+from PIL import Image, ImageChops
 
 import bau
 from bau import *
@@ -249,8 +249,24 @@ if teil in ("gebaeude", "ausschneiden"):
 GERDA = "#33501f"
 WURF = "schnee" if WINTER else "schwamm"
 arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
-         "gegner": (("wache", wache), ("wache-gerda", lambda p: wache(p, GERDA)),
-                    ("werfer", lambda p: wache(p, wurf=WURF)), ("werfer-gerda", lambda p: wache(p, GERDA, WURF)))}
+         "gegner": (("wache", widder), ("wache-gerda", lambda p: widder(p, GERDA)),
+                    ("werfer", lambda p: eichhoernchen(p, wurf=WURF)), ("werfer-gerda", lambda p: eichhoernchen(p, GERDA, WURF)))}
+
+
+def weich_auslaufen(bild, von, auf, spalten=8, rand=20):
+    """Schneidet Zellen der Breite von auf die Breite auf (in Einheiten) und blendet den rechten Rand aus."""
+    alt, neu = round(von * FEIN * EINHEIT), round(auf * FEIN * EINHEIT)
+    aus = Image.new("RGBA", (spalten * neu, bild.height))
+    blende = Image.new("L", (neu, 1))
+    blende.putdata([min(255, round((neu - 1 - x) / rand * 255)) for x in range(neu)])
+    blende = blende.resize((neu, bild.height))
+    for i in range(spalten):
+        z = bild.crop((i * alt, 0, i * alt + neu, bild.height))
+        z.putalpha(ImageChops.multiply(z.getchannel("A"), blende))
+        aus.paste(z, (i * neu, 0))
+    return aus
+
+
 if teil in arten:
     # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
     for name, bauen in arten[teil]:
@@ -259,9 +275,13 @@ if teil in arten:
         motive = []
         for schritt in range(4):
             netz = bauen(schritt * math.pi / 2).netz(glatt=True)
-            hoch = 1.0 if name.startswith(("eule", "werfer")) else 1.15
+            hoch = 1.0 if name == "eule" else .94 if name.startswith("werfer") else 1.15
             motive += [lambda ort, n=netz, r=r, h=hoch: setze(n, ort, r * math.pi / 4, h) for r in range(8)]
-        raster(motive, 8, 2, 1.6, .95, .55, ziel / f"tier-{name}.png")
+        datei = ziel / f"tier-{name}.png"
+        if teil == "tiere":
+            raster(motive, 8, 2, 1.6, .95, .55, datei)
+        else:                       # Truppen werfen lange Schatten: mit Abstand rendern, Zellen zuschneiden, Schatten rechts weich auslaufen lassen
+            weich_auslaufen(raster(motive, 8, 3, 1.6, .95, .55, datei), 3, 2).save(datei)
 
 
 # ---------- Rohstoffsymbole und Banner für Ausbauten ----------

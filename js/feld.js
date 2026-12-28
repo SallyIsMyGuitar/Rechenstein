@@ -96,7 +96,7 @@ export function feld(spiel, stand) {
     },
     schlag({ e, g, trifft }) {
       anstossen(figurFuer(e));
-      if (trifft) klecks(g.x, g.y - 24, "federn");
+      if (trifft) klecks(g.x, g.y - 24, "staub");
     },
     aus({ e }) {
       const f = figurFuer(e);

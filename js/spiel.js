@@ -443,7 +443,7 @@ function turmText(id, mein, turm, wer) {
     const frei = Object.keys(ARTEN).some((art) => meister[art] >= MEISTER) ? wiederholungFaellig() ? " Meisterbrief: Als Nächstes kommt eine Wiederholung."
       : ` Meisterbrief: noch ${Math.max(1, FREIE_EINHEITEN - zaehler.frei)} ohne Aufgabe.` : "";
     el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Am Turm erholen sich deine Truppen.`;
-    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name}: ${kostenText(a.kosten)}`).join(". ")}.${frei}`;
+    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name} (${a.klasse}): ${kostenText(a.kosten)}`).join(". ")}.${frei}`;
     el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
   } else {
     const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;

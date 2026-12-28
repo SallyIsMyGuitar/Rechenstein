@@ -531,59 +531,120 @@ def hamster(phase):
     return b
 
 
-def wache(phase, farbe="#8e2a1f", wurf=None):
-    """Dachs auf zwei Beinen, farbe kennzeichnet das Dorf. Nahkampf mit Topfhelm und Kissen in den Pfoten,
-    mit wurf ("schnee" oder "schwamm") Fernkampf mit Filzhut, Umhängetasche und erhobenem Geschoss."""
-    f = material("dachsfell", "#4a4a4c", "#6c6b69", korn=16, bump=.6)
-    hell, schwarz = material("dachshell", "#cfc9bb", "#e6e1d4", korn=14), material("dachsschwarz", "#1d1c1e", "#2b2a2c", korn=14)
-    tuch, kissen = material("wachtuch" + farbe, farbe, farbe, korn=8), material("kissen", "#d9ccab", "#ece2c8", korn=7, bump=.3)
-    b = Bau("wache", 3)
-    b.kugel((0, 0, .4), (.18, .2, .25), f, 12, .06, 2)
+def schale(b, m, r, x0, x1, bogen, mat, nx=10, nw=22):
+    """Decke, die sich über ein Ellipsoid legt: x0 bis x1 entlang x, bogen im Bogenmaß beiderseits von oben."""
+    p, f = [], []
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        q = math.sqrt(max(0, 1 - (x / r[0]) ** 2))
+        for j in range(nw + 1):
+            w = -bogen + 2 * bogen * j / nw
+            k = 1 + .05 * abs(w / bogen) ** 3 * math.cos(i * 2.1)      # Falten am Saum
+            p.append((m[0] + x, m[1] + math.sin(w) * q * r[1] * k, m[2] + math.cos(w) * q * r[2]))
+    for i in range(nx):
+        for j in range(nw):
+            o = i * (nw + 1) + j
+            f.append((o, o + nw + 1, o + nw + 2, o + 1))
+    b.teil(p, f, mat, 0)
+
+
+def widder(phase, farbe="#8e2a1f"):
+    """Nahkampf: Widder mit gesenktem Kopf und schweren Hörnern. Die Farbe der Decke kennzeichnet das Dorf."""
+    wolle = material("wolle", "#8b806b", "#bdb199", korn=20, bump=1)
+    kopf, horn = material("widderkopf", "#2f2620", "#4a3c31", korn=14, bump=.5), material("horn", "#8a7049", "#c0a474", korn=12, bump=.5)
+    tuch, saum = material("wachtuch" + farbe, farbe, farbe, korn=8), material("saum", "#c9a24a", "#e0bd68", korn=6)
+    b = Bau("widder", 3)
+    m, r = (-.05, 0, .47), (.4, .24, .235)
+    b.kugel(m, r, wolle, 14, .08, 2)
+    for i in range(150):                 # Locken im Vlies
+        d = Vector((b.r.gauss(0, 1), b.r.gauss(0, 1), b.r.gauss(0, 1))).normalized()
+        g = b.r.uniform(.045, .065)
+        b.kugel([m[k] + d[k] * r[k] * .97 for k in range(3)], (g, g, g * .8), wolle, 4)
+    for i in range(26):                  # Halskrause
+        w = i * 2.4
+        b.kugel((.28 + .05 * math.sin(i), math.cos(w) * .13, .52 + math.sin(w) * .13), (.075,) * 3, wolle, 5)
+    b.kugel((-.46, 0, .46), (.06, .05, .1), wolle, 6)
+    for i, (x, y) in enumerate(((.17, .13), (.17, -.13), (-.27, -.13), (-.27, .13))):
+        p = phase + (0 if i % 2 == 0 else math.pi)
+        v, h = .1 * math.sin(p), max(0, .07 * math.cos(p))
+        b.rohr((x, y, .4), (x + v * .4, y, .22 + h * .5), .065, .042, kopf, 8, .02)
+        b.rohr((x + v * .4, y, .22 + h * .5), (x + v, y, .05 + h), .04, .036, kopf, 8, .02)
+        b.rohr((x + v + .01, y, h), (x + v + .01, y, .07 + h), .052, .042, dunkel(), 8, .02)
+    nick = .015 * math.sin(phase * 2)
+    k = Vector((.43, 0, .56 + nick))
+    b.kugel(k, (.13, .105, .12), kopf, 10)
+    b.rohr(k + Vector((.03, 0, -.01)), k + Vector((.17, 0, -.13)), .095, .06, kopf, 12, .02)
+    b.kugel(k + Vector((.175, 0, -.135)), (.06, .058, .055), kopf, 8)
+    b.kugel(k + Vector((-.03, 0, .1)), (.09, .08, .05), wolle, 6)
+    for s in (-1, 1):
+        b.kugel(k + Vector((.07, s * .088, .03)), (.018,) * 3, material("auge", "#c98f2c", rau=.3), 6)
+        b.kugel(k + Vector((.082, s * .1, .03)), (.01,) * 3, dunkel(), 5)
+        b.kugel(k + Vector((.215, s * .025, -.12)), (.012,) * 3, dunkel(), 5)
+        punkte = []
+        for i in range(15):              # Schnecke: nach hinten, unten und wieder nach vorn
+            t = i / 14
+            w, q = 1.25 + t * 5.0, .155 * (1 - .42 * t)
+            punkte.append((k + Vector((-.06 + math.cos(w) * q, s * (.07 + .15 * t ** .8), -.03 + math.sin(w) * q)), .062 * (1 - .72 * t) + .004))
+        for (p, d), (p2, d2) in zip(punkte, punkte[1:]):
+            b.rohr(p, p2, d * 1.08, d2, horn, 10, .12)
+    r2 = (r[0] * 1.17, r[1] * 1.2, r[2] * 1.2)
+    schale(b, m, (r2[0] * .995, r2[1] * .99, r2[2] * .99), -.27, .18, 1.75, saum)
+    schale(b, m, (r2[0] * 1.01, r2[1] * 1.02, r2[2] * 1.02), -.245, .155, 1.62, tuch)
+    return b
+
+
+def eichhoernchen(phase, farbe="#8e2a1f", wurf="schnee"):
+    """Fernkampf: aufgerichtetes Eichhörnchen mit erhobenem Geschoss (wurf: "schnee" oder "schwamm").
+    Halstuch und Tasche kennzeichnen das Dorf."""
+    fell = material("hoernchenfell", "#5a2e17", "#8a4d27", korn=16, bump=.7)
+    rute = material("hoernchenrute", "#4a2412", "#7c4322", korn=24, bump=1)
+    hell = material("hoernchenbauch", "#cfc4ae", "#ebe3d0", korn=16)
+    tuch, saum = material("wachtuch" + farbe, farbe, farbe, korn=8), material("saum", "#c9a24a", "#e0bd68", korn=6)
+    b = Bau("eichhoernchen", 3)
+    b.kugel((-.02, 0, .33), (.18, .17, .24), fell, 12, .06, 2)
+    b.kugel((.03, 0, .5), (.14, .145, .17), fell, 12)
+    b.kugel((.06, 0, .36), (.145, .12, .22), hell, 12)
     for s in (-1, 1):
         p = phase + (0 if s > 0 else math.pi)
-        v, h = .1 * math.sin(p), max(0, .07 * math.cos(p))
-        b.rohr((0, s * .09, .24), (v, s * .1, .05 + h), .07, .055, schwarz, 8, .01)
-        b.kugel((v + .04, s * .1, .035 + h), (.09, .055, .035), schwarz, 6)
-        if not wurf:                 # beide Pfoten am Kissen
-            b.rohr((.02, s * .19, .52), (.25, s * .2, .47), .055, .045, schwarz, 8, .01)
-        elif s < 0:
-            b.rohr((.02, s * .19, .52), (.12 - v * .8, s * .27, .36), .055, .045, schwarz, 8, .01)
-    if wurf:
-        b.rohr((0, .19, .54), (-.06, .33, .76), .055, .045, schwarz, 8, .01)         # Wurfarm
-        geschoss = (-.06, .34, .86)
-        ledertasche = material("tasche", "#6a4426", "#8a5e36", korn=9)
-        b.kugel((.0, -.25, .3), (.15, .09, .12), ledertasche, 10)
-        b.balken((.13, .16, .55), (.1, -.22, .36), .05, ledertasche)
-        b.balken((-.13, .16, .55), (-.1, -.22, .36), .05, ledertasche)
-        for ort in (geschoss, (.05, -.25, .41), (-.06, -.25, .41)):
-            if wurf == "schnee":
-                b.kugel(ort, (.085,) * 3, schnee(), 8)
-            else:
-                b.kasten(ort, (.17, .13, .11), schwamm(), Matrix.Rotation(.4, 3, "Z"), .05)
-        b.rohr((0, 0, .26), (0, 0, .6), .215, .19, tuch, 16)                        # Wams
-    else:
-        b.kugel((.34, 0, .47), (.11, .27, .21), kissen, 14)
-        b.rohr((.34, -.06, .47), (.34, .06, .47), .215, .215, tuch, 14)             # Band um das Kissen
-        for z in (.31, .47):
-            b.rohr((.0, 0, z), (.0, 0, z + .035), .225, .225, tuch, 16)
-    b.kugel((.05, 0, .73), (.17, .15, .15), hell, 12)
-    b.kugel((.2, 0, .69), (.11, .065, .06), hell, 8)
-    b.kugel((.305, 0, .7), (.028, .032, .025), schwarz, 6)
+        v, h = .09 * math.sin(p), max(0, .07 * math.cos(p))
+        b.kugel((v * .5 - .01, s * .14, .21 + h * .5), (.15, .075, .14), fell, 10)      # Keulen
+        b.kugel((v + .08, s * .14, .035 + h), (.125, .045, .035), fell, 8)
+    b.rohr((.05, .13, .55), (.03, .29, .66), .05, .04, fell, 8, .01)            # Wurfarm
+    b.rohr((.03, .29, .66), (-.02, .33, .82), .042, .036, fell, 8, .01)
+    b.rohr((.06, -.13, .54), (.17, -.19, .45), .05, .038, fell, 8, .01)
+    b.kugel((.19, -.19, .45), (.04, .035, .035), hell, 6)
+    schwung = .05 * math.sin(phase)
+    linie = glatt([(-.12, 0, .14), (-.28, schwung * .4, .15), (-.38, schwung * .7, .34), (-.34, schwung, .57), (-.28, schwung, .75), (-.36, schwung, .87), (-.46, schwung, .82)])
+    for i, p in enumerate(linie):                                                # buschige Rute
+        t = i / (len(linie) - 1)
+        q = .06 + .085 * math.sin(math.pi * min(1, t * 1.02)) ** .7
+        b.kugel(p, (q * .85, q, q * .85), rute, 7, .25, i)
+        for _ in range(12):
+            d = Vector((b.r.gauss(0, 1), b.r.gauss(0, 1), b.r.gauss(.3, 1))).normalized()
+            b.rohr(p + d * q * .7, p + d * q * 1.12 + Vector((0, 0, .03)), .03, .004, rute, 5, .2)
+    for q, dick, mat in ((.028, .152, saum), (.018, .16, tuch)):                  # Band um die Rute, auch von hinten zu sehen
+        mitte, achse = linie[30], (linie[31] - linie[29]).normalized()
+        b.rohr(mitte - achse * q * 1.8, mitte + achse * q * 1.8, dick, dick, mat, 18, .01)
+    k = Vector((.09, 0, .76))
+    b.kugel(k, (.155, .135, .135), fell, 12)
+    b.kugel(k + Vector((.12, 0, -.045)), (.095, .075, .065), fell, 8)
+    b.kugel(k + Vector((.09, 0, -.085)), (.085, .06, .045), hell, 8)
+    b.kugel(k + Vector((.212, 0, -.03)), (.02, .024, .018), dunkel(), 6)
     for s in (-1, 1):
-        b.kugel((.1, s * .085, .735), (.135, .04, .085), schwarz, 8)
-        b.kugel((.0, s * .15, .8), (.03, .035, .045), schwarz, 6)
-        b.kugel((.215, s * .088, .75), (.014,) * 3, hell, 5)
-    if wurf:
-        b.rohr((0, 0, .83), (-.01, 0, .86), .29, .27, tuch, 20)                     # Filzhut mit Feder
-        b.rohr((0, 0, .85), (-.05, 0, 1.12), .165, .05, tuch, 16)
-        b.rohr((0, 0, .86), (0, 0, .9), .172, .166, material("hutband", "#c9a24a", "#e0bd68", korn=6), 16)
-        b.balken((-.02, -.16, .9), (-.17, -.22, 1.06), .05, hell)
-    else:
-        topf = material("topf", "#74797c", "#9ba0a2", rau=.4, metall=.5, korn=10)
-        b.rohr((.02, 0, .8), (.02, 0, 1.0), .178, .168, topf, 18)                   # Kochtopf als Helm
-        b.rohr((.02, 0, .8), (.02, 0, .83), .195, .195, topf, 18)
-        for s in (-1, 1):
-            b.kasten((.02, s * .215, .92), (.13, .07, .04), topf)
+        b.kugel(k + Vector((.085, s * .098, .03)), (.032, .02, .032), dunkel(), 7)
+        b.rohr(k + Vector((-.03, s * .08, .09)), k + Vector((-.05, s * .115, .23)), .045, .018, fell, 8)
+        b.rohr(k + Vector((-.05, s * .115, .21)), k + Vector((-.075, s * .135, .33)), .022, .002, rute, 6)   # Ohrpinsel
+    # Halstuch, vorn und hinten als Zipfel, dazu die Tasche mit Vorrat
+    b.rohr((.04, 0, .55), (.06, 0, .67), .2, .125, tuch, 18, .01)
+    b.rohr((.038, 0, .535), (.04, 0, .555), .207, .203, saum, 18, .01)
+    b.teil([(.19, -.13, .57), (.19, .13, .57), (.235, 0, .34), (.16, 0, .56)], [(0, 2, 1), (0, 3, 2), (3, 1, 2)], tuch, 0)
+    b.kugel((-.01, -.235, .3), (.14, .075, .11), tuch, 10)
+    b.kugel((-.01, -.235, .37), (.145, .08, .025), saum, 10)
+    for ort in ((-.05, .34, .9), (.07, -.24, .41), (-.09, -.23, .42)):
+        if wurf == "schnee":
+            b.kugel(ort, (.09,) * 3, schnee(), 8)
+        else:
+            b.kasten(ort, (.17, .13, .11), schwamm(), Matrix.Rotation(.4, 3, "Z"), .05)
     return b
 
 

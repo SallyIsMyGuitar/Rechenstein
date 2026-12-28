@@ -17,7 +17,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `aufgaben.html`: Übersicht aller Aufgabentypen mit Lösungen, Tipps und Fehlerhinweisen für Lehrkräfte
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
-- `js/truppen.js`: Regeln für Bewegung, Nah- und Fernkampf und das Einnehmen von Türmen; hier stehen Kosten und Stärke der Truppen
+- `js/truppen.js`: Regeln für Bewegung, Nahkampf (Widder), Fernkampf (Eichhörnchen) und das Einnehmen von Türmen; hier stehen Kosten und Stärke der Truppen
 - `js/gerda.js`: Gerdas Türme, ihre Burg und ihre Antworten auf das Spieltempo, hier wird die Stärke des Gegners eingestellt
 - `js/feld.js`: Darstellung und Steuerung der Truppen
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
@@ -26,7 +26,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/gebaeude.js`: Gebäude und ihre besten Standorte
 - `js/karte.js`, `js/gelaende.js`, `js/bilder.js`: Maße und Gelände, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
 - `js/speicher.js`: Speichern im Browser (localStorage)
-- `css/basis.css` (gemeinsam), `css/menue.css`, `css/spiel.css`, `grafik/` (Karte, Gebäude und Wachen je Jahreszeit in `sommer/` und `winter/`), `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
+- `css/basis.css` (gemeinsam), `css/menue.css`, `css/spiel.css`, `grafik/` (Karte, Gebäude und Truppen je Jahreszeit in `sommer/` und `winter/`), `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
 - `werkzeuge/`: Python-Skripte für die 3D-Grafiken (Blender-Modul `bpy`), für den Betrieb nicht nötig
 
 ## Regeln zum Lernen
