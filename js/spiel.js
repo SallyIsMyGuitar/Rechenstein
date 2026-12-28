@@ -13,7 +13,7 @@ import {
   ROHSTOFFE, START, BONUS, BONUSPAUSE, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
-import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, gerdasTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { GERDATUERME, GERDABURG, BEUTE, ZIELE, standLesen, meineTuerme, gerdasTuerme, vonGerda, platzImTurm } from "./gerda.js";
 import { dorfLesen } from "./gerdadorf.js";
 import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
@@ -468,13 +468,14 @@ function turmText(id, mein, turm, wer) {
   if (mein) {
     const frei = Object.keys(ARTEN).some((art) => meister[art] >= MEISTER) ? wiederholungFaellig() ? " Meisterbrief: Als Nächstes kommt eine Wiederholung."
       : ` Meisterbrief: noch ${Math.max(1, FREIE_EINHEITEN - zaehler.frei)} ohne Aufgabe.` : "";
-    el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Am Turm erholen sich deine Truppen.`;
+    el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Gemischte Trupps treffen besser. Am Turm erholen sich deine Truppen.`;
     el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name} (${a.klasse}): ${kostenText(a.kosten)}`).join(". ")}.${frei}`;
     el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
   } else {
     const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;
     el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
-      id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache." : ""}`;
+      id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache."
+        : stand.beute[id] ? "" : ` Für die Eroberung bekommst du ${kostenText(BEUTE)}.`}`;
     el("info-ertrag").textContent = n ? `Dein Angriff: von ${truppe.ortName(wer.posten)} nach ${turmName(id)} mit ${n} ${n === 1 ? "Einheit" : "Einheiten"} (${truppText(trupp)}).` : "";
     el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
   }
@@ -738,6 +739,7 @@ if (partie?.wahl) {
     bauten: () => [...bauten.values()],
     gerdaFertig,
     dorfplatz: KARTE.dorfplatz,
+    beute: () => { for (const [r, n] of Object.entries(BEUTE)) vorrat[r] += n; },
     gewaehlt: () => { baustelle.ende(); aktualisieren(); },
     sekunden: () => dauer,
     geaendert: () => { sichern(); aktualisieren(); },

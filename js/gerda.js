@@ -16,6 +16,8 @@ export const GERDABURG = { id: "kb", name: "Burg", ort: KARTE.gerdaburg };
 export const ZIELE = [...GERDATUERME, GERDABURG];
 // So viele Einheiten bildet Gerda höchstens für ihre Burg aus. Mit jedem Turm, den sie verliert, wird es eine weniger.
 export const burgwache = (stand) => Math.max(BURGWACHE_MIN, BURGWACHE - GERDATUERME.filter((k) => stand.erobert[k.id]).length);
+// Beute für jeden Turm, der zum ersten Mal erobert wird: genug für zwei neue Einheiten und einen Teil eines Ausbaus
+export const BEUTE = { holz: 12, stein: 8, brot: 8 };
 export const vonGerda = (id) => id.startsWith("k");
 
 // Gerda handelt nach Zügen statt nach Sekunden: Jeder Bau, jeder Ausbau und jede ausgebildete Einheit der Spielerin
@@ -47,7 +49,9 @@ export function standLesen(alt) {
   for (const id of Object.keys(ausbau)) if (!erobert[id]) delete ausbau[id];
   // In älteren Spielständen standen alle Türme von Anfang an.
   const steht = alt && !alt.steht ? Object.fromEntries(GERDATUERME.map((k) => [k.id, true])) : { ...ja(alt?.steht, GERDATUERME), ...ja(erobert, GERDATUERME) };
-  return { erobert, ausbau, steht, zuege: Math.floor(zahl(alt?.zuege, 1e6)), guthaben: zahl(alt?.guthaben, GUTHABEN_MAX), nachsicht: Math.floor(zahl(alt?.nachsicht, NACHSICHT)), sieg: Boolean(erobert.kb) };
+  // Ohne Vermerk (ältere Spielstände) gilt die Beute eroberter Türme als schon verteilt.
+  const beute = ja(alt?.beute ?? erobert, GERDATUERME);
+  return { erobert, ausbau, steht, beute, zuege: Math.floor(zahl(alt?.zuege, 1e6)), guthaben: zahl(alt?.guthaben, GUTHABEN_MAX), nachsicht: Math.floor(zahl(alt?.nachsicht, NACHSICHT)), sieg: Boolean(erobert.kb) };
 }
 
 export const platzImTurm = (ausgebaut) => (ausgebaut ? 5 : 3);
