@@ -216,7 +216,7 @@
 }
 .geschoss.zerplatzt { background: radial-gradient(circle, #fff 12%, rgb(255 255 255 / .55) 38%, transparent 68%); box-shadow: none; width: 44px; height: 44px; margin: -22px; opacity: 0; transition: opacity .35s; }
 
-#sieg { width: min(840px, 94vw); }
+#sieg { width: min(940px, 96vw); }
 #sieg .blatt { margin-top: 14px; padding: 12px 18px; }
 #sieg .blatt { max-height: calc(100dvh - 292px); }
 .kennzahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 22px; margin: 0 0 12px; }
@@ -225,7 +225,21 @@
 .auswertung { width: 100%; border-collapse: collapse; }
 .auswertung th { padding: 2px 0 6px; font-size: 17px; text-align: left; }
 .auswertung td { padding: 4px 0; border-top: 1px solid rgb(80 50 18 / .35); }
-.auswertung :is(th, td):nth-child(n+2) { width: 8em; text-align: right; }
+.auswertung tbody th { padding: 4px 0; border-top: 1px solid rgb(80 50 18 / .35); font-size: inherit; font-weight: 700; }
+.auswertung small { font-size: 16px; font-weight: 500; opacity: .8; }
+.auswertung thead th { vertical-align: bottom; line-height: 1.05; }
+.auswertung tbody th { white-space: nowrap; }
+.auswertung :is(th, td):nth-child(n+2) { width: 5.3em; text-align: right; }
+.auswertung .offen { color: rgb(33 23 13 / .72); }
+#lernstand { width: min(940px, 96vw); }
+#lernstand .blatt { max-height: calc(100dvh - 210px); margin-top: 12px; padding: 12px 18px; }
+.empfehlung { margin-bottom: 8px; font-weight: 700; }
+.fussnote { margin-top: 8px; font-size: 16px; }
+.briefliste { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+.briefliste li { display: flex; align-items: center; gap: 10px; }
+.lohnwahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.lohnwahl button { display: grid; justify-items: center; gap: 8px; margin: 0; padding: 12px 6px; }
+.lohnwahl img { width: 58px; height: 46px; object-fit: contain; }
 
 #info { width: min(680px, 92vw); }
 #info .start { font-size: 25px; }
@@ -315,7 +329,8 @@
 .karte[aria-pressed="true"] { background: linear-gradient(#6a4520, #432a12); box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgb(0 0 0 / .5); }
 /* Meisterbrief: drei Siegel, am Ende golden */
 .karte { position: relative; }
-.brief { position: absolute; top: 5px; right: 6px; display: grid; gap: 3px; }
+.brief { display: inline-grid; grid-auto-flow: column; gap: 3px; }
+.karte .brief { position: absolute; top: 5px; right: 6px; grid-auto-flow: row; }
 .brief i { width: 13px; height: 13px; border-radius: 50%; background: rgb(0 0 0 / .45); box-shadow: inset 0 1px 2px rgb(0 0 0 / .8), 0 1px rgb(255 220 160 / .16); }
 .brief[data-stand="1"] i:nth-child(-n+1), .brief[data-stand="2"] i:nth-child(-n+2) { background: radial-gradient(circle at 35% 30%, #d4604c, var(--siegel) 65%); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
 .brief[data-stand="3"] i { background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 45%, #a87420); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
@@ -383,7 +398,6 @@
 .aufgabe-seite { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .aufgabe-seite .start { margin: 0; min-height: 58px; }
 .tasten { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 7px; min-height: 0; }
-.aufgabe-lohn { display: grid; flex: 1; align-content: center; gap: 12px; }
 .tasten[inert] { opacity: .4; }
 .tasten button {
   min-height: 46px;
