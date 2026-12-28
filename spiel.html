@@ -16,7 +16,7 @@
   <main class="spiel">
     <div id="ansicht" class="ansicht">
       <div id="welt" class="welt">
-        <img src="grafik/karte.jpg" alt="" draggable="false">
+        <div id="boden"></div>
         <div id="objekte"></div>
       </div>
     </div>
@@ -27,8 +27,22 @@
       <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
       <p id="warnung" class="schild warnung" role="alert" hidden></p>
       <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
-      <p id="meldung" class="schild meldung" aria-live="polite">Wähle ein Gebäude oder tippe auf einen Bauplatz.</p>
+      <p id="meldung" class="schild meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </header>
+
+    <div id="bautafel" class="schild bautafel" hidden>
+      <p id="bautafel-text" aria-live="polite"></p>
+      <button id="bautafel-nein" class="start zweitrangig" type="button">Abbrechen</button>
+      <button id="bautafel-ja" class="start" type="button">Hier bauen</button>
+    </div>
+
+    <div id="trupptafel" class="schild bautafel" hidden>
+      <p id="trupptafel-text" aria-live="polite"></p>
+      <button class="wahlknopf" type="button" data-art="">Alle</button>
+      <button class="wahlknopf" type="button" data-art="wache">Nahkampf</button>
+      <button class="wahlknopf" type="button" data-art="werfer">Fernkampf</button>
+      <button id="trupptafel-nein" class="start zweitrangig" type="button">Abbrechen</button>
+    </div>
 
     <nav id="leiste" class="leiste tafel" aria-label="Gebäude bauen"></nav>
   </main>
@@ -42,12 +56,14 @@
       <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
       <button id="info-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
       <button id="info-ausbau" class="start" type="button">Ausbauen</button>
+      <button id="info-los" class="start zweitrangig" type="button"></button>
       <button id="info-haupt" class="start" type="button"></button>
+      <button id="info-fern" class="start" type="button"></button>
     </div>
   </dialog>
 
   <dialog id="sieg" aria-labelledby="sieg-titel">
-    <h2 id="sieg-titel">Die Grenze gehört dir</h2>
+    <h2 id="sieg-titel">Gerdas Burg gehört dir</h2>
     <p id="sieg-text"></p>
     <div class="blatt"><table class="auswertung">
       <thead><tr><th>Aufgaben</th><th>gelöst</th><th>höchstens Tipp 1</th></tr></thead>

@@ -17,6 +17,8 @@ def lin(h):
 
 
 _mat = {}
+winter = False                    # vor dem Bauen setzen: Schnee liegt dann auf allen nach oben zeigenden Flächen
+OHNE_SCHNEE = ("boden", "schnee", "glut", "gold", "tuch", "schwamm")
 
 
 def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1, 1)):
@@ -51,10 +53,35 @@ def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1,
     l.new(ns.outputs[0], rp.inputs[0])
     l.new(rp.outputs[0], mx.inputs[6])
     l.new(at.outputs["Color"], mx.inputs[7])
-    l.new(mx.outputs[2], p.inputs["Base Color"])
+    farbe = mx.outputs[2]
+    if winter and not name.startswith(OHNE_SCHNEE):
+        farbe = schneedecke(n, l, farbe, ns.outputs[0])
+    l.new(farbe, p.inputs["Base Color"])
     l.new(ns.outputs[0], bp.inputs["Height"])
     l.new(bp.outputs[0], p.inputs["Normal"])
     return m
+
+
+def schneedecke(n, l, farbe, rauschen):
+    """Mischt Schnee ein, je flacher die Fläche liegt, mit unregelmäßigem Rand."""
+    trenner = n.new("ShaderNodeSeparateXYZ")
+    l.new(n.new("ShaderNodeNewGeometry").outputs["Normal"], trenner.inputs[0])
+    plus = n.new("ShaderNodeMath")
+    plus.operation = "MULTIPLY_ADD"
+    plus.inputs[1].default_value, plus.inputs[2].default_value = .7, -.35
+    l.new(rauschen, plus.inputs[0])
+    summe = n.new("ShaderNodeMath")
+    l.new(trenner.outputs[2], summe.inputs[0])
+    l.new(plus.outputs[0], summe.inputs[1])
+    bereich = n.new("ShaderNodeMapRange")
+    bereich.inputs[1].default_value, bereich.inputs[2].default_value = .47, .7
+    l.new(summe.outputs[0], bereich.inputs[0])
+    decke = n.new("ShaderNodeMix")
+    decke.data_type = "RGBA"
+    decke.inputs[7].default_value = lin("#e3eaf0")
+    l.new(bereich.outputs[0], decke.inputs[0])
+    l.new(farbe, decke.inputs[6])
+    return decke.outputs[2]
 
 
 def putz(): return material("putz", "#c9b48c", "#ddcba6", korn=3)
@@ -66,6 +93,8 @@ def schiefer(): return material("schiefer", "#3f4a55", "#5d6a74", korn=5)
 def stroh(): return material("stroh", "#80683a", "#a68d5c", korn=14, streck=(1, 1, 3))
 def eisen(): return material("eisen", "#26282a", "#44474a", rau=.45, metall=.8, korn=12)
 def gold(): return material("gold", "#a8741c", "#e0ad45", rau=.33, metall=.9, korn=6, bump=.12)
+def schnee(): return material("schnee", "#d5dde2", "#f2f5f6", korn=9)
+def schwamm(): return material("schwamm", "#c9962e", "#ecc658", korn=26, bump=1)
 def dunkel(): return material("dunkel", "#14100c", "#1c1611")
 
 
@@ -347,6 +376,21 @@ def laubbaum(name, saat, a="#2f4d1c", c="#5a7a2c"):
     return b
 
 
+def kahlbaum(name, saat):
+    """Laubbaum im Winter."""
+    b = Bau(name, saat)
+
+    def ast(von, richtung, lang, dick, tiefe):
+        bis = von + richtung * lang
+        b.rohr(von, bis, dick, dick * .62, balken(), 6)
+        if tiefe:
+            for i in range(3 if tiefe > 1 else 4):
+                d = Vector((b.r.gauss(0, .6), b.r.gauss(0, .6), b.r.uniform(.25, .8))) + richtung * .7
+                ast(von.lerp(bis, b.r.uniform(.55, 1)), d.normalized(), lang * b.r.uniform(.55, .8), dick * .58, tiefe - 1)
+    ast(Vector((0, 0, 0)), Vector((.04, 0, 1)), .75, .11, 4)
+    return b
+
+
 def fels(name, saat):
     b = Bau(name, saat)
     b.kugel((0, 0, .1), (.5, .42, .4), stein(), 7, 1.1, saat * 3.7)
@@ -378,12 +422,13 @@ def gans(name="gans", phase=0.0):
 
 
 # ---------- Gelände und Kleinteile ----------
-def wasserflaeche(ecken):
+def wasserflaeche(ecken, durch=1):
     wasser = bpy.data.materials.new("wasser")
     wasser.use_nodes = True
     p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
-    p.inputs["Base Color"].default_value = lin("#24505a")
+    p.inputs["Base Color"].default_value = lin("#2c4a5c" if winter else "#24505a")
     p.inputs["Roughness"].default_value = .12
+    p.inputs["Alpha"].default_value = durch
     wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
     wn.inputs["Scale"].default_value = 55
     wb.inputs["Strength"].default_value = .25
@@ -486,12 +531,12 @@ def hamster(phase):
     return b
 
 
-def wache(phase, farbe="#8e2a1f"):
-    """Dachs auf zwei Beinen mit Topfhelm und umgebundenem Kissen, farbe kennzeichnet das Dorf."""
+def wache(phase, farbe="#8e2a1f", wurf=None):
+    """Dachs auf zwei Beinen, farbe kennzeichnet das Dorf. Nahkampf mit Topfhelm und Kissen in den Pfoten,
+    mit wurf ("schnee" oder "schwamm") Fernkampf mit Filzhut, Umhängetasche und erhobenem Geschoss."""
     f = material("dachsfell", "#4a4a4c", "#6c6b69", korn=16, bump=.6)
     hell, schwarz = material("dachshell", "#cfc9bb", "#e6e1d4", korn=14), material("dachsschwarz", "#1d1c1e", "#2b2a2c", korn=14)
     tuch, kissen = material("wachtuch" + farbe, farbe, farbe, korn=8), material("kissen", "#d9ccab", "#ece2c8", korn=7, bump=.3)
-    topf = material("topf", "#74797c", "#9ba0a2", rau=.4, metall=.5, korn=10)
     b = Bau("wache", 3)
     b.kugel((0, 0, .4), (.18, .2, .25), f, 12, .06, 2)
     for s in (-1, 1):
@@ -499,12 +544,28 @@ def wache(phase, farbe="#8e2a1f"):
         v, h = .1 * math.sin(p), max(0, .07 * math.cos(p))
         b.rohr((0, s * .09, .24), (v, s * .1, .05 + h), .07, .055, schwarz, 8, .01)
         b.kugel((v + .04, s * .1, .035 + h), (.09, .055, .035), schwarz, 6)
-        b.rohr((.02, s * .19, .52), (.12 - v * .8, s * .27, .36 + .04 * s), .055, .045, schwarz, 8, .01)
-    b.kugel((.13, .275, .43), (.075,) * 3, material("schnee", "#d5dde2", "#f2f5f6", korn=9), 8)
-    b.kugel((.17, 0, .39), (.1, .21, .19), kissen, 12)          # Kissen vor dem Bauch
-    for z in (.31, .47):
-        b.rohr((.0, 0, z), (.0, 0, z + .035), .225, .225, tuch, 16)
-    b.kasten((.262, 0, .39), (.02, .13, .13), tuch, Matrix.Rotation(math.pi / 4, 3, "X"))
+        if not wurf:                 # beide Pfoten am Kissen
+            b.rohr((.02, s * .19, .52), (.25, s * .2, .47), .055, .045, schwarz, 8, .01)
+        elif s < 0:
+            b.rohr((.02, s * .19, .52), (.12 - v * .8, s * .27, .36), .055, .045, schwarz, 8, .01)
+    if wurf:
+        b.rohr((0, .19, .54), (-.06, .33, .76), .055, .045, schwarz, 8, .01)         # Wurfarm
+        geschoss = (-.06, .34, .86)
+        ledertasche = material("tasche", "#6a4426", "#8a5e36", korn=9)
+        b.kugel((.0, -.25, .3), (.15, .09, .12), ledertasche, 10)
+        b.balken((.13, .16, .55), (.1, -.22, .36), .05, ledertasche)
+        b.balken((-.13, .16, .55), (-.1, -.22, .36), .05, ledertasche)
+        for ort in (geschoss, (.05, -.25, .41), (-.06, -.25, .41)):
+            if wurf == "schnee":
+                b.kugel(ort, (.085,) * 3, schnee(), 8)
+            else:
+                b.kasten(ort, (.17, .13, .11), schwamm(), Matrix.Rotation(.4, 3, "Z"), .05)
+        b.rohr((0, 0, .26), (0, 0, .6), .215, .19, tuch, 16)                        # Wams
+    else:
+        b.kugel((.34, 0, .47), (.11, .27, .21), kissen, 14)
+        b.rohr((.34, -.06, .47), (.34, .06, .47), .215, .215, tuch, 14)             # Band um das Kissen
+        for z in (.31, .47):
+            b.rohr((.0, 0, z), (.0, 0, z + .035), .225, .225, tuch, 16)
     b.kugel((.05, 0, .73), (.17, .15, .15), hell, 12)
     b.kugel((.2, 0, .69), (.11, .065, .06), hell, 8)
     b.kugel((.305, 0, .7), (.028, .032, .025), schwarz, 6)
@@ -512,10 +573,17 @@ def wache(phase, farbe="#8e2a1f"):
         b.kugel((.1, s * .085, .735), (.135, .04, .085), schwarz, 8)
         b.kugel((.0, s * .15, .8), (.03, .035, .045), schwarz, 6)
         b.kugel((.215, s * .088, .75), (.014,) * 3, hell, 5)
-    b.rohr((.02, 0, .8), (.02, 0, 1.0), .178, .168, topf, 18)     # Kochtopf als Helm
-    b.rohr((.02, 0, .8), (.02, 0, .83), .195, .195, topf, 18)
-    for s in (-1, 1):
-        b.kasten((.02, s * .215, .92), (.13, .07, .04), topf)
+    if wurf:
+        b.rohr((0, 0, .83), (-.01, 0, .86), .29, .27, tuch, 20)                     # Filzhut mit Feder
+        b.rohr((0, 0, .85), (-.05, 0, 1.12), .165, .05, tuch, 16)
+        b.rohr((0, 0, .86), (0, 0, .9), .172, .166, material("hutband", "#c9a24a", "#e0bd68", korn=6), 16)
+        b.balken((-.02, -.16, .9), (-.17, -.22, 1.06), .05, hell)
+    else:
+        topf = material("topf", "#74797c", "#9ba0a2", rau=.4, metall=.5, korn=10)
+        b.rohr((.02, 0, .8), (.02, 0, 1.0), .178, .168, topf, 18)                   # Kochtopf als Helm
+        b.rohr((.02, 0, .8), (.02, 0, .83), .195, .195, topf, 18)
+        for s in (-1, 1):
+            b.kasten((.02, s * .215, .92), (.13, .07, .04), topf)
     return b
 
 

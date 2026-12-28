@@ -12,6 +12,7 @@ export function ansicht(rahmen, welt, breite, hoehe, rand) {
     x = Math.min(0, Math.max(w - breite * z, x));
     y = Math.min(rand.oben, Math.max(h - rand.unten() - hoehe * z, y));
     welt.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    welt.style.setProperty("--zoom", z);
   }
 
   function zoomen(faktor, px, py) {
@@ -75,5 +76,8 @@ export function ansicht(rahmen, welt, breite, hoehe, rand) {
 
   // Kartenpunkt in der Bildmitte
   const mitte = () => [(rahmen.clientWidth / 2 - x) / z, ((rahmen.clientHeight - rand.unten()) / 2 - y) / z];
-  return { zentrieren, mitte };
+  // Kartenpunkt unter einem Bildschirmpunkt und der sichtbare Teil der Karte
+  const punkt = (px, py) => [(px - x) / z, (py - y) / z];
+  const ausschnitt = () => [...punkt(0, 0), ...punkt(rahmen.clientWidth, rahmen.clientHeight - rand.unten())];
+  return { zentrieren, mitte, punkt, ausschnitt };
 }

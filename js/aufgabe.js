@@ -9,7 +9,7 @@ const LAENGE = 8;
 
 let lauf = null;      // { typ, stufe, geloest, weiter }
 let aufgabe = null;
-let eingaben = [], falsch = [], aktiv = 0, tipps = 0, zustand = "offen";   // offen, tipp3, geloest
+let eingaben = [], falsch = [], aktiv = 0, tipps = 0, fehlversuche = 0, zustand = "offen";   // offen, tipp3, geloest
 
 const alsZahl = (s) => (/\d/.test(s) ? Number(s.replace("−", "-").replace(",", ".")) : NaN);
 
@@ -22,7 +22,7 @@ function zeigen(optionen) {
   aufgabe = stellen(lauf.typ, lauf.stufe, optionen);
   eingaben = (aufgabe.loesung ?? []).map(() => "");
   falsch = [];
-  aktiv = tipps = 0;
+  aktiv = tipps = fehlversuche = 0;
   zustand = "offen";
   el("aufgabe-auftrag").textContent = aufgabe.auftrag;
   el("aufgabe-frage").textContent = aufgabe.frage ?? "";
@@ -80,11 +80,12 @@ function auswerten(werte, knopf) {
     zustand = "geloest";
     falsch = [];
     knopf?.classList.add("stimmt");
-    melden(`<strong>Richtig.</strong> ${lauf.geloest(tipps)}`, "gut");
+    melden(`<strong>Richtig.</strong> ${lauf.geloest(tipps, aufgabe.wahl ? fehlversuche + 1 : 1)}`, "gut");
     auffrischen();
     haupt.focus({ preventScroll: true });
     return;
   }
+  fehlversuche += 1;
   if (knopf) {
     knopf.disabled = true;
     knopf.classList.add("falsch");

@@ -1,11 +1,10 @@
-// Gebäude des Spiels. platz: passende Art von Bauplatz, rauch: Schornsteine ab Bodenpunkt in CSS-Pixeln.
-export const PLATZARTEN = { wald: "Waldrand", fels: "Felswand", wiese: "Wiese", grenze: "Grenzufer" };
+// Gebäude des Spiels. standort: wo es am meisten bringt, rauch: Schornsteine ab Bodenpunkt in CSS-Pixeln.
 
 export const GEBAEUDE = {
-  holzfaeller: { name: "Holzfäller", platz: "wald", tier: "biber", rauch: [[-33, -104]], text: "Biber fällen die Bäume am Waldrand und tragen das Holz ins Dorf." },
-  steinbruch: { name: "Steinbruch", platz: "fels", tier: "maulwurf", rauch: [], text: "Maulwürfe brechen Stein aus der Felswand." },
-  feld: { name: "Feld", platz: "wiese", tier: "hamster", rauch: [], text: "Hamster ernten das Korn. Ein Feld versorgt eine Bäckerei, mit Ausbau zwei." },
-  muehle: { name: "Mühle", platz: "wiese", tier: "hamster", rauch: [], text: "Die Mühle mahlt das Korn. Sie versorgt zwei Bäckereien, mit Ausbau vier." },
-  baeckerei: { name: "Bäckerei", platz: "wiese", tier: "hamster", rauch: [[-38, -106], [62, -22]], text: "Hamster backen Brot. Dafür braucht jede Bäckerei Korn von einem Feld und Mehl aus der Mühle." },
-  turm: { name: "Turm", platz: "grenze", tier: null, rauch: [], text: "Von hier werfen deine Wachen Schneebälle. Platz für drei Wachen, mit Ausbau für fünf." },
+  holzfaeller: { name: "Holzfäller", standort: "nah am Wald", tier: "biber", rauch: [[-33, -104]], text: "Biber fällen die Bäume am Waldrand und tragen das Holz ins Dorf." },
+  steinbruch: { name: "Steinbruch", standort: "nah am Fels", tier: "maulwurf", rauch: [], text: "Maulwürfe brechen Stein aus der Felswand." },
+  feld: { name: "Feld", standort: "nah am Wasser", tier: "hamster", rauch: [], text: "Hamster ernten das Korn. Ein Feld versorgt eine Bäckerei, mit Ausbau zwei." },
+  muehle: { name: "Mühle", standort: "nah am Feld", tier: "hamster", rauch: [], text: "Die Mühle mahlt das Korn. Sie versorgt zwei Bäckereien, mit Ausbau vier." },
+  baeckerei: { name: "Bäckerei", standort: "nah an der Mühle", tier: "hamster", rauch: [[-38, -106], [62, -22]], text: "Hamster backen Brot. Dafür braucht jede Bäckerei Korn von einem Feld und Mehl aus der Mühle." },
+  turm: { name: "Turm", standort: "nah an Gerda", tier: null, rauch: [], text: "Ein Turm vergrößert dein Gebiet und schützt es. Hier bildest du Truppen aus, Platz ist für drei, mit Ausbau für fünf." },
 };

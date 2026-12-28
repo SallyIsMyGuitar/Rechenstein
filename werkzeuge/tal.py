@@ -1,4 +1,4 @@
-"""Hintergrund des Menüs: das Tal in Schrägansicht. Aufruf: python tal.py ziel.png [breite] [proben]"""
+"""Hintergrund des Menüs: das Tal in Schrägansicht. Aufruf: python tal.py ziel.png [breite] [proben] [winter]"""
 import math
 import random
 import sys
@@ -6,12 +6,14 @@ import sys
 import bpy
 from mathutils import Vector, noise
 
+import bau
 from bau import *
 
 ziel = sys.argv[1]
 breite = int(sys.argv[2]) if len(sys.argv) > 2 else 800
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 24
 leeren()
+bau.winter = "winter" in sys.argv
 zufall = random.Random(11)
 
 # ---------- Gelände ----------
@@ -35,8 +37,8 @@ def hoehe(x, y, df=None):
 
 N, G = 340, 26
 punkte, farben, flaechen = [], [], []
-gras1, gras2, gras3 = (Vector(lin(c)[:3]) for c in ("#4a5e26", "#6f7f35", "#8a8a43"))
-erde, sand, felsf = (Vector(lin(c)[:3]) for c in ("#8a6b43", "#a48f62", "#7d776a"))
+gras1, gras2, gras3 = (Vector(lin(c)[:3]) for c in (("#c9d4de", "#e2e9ee", "#cfd3cf") if bau.winter else ("#4a5e26", "#6f7f35", "#8a8a43")))
+erde, sand, felsf = (Vector(lin(c)[:3]) for c in (("#8f8171", "#b3bfc6", "#7f8184") if bau.winter else ("#8a6b43", "#a48f62", "#7d776a")))
 for i in range(N + 1):
     for j in range(N + 1):
         x, y = -G - 6 + 2 * G * i / N, -G + 3 + 2 * G * j / N
@@ -60,7 +62,7 @@ me = bpy.data.meshes.new("boden")
 me.from_pydata(punkte, [], flaechen)
 me.polygons.foreach_set("use_smooth", [True] * len(flaechen))
 me.color_attributes.new("ton", "FLOAT_COLOR", "POINT").data.foreach_set("color", farben)
-me.materials.append(material("boden", "#d2d2d2", "#ffffff", korn=9, bump=.9))
+me.materials.append(material("boden", "#d2d2d2", "#ffffff", korn=9, bump=.4 if bau.winter else .9))
 setze(me, (0, 0, 0))
 
 wasserflaeche([(-G - 6, -G + 3, -.62), (G - 6, -G + 3, -.62), (G - 6, G + 3, -.62), (-G - 6, G + 3, -.62)])
@@ -95,7 +97,7 @@ bruecke(Vector((-2.55, -6.5, .1)), Vector((-1.2, -3.55, .1)))
 # Kornfeld mit Zaun
 b = Bau("feld", 9)
 korn = material("korn", "#9a7424", "#cda247", korn=6)
-for i in range(26):
+for i in range(0 if bau.winter else 26):   # im Winter ist das Feld abgeerntet
     for j in range(44):
         x, y = 3.2 + i * .11 + zufall.uniform(-.03, .03), -8.6 + j * .062 + i * .02
         if nah(FL, x, y) < 1.5:
@@ -138,6 +140,8 @@ brunnen(auf(.15, .85))
 # ---------- Wald, Felsen, Gras ----------
 tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
 laub = [laubbaum(f"laub{i}", i + 20, *f).netz() for i, f in enumerate([("#2f4a1c", "#587530"), ("#3a5220", "#6c8236"), ("#4a5522", "#7a7d35")])]
+if bau.winter:
+    laub = [kahlbaum(f"kahl{i}", i + 20).netz() for i in range(4)]
 steine = [fels(f"fels{i}", i + 1).netz() for i in range(4)]
 belegt = PLAETZE + [(9.4, 6.6), (4.6, -7.2), (3.6, -7.6), (5.6, -6.6), (4.8, -5.6), (-6.4, -2.6), (.15, .85), (4.6, .3)]
 
@@ -166,7 +170,7 @@ for _ in range(330):
     if .8 < d < 1.6 or (y > 5 and frei(x, y, 1.6) and zufall.random() < .3):
         setze(zufall.choice(steine), auf(x, y, -.05), zufall.uniform(0, 6), zufall.uniform(.12, .5))
 halm = grasbueschel()
-for _ in range(5200):
+for _ in range(1300 if bau.winter else 5200):
     x, y = zufall.uniform(-16, 15), zufall.uniform(-10, 13)
     if frei(x, y, 1.3):
         setze(halm, auf(x, y), zufall.uniform(0, 6), zufall.uniform(.7, 1.5))
@@ -195,6 +199,6 @@ for (x, y, z), s in (((-3.35, 2.4, 3.1), 1), ((1.2, -1.15, 3.1), 2)):
         b.kugel((x + i * .13 + b.r.uniform(-.05, .05), y + i * .04, z + i * .2), (q, q, q * .85), r, 7, .5, i)
     b.objekt(glatt=True)
 
-licht(4.3, himmel=("#a9bccd", 1.0))
+licht(3.3 if bau.winter else 4.3, himmel=("#b4c4d8" if bau.winter else "#a9bccd", 1.0))
 # Der Dorfplatz liegt bei etwa drei Vierteln der Breite, denn links steht im Menü die Tafel.
 rendern(ziel, breite, int(breite * .72), 36, blick=(-9.6, -1.3, 0), neigung=48, proben=proben)

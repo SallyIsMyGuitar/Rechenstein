@@ -1,6 +1,11 @@
 import { KARTE } from "./karte.js";
-import { BILDER } from "./bilder.js";
-import { GEBAEUDE, PLATZARTEN } from "./gebaeude.js";
+import { MASSE } from "./bilder.js";
+import { JAHRESZEITEN, jahreszeitLesen } from "./jahreszeit.js";
+import { GEBAEUDE } from "./gebaeude.js";
+import { einfluss } from "./gebiet.js";
+import { ertrag } from "./bauland.js";
+import { platzieren } from "./platzieren.js";
+import { wegSuchen } from "./wege.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
 import { figur, beiTakt } from "./figuren.js";
@@ -8,8 +13,9 @@ import {
   ROHSTOFFE, START, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
-import { GERDATUERME, TURMNAMEN, WACHENKOSTEN, standLesen } from "./grenze.js";
-import { grenzland } from "./grenzland.js";
+import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
+import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
 import { TYPEN } from "./aufgaben/potenzen.js";
 import { laden, speichern } from "./speicher.js";
@@ -24,37 +30,47 @@ const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const zufall = (a, b) => a + Math.random() * (b - a);
 const streuen = ([x, y], r) => [x + zufall(-r, r), y + zufall(-r, r) * 0.67];
 
-const partie = laden("partie", null);
+let partie = laden("partie", null);
 if (!partie?.wahl) location.replace("index.html");
-const bauten = Object.fromEntries(
-  Object.entries(partie?.bauten ?? {}).filter(([platz, typ]) =>
-    GEBAEUDE[typ] && KARTE.plaetze.some((p) => p.id === platz && p.art === GEBAEUDE[typ].platz)));
+// Dörfer aus der Zeit der festen Bauplätze passen nicht mehr auf die Karte und beginnen neu.
+if (partie?.wahl && !Array.isArray(partie.bauten)) partie = { wahl: partie.wahl, bauten: [] };
+const jahreszeit = jahreszeitLesen(partie?.wahl?.jahreszeit), jahr = JAHRESZEITEN[jahreszeit];
+const BILDER = MASSE[jahreszeit], ORDNER = `grafik/${jahreszeit}`;
+document.body.classList.add(jahreszeit);
+const istOrt = (o) => Array.isArray(o) && o.length === 2 && o.every(Number.isFinite) && o[0] > 0 && o[1] > 0 && o[0] < KARTE.breite && o[1] < KARTE.hoehe;
+// Alle Gebäude in der Reihenfolge, in der sie entstanden sind: { id, typ, ort, ausbau } und was zur Darstellung gehört
+const bauten = new Map((partie?.bauten ?? []).filter((b) => GEBAEUDE[b?.typ] && /^b\d+$/.test(b.id) && istOrt(b.ort))
+  .map((b) => [b.id, { id: b.id, typ: b.typ, ort: b.ort, ausbau: b.ausbau === true, teile: [], figuren: [] }]));
+let letzteNummer = Math.max(0, ...[...bauten.keys()].map((id) => Number(id.slice(1))));
 
-const meister = Object.fromEntries([...Object.keys(GEBAEUDE), "wache"].map((typ) => [typ, Math.min(MEISTER, Number(partie?.meister?.[typ]) || 0)]));
-const ausbau = Object.fromEntries(Object.keys(partie?.ausbau ?? {}).filter((id) => AUSBAUKOSTEN[bauten[id]]).map((id) => [id, true]));
+const meister = Object.fromEntries([...Object.keys(GEBAEUDE), ...Object.keys(ARTEN)].map((typ) => [typ, Math.min(MEISTER, Number(partie?.meister?.[typ]) || 0)]));
 const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
   const alt = partie?.vorrat?.[r];
   return [r, Number.isFinite(alt) && alt >= 0 ? Math.floor(alt) : n];
 }));
-const stand = standLesen(partie?.grenze, (id) => bauten[id] === "turm");
+// Selbst gebaute, fertige Türme
+const eigeneTuerme = () => [...bauten.values()].filter((b) => b.typ === "turm" && !b.imBau);
+const stand = truppenLesen(standLesen(partie?.gerda), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
 const statistik = Object.fromEntries(Object.keys(TYPEN).map((typ) => [typ, [0, 1].map((i) => Number(partie?.statistik?.[typ]?.[i]) || 0)]));
 let dauer = Number(partie?.dauer) || 0;   // Sekunden mit sichtbarem Spiel, Aufgaben zählen mit
 let beendet = false;
 const sichern = () => {
-  if (!beendet) speichern("partie", { ...partie, bauten, meister, ausbau, vorrat, grenze: stand, statistik, dauer });
+  if (!beendet) speichern("partie", { ...partie, bauten: [...bauten.values()].map(({ id, typ, ort, ausbau }) => ({ id, typ, ort, ausbau })), meister, vorrat, gerda: { ...stand, einheiten: truppenSichern(stand) }, statistik, dauer });
 };
 
-const plaetze = new Map(KARTE.plaetze.map((p) => [p.id, { ...p, teile: [], figuren: [] }]));
-let gewaehlterTyp = null;
-let gewaehlterPlatz = null;
+// Eigener Einfluss an einem Ort, 0 bis 1. Neu berechnet, sobald sich ein Turm ändert.
+let land = null;
+const landNeu = () => { land = einfluss(meineTuerme(stand, eigeneTuerme()).map((t) => t.ort), GERDATUERME.filter((k) => !stand.erobert[k.id]).map((k) => k.ort)); };
+landNeu();
+const weg = (von, nach) => wegSuchen(von, nach, [...bauten.values()].map((b) => b.ort));
 
 // ---------- Darstellung ----------
-function bild(name, [x, y], klasse = "", m = BILDER[name]) {
+function bild(name, [x, y], klasse = "", m = BILDER[name], ordner = ORDNER) {
   const d = document.createElement("div");
   d.className = `objekt ${klasse}`;
   Object.assign(d.style, {
     left: `${x - m.x}px`, top: `${y - m.y}px`, width: `${m.b}px`, height: `${m.h}px`,
-    zIndex: Math.round(y), backgroundImage: `url("grafik/${name}.webp")`,
+    zIndex: Math.round(y), backgroundImage: `url("${ordner}/${name}.webp")`,
   });
   ebene.append(d);
   return d;
@@ -77,39 +93,44 @@ function rauch([x, y], stellen) {
 
 // Ausgebaute Gebäude tragen ein goldenes Banner.
 const BANNER = { b: 132, h: 105.6, x: 30.8, y: 79.2 };
-function bannerZeigen(platz, neu) {
-  const m = BILDER[bauten[platz.id]], rechts = m.kern[0] + m.kern[2] - m.x;
-  platz.teile.push(bild("banner", [platz.ort[0] + rechts - 14, platz.ort[1] + 34], neu ? "waechst" : "", BANNER));
+function bannerZeigen(bau, neu) {
+  const m = BILDER[bau.typ], rechts = m.kern[0] + m.kern[2] - m.x;
+  bau.teile.push(bild("banner", [bau.ort[0] + rechts - 14, bau.ort[1] + 34], neu ? "waechst" : "", BANNER, "grafik"));
 }
 
-function gebaeudeZeigen(platz, typ, neu) {
-  const g = GEBAEUDE[typ];
-  const haus = bild(typ, platz.ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`);
-  platz.teile.push(haus, ...rauch(platz.ort, g.rauch));
-  if (ausbau[platz.id]) bannerZeigen(platz, neu);
-  if (g.tier) {
-    const f = figur(ebene, g.tier, { tempo: zufall(22, 30) });
-    platz.figuren.push(f);
-    const hin = platz.weg.toReversed(), zurueck = platz.weg;
-    f.stellen(...hin[0]);
-    const pendeln = () => f.warten(zufall(1, 5), () => f.gehen(hin.slice(0, -1).concat([streuen(KARTE.dorfplatz, 26)]),
-      () => f.warten(zufall(1, 4), () => f.gehen(zurueck.slice(1), pendeln))));
-    pendeln();
-  }
+function gebaeudeZeigen(bau, neu) {
+  const { typ, ort } = bau, g = GEBAEUDE[typ];
+  bau.teile.push(bild(typ, ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`), ...rauch(ort, g.rauch));
+  if (bau.ausbau) bannerZeigen(bau, neu);
+  if (!g.tier) return;
+  const f = figur(ebene, g.tier, { tempo: zufall(22, 30) }), tuer = [ort[0], ort[1] + 42];
+  bau.figuren.push(f);
+  f.stellen(...tuer);
+  // bau.weg wird gelöscht, wenn ein neues Gebäude im Weg stehen könnte.
+  const heim = () => bau.weg ??= weg(KARTE.dorfplatz, tuer);
+  const pendeln = () => f.warten(zufall(1, 5), () => f.gehen(heim().toReversed().slice(1, -1).concat([streuen(KARTE.dorfplatz, 26)]),
+    () => f.warten(zufall(1, 4), () => f.gehen(heim().slice(1), pendeln))));
+  pendeln();
 }
 
-function platzKnopf(platz) {
-  const k = platz.knopf = document.createElement("button");
+// Tippfläche und Hinweisschild eines Gebäudes
+function knopfZeigen(bau) {
+  const [x, y] = bau.ort;
+  const k = document.createElement("button");
   k.type = "button";
-  k.className = "platz";
-  Object.assign(k.style, { left: `${platz.ort[0]}px`, top: `${platz.ort[1]}px` });
-  k.addEventListener("click", () => platzAntippen(platz));
-  ebene.append(k);
-  platz.pfosten = bild("bauplatz", platz.ort, "pfosten");
-  platz.schildchen = document.createElement("p");
-  platz.schildchen.className = "schildchen";
-  Object.assign(platz.schildchen.style, { left: `${platz.ort[0]}px`, top: `${platz.ort[1] + 26}px` });
-  ebene.append(platz.schildchen);
+  k.className = `platz belegt ${bau.typ === "turm" ? "turmknopf" : ""}`;
+  k.setAttribute("aria-label", GEBAEUDE[bau.typ].name);
+  Object.assign(k.style, { left: `${x}px`, top: `${y}px`, zIndex: Math.round(y) + 1 });
+  k.addEventListener("click", (e) => {
+    if (bau.imBau) return;
+    if (bau.typ === "turm") truppe.turmAntippen(bau.id, e);
+    else infoZeigen(bau);
+  });
+  bau.schildchen = document.createElement("p");
+  bau.schildchen.className = "schildchen";
+  Object.assign(bau.schildchen.style, { left: `${x}px`, top: `${y + 26}px` });
+  ebene.append(k, bau.schildchen);
+  bau.teile.push(k, bau.schildchen);
 }
 
 // ---------- Dorfleben ----------
@@ -117,7 +138,7 @@ const gaense = [];
 let haeuser = 0;
 
 function dorfBeleben(sofort) {
-  const anzahl = Object.keys(bauten).length;
+  const anzahl = bauten.size;
   while (gaense.length < 2 + Math.floor(anzahl / 3)) {
     const g = figur(ebene, "gans", { tempo: zufall(13, 19) });
     g.stellen(...streuen(KARTE.dorfplatz, 50));
@@ -146,23 +167,23 @@ function euleZurBaustelle([x, y]) {
 }
 
 // ---------- Bauen ----------
-const freie = (art) => [...plaetze.values()].filter((p) => p.art === art && !bauten[p.id]);
-const betriebe = () => [...plaetze.values()].filter((p) => bauten[p.id] && !p.imBau)
-  .map((p) => ({ id: p.id, typ: bauten[p.id], ausbau: Boolean(ausbau[p.id]) }));
+const ertragVon = (b) => ertrag(b.typ, b.ort, [...bauten.values()], land, b.id);
+const betriebe = () => [...bauten.values()].filter((b) => !b.imBau && b.typ !== "turm")
+  .map((b) => ({ id: b.id, typ: b.typ, ausbau: b.ausbau, ertrag: ertragVon(b) }));
 const fehltText = (kosten) => `Es fehlen ${kostenText(fehlend(vorrat, kosten))}.`;
 const melden = (text) => { el("meldung").textContent = text; };
 
 // Vor jedem Bau steht eine Aufgabe, bis der Meisterbrief für dieses Gebäude erreicht ist.
-function bauWunsch(platz, typ) {
+function bauWunsch(typ, ort) {
   if (!reicht(vorrat, KOSTEN[typ])) return melden(`${GEBAEUDE[typ].name}: ${fehltText(KOSTEN[typ])}`);
-  if (meister[typ] >= MEISTER) return bauen(platz, typ);
+  if (meister[typ] >= MEISTER) return bauen(typ, ort);
   aufgabeStellen({
     typ: TYPEN[typ],
     stufe: partie.wahl.stufe,
     titel: `${GEBAEUDE[typ].name} bauen`,
     knopf: "Bauen",
     geloest: (tipps) => loesungZaehlen(typ, tipps, `${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`),
-    weiter: () => bauen(platz, typ),
+    weiter: () => bauen(typ, ort),
   });
 }
 
@@ -171,8 +192,9 @@ function inStatistik(typ, tipps) {
   if (tipps <= 1) statistik[typ][1] += 1;
 }
 
-function loesungZaehlen(typ, tipps, frei) {
+function loesungZaehlen(typ, tipps, frei, versuche = 1) {
   inStatistik(typ, tipps);
+  if (versuche > 1 && tipps <= 1) return `Beim Auswählen zählt für den Meisterbrief der erste Versuch. Stand: ${meister[typ]} von ${MEISTER}.`;
   if (tipps > 1) return `Für den Meisterbrief zählen Lösungen mit höchstens Tipp 1. Stand: ${meister[typ]} von ${MEISTER}.`;
   meister[typ] += 1;
   sichern();
@@ -182,7 +204,8 @@ function loesungZaehlen(typ, tipps, frei) {
     : `Meisterbrief erreicht. ${frei}`;
 }
 
-function ausbauWunsch(platz, typ) {
+function ausbauWunsch(bau) {
+  const { typ } = bau;
   aufgabeStellen({
     typ: TYPEN.ausbau,
     stufe: partie.wahl.stufe,
@@ -194,211 +217,194 @@ function ausbauWunsch(platz, typ) {
     },
     weiter: () => {
       zahlen(vorrat, AUSBAUKOSTEN[typ]);
-      ausbau[platz.id] = true;
+      bau.ausbau = true;
       sichern();
-      bannerZeigen(platz, true);
-      euleZurBaustelle(platz.ort);
+      bannerZeigen(bau, true);
+      euleZurBaustelle(bau.ort);
       melden(`${GEBAEUDE[typ].name} ausgebaut.`);
-      grenze.zug();
+      truppe.zug();
       aktualisieren();
     },
   });
 }
 
 // Bezahlt wird erst nach der gelösten Aufgabe.
-function bauen(platz, typ) {
+function bauen(typ, ort) {
   zahlen(vorrat, KOSTEN[typ]);
-  bauten[platz.id] = typ;
+  baustelle.ende();
+  letzteNummer += 1;
+  const bau = { id: `b${letzteNummer}`, typ, ort, ausbau: false, imBau: true, teile: [], figuren: [] };
+  bauten.set(bau.id, bau);
   sichern();
-  gewaehlterTyp = gewaehlterPlatz = null;
-  const geruest = bild("baustelle", platz.ort, "waechst");
-  platz.teile.push(geruest);
-  platz.imBau = true;
-  euleZurBaustelle(platz.ort);
+  knopfZeigen(bau);
+  const geruest = bild("baustelle", ort, "waechst");
+  bau.teile.push(geruest);
+  for (const b of bauten.values()) b.weg = null;
+  euleZurBaustelle(ort);
   melden(`Die Eule leitet den Bau: ${GEBAEUDE[typ].name}.`);
-  grenze.zug();
+  truppe.zug();
   aktualisieren();
   setTimeout(() => {
-    platz.imBau = false;
-    gebaeudeZeigen(platz, typ, true);
+    bau.imBau = false;
+    gebaeudeZeigen(bau, true);
     dorfBeleben(false);
     aktualisieren();
-    const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(platz.id);
+    const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(bau.id);
     melden(`${GEBAEUDE[typ].name} fertig. ${ohne ? `${mangel(betriebe())} noch.` : GEBAEUDE[typ].text}`);
     setTimeout(() => geruest.remove(), ruhig ? 0 : 1300);
   }, ruhig ? 300 : BAUZEIT);
 }
 
-function wachenWunsch(id) {
+function truppenWunsch(id, art) {
+  const { name, kosten } = ARTEN[art];
   const ausbilden = () => {
-    zahlen(vorrat, WACHENKOSTEN);
-    grenze.neueWache(id);
-    melden(`Eine neue Wache ist unterwegs: ${turmName(id)}.`);
-    grenze.zug();
+    zahlen(vorrat, kosten);
+    truppe.ausbilden(id, art);
+    melden(`${name} ist unterwegs: ${turmName(id)}.`);
+    truppe.zug();
     sichern();
     aktualisieren();
   };
-  if (meister.wache >= MEISTER) return ausbilden();
+  if (meister[art] >= MEISTER) return ausbilden();
   aufgabeStellen({
-    typ: TYPEN.wache,
+    typ: TYPEN[art],
     stufe: partie.wahl.stufe,
-    titel: "Wache ausbilden",
+    titel: `${name} ausbilden`,
     knopf: "Ausbilden",
-    geloest: (tipps) => loesungZaehlen("wache", tipps, "Wachen bildest du in dieser Partie ab jetzt ohne Aufgabe aus."),
+    geloest: (tipps, versuche) => loesungZaehlen(art, tipps, `${name} bildest du in dieser Partie ab jetzt ohne Aufgabe aus.`, versuche),
     weiter: ausbilden,
   });
 }
 
-function abreissen(platz) {
-  if (bauten[platz.id] === "turm") {
-    if (grenze.beteiligt(platz.id)) return melden("Während der Schneeballschlacht bleibt der Turm stehen.");
-    grenze.raeumen(platz.id);
+function abreissen(bau) {
+  if (bau.typ === "turm") {
+    if (truppe.kaempft(bau.id)) return melden(`Während der ${jahr.schlacht} bleibt der Turm stehen.`);
+    truppe.raeumen(bau.id);
   }
-  const zurueck = erstattung(bauten[platz.id], ausbau[platz.id]);
+  const zurueck = erstattung(bau.typ, bau.ausbau);
   for (const [r, n] of Object.entries(zurueck)) vorrat[r] += n;
-  delete bauten[platz.id];
-  delete ausbau[platz.id];
-  fortschritt.delete(platz.id);
+  bauten.delete(bau.id);
+  fortschritt.delete(bau.id);
+  bau.teile.forEach((t) => t.remove());
+  bau.figuren.forEach((f) => f.entfernen());
+  for (const b of bauten.values()) b.weg = null;
   sichern();
-  platz.teile.splice(0).forEach((t) => t.remove());
-  platz.figuren.splice(0).forEach((f) => f.entfernen());
-  melden(`Der Bauplatz ist wieder frei. Du bekommst ${kostenText(zurueck)} zurück.`);
+  melden(`Abgerissen. Du bekommst ${kostenText(zurueck)} zurück.`);
   aktualisieren();
 }
 
-function platzAntippen(platz) {
-  const typ = bauten[platz.id];
-  if (platz.imBau) return;
-  if (typ) return infoZeigen(platz, typ);
-  if (gewaehlterTyp) {
-    if (GEBAEUDE[gewaehlterTyp].platz === platz.art) return bauWunsch(platz, gewaehlterTyp);
-    return melden(`${GEBAEUDE[gewaehlterTyp].name}: Dafür brauchst du einen Platz der Art ${PLATZARTEN[GEBAEUDE[gewaehlterTyp].platz]}.`);
-  }
-  gewaehlterPlatz = gewaehlterPlatz === platz ? null : platz;
-  melden(gewaehlterPlatz ? `${PLATZARTEN[platz.art]}: Wähle unten, was hier entstehen soll.` : "Wähle ein Gebäude oder tippe auf einen Bauplatz.");
-  aktualisieren();
-}
-
+// Tippen auf eine Gebäudekarte beginnt das Platzieren, noch einmal tippen beendet es.
+const TIPP = "Wähle unten ein Gebäude und tippe auf die Karte.";
 function karteAntippen(typ) {
-  const g = GEBAEUDE[typ];
-  if (gewaehlterPlatz) {
-    if (gewaehlterPlatz.art === g.platz) return bauWunsch(gewaehlterPlatz, typ);
-    gewaehlterPlatz = null;
-  }
-  gewaehlterTyp = gewaehlterTyp === typ ? null : typ;
-  if (!gewaehlterTyp) melden("Wähle ein Gebäude oder tippe auf einen Bauplatz.");
-  else if (freie(g.platz).length && !reicht(vorrat, KOSTEN[typ])) {
-    gewaehlterTyp = null;
-    melden(`${g.name}: ${fehltText(KOSTEN[typ])}`);
-  } else if (freie(g.platz).length) melden(`${g.name}: Tippe auf einen leuchtenden Bauplatz (${PLATZARTEN[g.platz]}).`);
-  else {
-    gewaehlterTyp = null;
-    melden(`${g.name}: Hier ist kein passender Platz mehr frei (${PLATZARTEN[g.platz]}).`);
+  const g = GEBAEUDE[typ], zuletzt = baustelle.typ();
+  baustelle.ende();
+  truppe.waehlen(null);
+  if (zuletzt === typ) melden(TIPP);
+  else if (!reicht(vorrat, KOSTEN[typ])) melden(`${g.name}: ${fehltText(KOSTEN[typ])}`);
+  else if (baustelle.beginnen(typ)) {
+    melden(typ === "muehle" && ![...bauten.values()].some((b) => b.typ === "feld") ? "Baue zuerst ein Feld, dann findet die Mühle einen guten Platz."
+      : typ === "baeckerei" && ![...bauten.values()].some((b) => b.typ === "muehle") ? "Baue zuerst eine Mühle, dann findet die Bäckerei einen guten Platz."
+      : `Je grüner die Stelle, desto besser: ${g.name} ${g.standort}.`);
+  } else {
+    baustelle.ende();
+    melden(`${g.name}: In deinem Gebiet ist kein Platz mehr frei.`);
   }
   aktualisieren();
 }
 
 const ERTRAG = { holzfaeller: "holz", steinbruch: "stein", baeckerei: "brot" };
-let infoPlatz = null;
-let hauptKnopf = null;   // { text, geht(), tun() } für Türme: Wache ausbilden oder Schneeballschlacht
-const turmName = (id) => (stand.erobert[id] ? TURMNAMEN[id].replace("Gerdas ", "Eroberter ") : TURMNAMEN[id]);
-const wachenText = (n) => (n === 1 ? "1 Wache" : `${n} Wachen`);
+let infoBau = null;
+let befehle = {};   // { text, geht(), tun() } für die Knöpfe haupt, fern und los eines Turms
+// Eigene Türme heißen nach der Reihenfolge, in der sie gebaut wurden.
+const turmName = (id) => (!vonGerda(id) ? `Turm ${[...bauten.values()].filter((b) => b.typ === "turm").findIndex((b) => b.id === id) + 1}`
+  : `${stand.erobert[id] ? "" : "Gerdas "}${ZIELE.find((k) => k.id === id).name}`);
 
-const ausbildung = (id) => ({
-  text: "Wache ausbilden",
-  geht: () => reicht(vorrat, WACHENKOSTEN) && grenze.platzFuer(id) > 0 && !grenze.beteiligt(id),
-  tun: () => wachenWunsch(id),
+const ausbildung = (id, art) => ({
+  text: `${ARTEN[art].name} ausbilden`,
+  geht: () => reicht(vorrat, ARTEN[art].kosten) && truppe.platzFuer(id) > 0,
+  tun: () => truppenWunsch(id, art),
 });
 
-// Gerdas Türme und eroberte Türme am anderen Ufer
+// Eigene und eroberte Türme, die von Gerda und ihre Burg
 function turmInfo(id) {
-  infoPlatz = null;
-  const n = stand.wachen[id];
+  if (id === GERDABURG.id && stand.sieg) return melden("Gerdas Burg gehört dir. Die Partie ist gewonnen.");
+  const meiner = !vonGerda(id) || Boolean(stand.erobert[id]), turm = bauten.get(id) ?? truppe.turm(id), da = amPosten(stand, id, meiner);
+  infoBau = meiner ? turm : null;
   el("info-titel").textContent = turmName(id);
-  if (stand.erobert[id]) {
-    el("info-text").textContent = `Dieser Turm gehört dir. Besetzung: ${n} von 3 Wachen.`;
-    el("info-ertrag").textContent = "";
-    el("info-kosten").textContent = `Wache: ${kostenText(WACHENKOSTEN)}.`;
-    hauptKnopf = ausbildung(id);
+  if (meiner) {
+    el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Am Turm erholen sich deine Truppen.`;
+    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name}: ${kostenText(a.kosten)}`).join(". ")}.`;
+    el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
+    befehle = { haupt: ausbildung(id, "wache"), fern: ausbildung(id, "werfer") };
+    if (da.length) befehle.los = { text: "Truppe schicken", geht: () => true, tun: () => truppe.waehlen(id) };
   } else {
-    const von = grenze.angriffVon(id), k = GERDATUERME.find((t) => t.id === id);
-    el("info-text").textContent = `Gerda hat hier ${n ? wachenText(n) : "gerade keine Wache"}.`;
-    el("info-ertrag").textContent = von ? `Dein Angriff: ${wachenText(stand.wachen[von])} von ${turmName(von)}.` : "";
-    el("info-kosten").textContent = von ? "" : bauten[k.gegenueber] === "turm"
-      ? `Bilde zuerst Wachen in deinem ${TURMNAMEN[k.gegenueber]} aus.`
-      : "Baue gegenüber am Grenzufer einen Turm und bilde dort Wachen aus.";
-    hauptKnopf = { text: "Schneeballschlacht", geht: () => grenze.ruhe() && Boolean(grenze.angriffVon(id)), tun: () => grenze.angreifen(id) };
+    const n = truppe.naechste(id);
+    el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
+      id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache." : ""}`;
+    el("info-ertrag").textContent = n ? `Deine nächste Truppe: ${truppText(n.einheiten)} (${n.name}).` : "";
+    el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
+    befehle = { haupt: { text: "Angreifen", geht: () => Boolean(truppe.naechste(id)), tun: () => truppe.angreifen(id) } };
   }
-  infoOeffnen(false);
+  infoOeffnen(bauten.has(id));
 }
 
+const BEFEHLE = ["haupt", "fern", "los"];
 function infoOeffnen(eigen) {
   el("info-abriss").hidden = !eigen;
-  el("info-haupt").hidden = !hauptKnopf;
-  if (hauptKnopf) el("info-haupt").textContent = hauptKnopf.text;
-  // Neben dem roten Hauptknopf eines Turms ist der Ausbau die ruhigere Wahl.
-  el("info-ausbau").classList.toggle("zweitrangig", Boolean(hauptKnopf));
+  if (eigen) el("info-abriss").title = `Zurück: ${kostenText(erstattung(infoBau.typ, infoBau.ausbau))}`;
+  for (const b of BEFEHLE) {
+    el(`info-${b}`).hidden = !befehle[b];
+    if (befehle[b]) el(`info-${b}`).textContent = befehle[b].text;
+  }
+  // Neben den roten Knöpfen eines Turms ist der Ausbau die ruhigere Wahl.
+  el("info-ausbau").classList.toggle("zweitrangig", Boolean(befehle.haupt));
   infoPruefen();
   el("info").showModal();
 }
 
 function infoPruefen() {
-  if (hauptKnopf) el("info-haupt").disabled = !hauptKnopf.geht();
-  const kosten = AUSBAUKOSTEN[bauten[infoPlatz?.id]];
-  el("info-ausbau").hidden = !kosten || Boolean(ausbau[infoPlatz.id]);
+  for (const b of BEFEHLE) if (befehle[b]) el(`info-${b}`).disabled = !befehle[b].geht();
+  const kosten = AUSBAUKOSTEN[infoBau?.typ];
+  el("info-ausbau").hidden = !kosten || infoBau.ausbau;
   if (kosten) el("info-ausbau").disabled = !reicht(vorrat, kosten);
 }
-function infoZeigen(platz, typ) {
-  infoPlatz = platz;
+function infoZeigen(bau) {
+  const { id, typ, ausbau } = bau;
+  infoBau = bau;
+  befehle = {};
   el("info-titel").textContent = GEBAEUDE[typ].name;
   el("info-text").textContent = GEBAEUDE[typ].text;
-  const jetzt = einzelnProMinute(typ, ausbau[platz.id]), kosten = AUSBAUKOSTEN[typ];
-  const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(platz.id);
-  el("info-ertrag").textContent = ohne ? `Steht still: ${mangel(betriebe())}.`
-    : jetzt ? `Liefert ${jetzt} ${ROHSTOFFE[ERTRAG[typ]]} je Minute${ausbau[platz.id] ? "." : `, mit Ausbau ${einzelnProMinute(typ, true)}.`}` : "";
-  el("info-kosten").textContent = ausbau[platz.id] ? "Voll ausgebaut."
-      : `Ausbau: ${kostenText(kosten)}.`;
-  hauptKnopf = null;
-  if (typ === "turm") {
-    el("info-titel").textContent = TURMNAMEN[platz.id];
-    el("info-ertrag").textContent = `Besetzung: ${wachenText(stand.wachen[platz.id])}. Eine neue Wache kostet ${kostenText(WACHENKOSTEN)}.`;
-    hauptKnopf = ausbildung(platz.id);
-  }
-  el("info-abriss").title = `Zurück: ${kostenText(erstattung(typ, ausbau[platz.id]))}`;
+  // Bei Bäckereien zählen Feld und Mühle mit.
+  const eigen = ertragVon(bau), wirklich = typ === "baeckerei" ? versorgte(betriebe()).get(id) : eigen;
+  const jetzt = einzelnProMinute(typ, ausbau, wirklich);
+  el("info-ertrag").textContent = `Standort: ${Math.round(eigen * 100)} %. ${
+    wirklich === undefined ? `Steht still: ${mangel(betriebe())}.`
+      : jetzt ? `Liefert ${jetzt} ${ROHSTOFFE[ERTRAG[typ]]} je Minute${ausbau ? "." : `, mit Ausbau ${einzelnProMinute(typ, true, wirklich)}.`}`
+      : "Je besser der Standort, desto mehr backt die Bäckerei."}`;
+  el("info-kosten").textContent = ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN[typ])}.`;
   infoOeffnen(true);
 }
-el("info-haupt").addEventListener("click", () => { el("info").close(); hauptKnopf.tun(); });
+for (const b of BEFEHLE) el(`info-${b}`).addEventListener("click", () => { el("info").close(); befehle[b].tun(); });
 el("info-zu").addEventListener("click", () => el("info").close());
-el("info-ausbau").addEventListener("click", () => { el("info").close(); ausbauWunsch(infoPlatz, bauten[infoPlatz.id]); });
-el("info-abriss").addEventListener("click", () => { el("info").close(); abreissen(infoPlatz); });
+el("info-ausbau").addEventListener("click", () => { el("info").close(); ausbauWunsch(infoBau); });
+el("info-abriss").addEventListener("click", () => { el("info").close(); abreissen(infoBau); });
 
 function aktualisieren() {
-  for (const p of plaetze.values()) {
-    const typ = bauten[p.id];
-    p.pfosten.hidden = Boolean(typ);
-    p.knopf.classList.toggle("belegt", Boolean(typ));
-    p.knopf.classList.toggle("passt", !typ && Boolean(gewaehlterTyp) && GEBAEUDE[gewaehlterTyp].platz === p.art);
-    p.knopf.classList.toggle("gewaehlt", p === gewaehlterPlatz);
-    // Fertige Gebäude sind höher als ihr Bauplatz, daher liegt die Tippfläche darüber.
-    p.knopf.style.zIndex = Math.round(p.ort[1]) + 1;
-    p.knopf.setAttribute("aria-label", typ ? GEBAEUDE[typ].name : `Freier Bauplatz, ${PLATZARTEN[p.art]}`);
-  }
-  for (const [typ, g] of Object.entries(GEBAEUDE)) {
-    const k = el(`karte-${typ}`), n = freie(g.platz).length;
-    k.setAttribute("aria-pressed", String(typ === gewaehlterTyp));
-    k.classList.toggle("unpassend", !n || Boolean(gewaehlterPlatz && gewaehlterPlatz.art !== g.platz));
-    const brief = k.querySelector(".brief");
+  landNeu();
+  for (const typ of Object.keys(GEBAEUDE)) {
+    const k = el(`karte-${typ}`), brief = k.querySelector(".brief");
+    k.setAttribute("aria-pressed", String(typ === baustelle.typ()));
     brief.dataset.stand = meister[typ];
     brief.setAttribute("aria-label", `Meisterbrief ${meister[typ]} von ${MEISTER}`);
-    k.querySelector(".karte-platz").textContent = `${PLATZARTEN[g.platz]}, ${n} frei`;
   }
   const laeuft = versorgte(betriebe()), grund = mangel(betriebe());
-  for (const p of plaetze.values()) {
-    p.schildchen.hidden = bauten[p.id] !== "baeckerei" || p.imBau || laeuft.has(p.id);
-    p.schildchen.textContent = grund;
+  for (const b of bauten.values()) {
+    b.schildchen.hidden = b.typ !== "baeckerei" || b.imBau || laeuft.has(b.id);
+    b.schildchen.textContent = grund;
   }
+  baustelle.auffrischen();
   const erobert = GERDATUERME.filter((k) => stand.erobert[k.id]).length;
-  el("grenzknopf").textContent = `Grenztürme: ${erobert} von ${GERDATUERME.length}`;
+  el("grenzknopf").textContent = `Gerdas Türme: ${erobert} von ${GERDATUERME.length}`;
   vorratZeigen();
 }
 
@@ -425,11 +431,11 @@ function vorratZeigen() {
   if (el("info").open) infoPruefen();
 }
 
-function lieferungZeigen(platz, rohstoff, anzahl) {
+function lieferungZeigen(bau, rohstoff, anzahl) {
   if (ruhig) return;
   const l = document.createElement("div");
   l.className = "lieferung";
-  Object.assign(l.style, { left: `${platz.ort[0]}px`, top: `${platz.ort[1] - 90}px` });
+  Object.assign(l.style, { left: `${bau.ort[0]}px`, top: `${bau.ort[1] - 90}px` });
   l.append(`+${anzahl}`, symbol(rohstoff));
   l.addEventListener("animationend", () => l.remove());
   ebene.append(l);
@@ -440,10 +446,10 @@ function wirtschaften(dt) {
   let neu = false;
   arbeiten(dt, vorrat, betriebe(), fortschritt, (id, rohstoff, anzahl) => {
     neu = true;
-    if (plaetze.has(id)) lieferungZeigen(plaetze.get(id), rohstoff, anzahl);
+    if (bauten.has(id)) lieferungZeigen(bauten.get(id), rohstoff, anzahl);
   });
   if (neu) vorratZeigen();
-  grenze.takt(dt);
+  truppe.takt(dt);
   seitSichern += dt;
   if (seitSichern > 5) {
     seitSichern = 0;
@@ -453,10 +459,10 @@ function wirtschaften(dt) {
 
 // ---------- Sieg ----------
 function siegZeigen() {
-  grenze.nachSieg();
+  truppe.nachSieg();
   sichern();
   const geloest = Object.values(statistik).reduce((s, [n]) => s + n, 0);
-  el("sieg-text").textContent = `Alle drei Türme von Gerda sind übernommen, nach ${Math.max(1, Math.round(dauer / 60))} Minuten und ${geloest} gelösten Aufgaben. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
+  el("sieg-text").textContent = `Du hast Gerdas Burg nach ${Math.max(1, Math.round(dauer / 60))} Minuten und mit ${geloest} gelösten Aufgaben erobert. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
   el("sieg-tabelle").replaceChildren(...Object.entries(statistik).filter(([, [n]]) => n).map(([typ, werte]) => {
     const tr = document.createElement("tr");
     tr.append(...[TYPEN[typ].titel, ...werte].map((w) => Object.assign(document.createElement("td"), { textContent: w })));
@@ -472,7 +478,7 @@ el("sieg-neu").addEventListener("click", () => {
 });
 
 // ---------- Aufbau ----------
-let grenze = null;
+let truppe = null, baustelle = null;
 function leisteBauen() {
   el("leiste").append(...Object.entries(GEBAEUDE).map(([typ, g]) => {
     const k = document.createElement("button");
@@ -483,7 +489,7 @@ function leisteBauen() {
     const b = document.createElement("span");
     b.className = "karte-bild";
     Object.assign(b.style, {
-      width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: `url("grafik/${typ}.webp")`,
+      width: `${kb * s}px`, height: `${kh * s}px`, backgroundImage: `url("${ORDNER}/${typ}.webp")`,
       backgroundSize: `${m.b * s * (typ === "muehle" ? 8 : 1)}px ${m.h * s}px`, backgroundPosition: `${-kx * s}px ${-ky * s}px`,
     });
     const name = document.createElement("span");
@@ -491,6 +497,7 @@ function leisteBauen() {
     name.textContent = g.name;
     const platz = document.createElement("span");
     platz.className = "karte-platz";
+    platz.textContent = g.standort;
     const brief = document.createElement("span");
     brief.className = "brief";
     brief.setAttribute("role", "img");
@@ -521,27 +528,47 @@ if (partie?.wahl) {
     li.append(symbol(r), zahl, rate);
     return li;
   }));
+  // Die Bautafel sitzt knapp über der Gebäudeleiste.
+  new ResizeObserver(() => document.body.style.setProperty("--leiste", `${el("leiste").offsetHeight}px`)).observe(el("leiste"));
   Object.assign(el("welt").style, { width: `${KARTE.breite}px`, height: `${KARTE.hoehe}px` });
-  plaetze.forEach(platzKnopf);
+  // Die Karte liegt in Kacheln, damit das iPad nur den sichtbaren Teil im Bildspeicher halten muss.
+  el("boden").append(...Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { src: `${ORDNER}/karte-${i}.jpg`, alt: "", draggable: false })));
   const blick = ansicht(el("ansicht"), el("welt"), KARTE.breite, KARTE.hoehe,
     { oben: 0, unten: () => el("leiste").offsetHeight - 14 });
   blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, 0.92);
-  for (const [id, typ] of Object.entries(bauten)) gebaeudeZeigen(plaetze.get(id), typ, false);
+  for (const bau of bauten.values()) {
+    knopfZeigen(bau);
+    gebaeudeZeigen(bau, false);
+  }
   dorfBeleben(true);
-  grenze = grenzland({
-    ebene, bild, plaetze, ausbau, blick, melden,
+  baustelle = platzieren({
+    rahmen: el("ansicht"), boden: el("boden"), ebene, tafel: el("bautafel"), text: el("bautafel-text"), ja: el("bautafel-ja"), nein: el("bautafel-nein"),
+    bild, bilder: BILDER, blick, melden, dorfplatz: KARTE.dorfplatz,
+    namen: (typ) => GEBAEUDE[typ].name,
+    bauten: () => [...bauten.values()],
+    land: () => land,
+    ziele: () => GERDATUERME.filter((k) => !stand.erobert[k.id]).map((k) => k.ort),
+    gewaehlt: bauWunsch,
+    abgebrochen: () => { melden(TIPP); aktualisieren(); },
+  });
+  truppe = feld({
+    rahmen: el("ansicht"), ebene, bild, bilder: BILDER, ordner: ORDNER, jahr, blick, melden, turmName, turmInfo, weg,
+    tafel: el("trupptafel"), tafelText: el("trupptafel-text"), arten: [...document.querySelectorAll("#trupptafel [data-art]")],
+    banner: bannerZeigen,
     warnen: (text) => { el("warnung").textContent = text; el("warnung").hidden = !text; },
-    istMein: (id) => bauten[id] === "turm",
+    eigene: eigeneTuerme,
     dorfplatz: KARTE.dorfplatz,
-    turmAntippen: turmInfo,
+    gewaehlt: () => { baustelle.ende(); aktualisieren(); },
     sekunden: () => dauer,
     geaendert: () => { sichern(); aktualisieren(); },
     sieg: siegZeigen,
   }, stand);
-  // Der Grenzknopf springt zwischen Grenze und Dorf hin und her.
+  el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
+  // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {
-    if (blick.mitte()[0] < 1200) blick.zentrieren(1400, 600, undefined, true);
-    else blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, undefined, true);
+    const orte = [[KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10], [GERDATUERME[1].ort[0] - 200, GERDATUERME[1].ort[1]], [GERDABURG.ort[0] - 180, GERDABURG.ort[1]]];
+    const [x] = blick.mitte(), hier = orte.filter((o, i) => i && x > (o[0] + orte[i - 1][0]) / 2).length;
+    blick.zentrieren(...orte[(hier + 1) % orte.length], undefined, true);
   });
   setInterval(() => { if (!document.hidden && !stand.sieg) dauer += 1; }, 1000);
   euleKreist();
