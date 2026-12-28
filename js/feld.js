@@ -1,5 +1,6 @@
 // Darstellung und Steuerung der Truppen und der Türme von Gerda. Die Regeln stehen in truppen.js und gerda.js.
 import { GERDATUERME, GERDABURG, BEUTE, ZIELE, meineTuerme, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
+import { NACHBARN } from "./nachbarn.js";
 import { ARTEN, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
 import { gerdadorf } from "./gerdadorf.js";
 import { begehbar } from "./wege.js";
@@ -15,9 +16,9 @@ export const truppText = (einheiten) => Object.entries(ARTEN)
 
 // spiel: { rahmen, ebene, bild, bilder, ordner, jahr, eigene(), turmName(id), turmInfo(id), banner(turm, neu), weg(von, nach), dorfplatz, blick, tafel,
 //          tafelText, arten, melden, wichtig, zaehlen(was), warnen, geaendert(), gewaehlt(), sekunden(), sieg(),
-//          bauten(), gerdaFertig(bau, neu), beute() Vorräte eines eroberten Turms gutschreiben }
+//          bauten(), gerdaFertig(bau, neu), gerdaAusgebaut(bau), beute() Vorräte eines eroberten Turms gutschreiben }
 export function feld(spiel, stand) {
-  const { ebene, melden, wichtig, jahr, turmName } = spiel;
+  const { ebene, melden, wichtig, jahr, turmName } = spiel, nachbar = NACHBARN[stand.nachbar];
   const eigenerTurm = (id) => spiel.eigene().find((t) => t.id === id);
   const regeln = truppen(stand, { turm: (id) => eigenerTurm(id)?.ort, weg: spiel.weg, melde: (art, daten) => ereignis[art]?.(daten) });
 
@@ -28,18 +29,19 @@ export function feld(spiel, stand) {
     set ausbau(ja) { stand.ausbau[k.id] = ja; },
   }]));
   const burg = { id: GERDABURG.id, typ: "burg", ort: GERDABURG.ort, teile: [] };
-  // Gerdas Burg steht schon auf der Karte, nur die Fahne wechselt.
+  // Die Burg steht schon mit Gerdas grüner Fahne auf der Karte. Andere Fahnen liegen darüber, nach dem Sieg die eigene.
   const FAHNE = { b: 64, h: 40, x: 8, y: 166 };
   function burgZeigen(neu) {
     for (const e of burg.teile.splice(0)) e.remove();
-    if (stand.sieg) burg.teile.push(spiel.bild("burgfahne", KARTE.gerda, neu ? "gehisst" : "", FAHNE));
+    const fahne = stand.sieg ? "burgfahne" : stand.nachbar === "gerda" ? "" : `burgfahne-${stand.nachbar}`;
+    if (fahne) burg.teile.push(spiel.bild(fahne, KARTE.gerda, neu ? "gehisst" : "", FAHNE));
   }
   const ziel = (id) => (id === burg.id ? burg : tuerme.get(id));
   function turmZeigen(t, neu) {
     for (const e of t.teile.splice(0)) e.remove();
     t.knopf.hidden = !stand.steht[t.id];
     if (!stand.steht[t.id]) return;
-    t.teile.push(spiel.bild(stand.erobert[t.id] ? "turm" : "turm-gerda", t.ort, neu ? "waechst" : "", spiel.bilder.turm));
+    t.teile.push(spiel.bild(stand.erobert[t.id] ? "turm" : `turm-${stand.nachbar}`, t.ort, neu ? "waechst" : "", spiel.bilder.turm));
     if (t.ausbau) spiel.banner(t, false);
   }
   for (const t of [...tuerme.values(), burg]) {
@@ -58,7 +60,7 @@ export function feld(spiel, stand) {
   function figurFuer(e) {
     let f = figuren.get(e.nr);
     if (!f) {
-      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner });
+      f = figur(ebene, `${e.art}${e.mein ? "" : `-${stand.nachbar}`}`, { tempo: 60, ordner: spiel.ordner });
       f.el.classList.add("einheit");
       f.stellen(e.x, e.y);
       f.schauen(e.mein ? 1 : -1, 0);
@@ -125,7 +127,7 @@ export function feld(spiel, stand) {
         wichtig(`Überfall abgewehrt. ${turmName(posten)} bleibt in deiner Hand.`, "gut");
       }
     },
-    abzug() { melden("Gerdas Truppe findet keinen Gegner mehr und zieht ab."); },
+    abzug() { melden(`${nachbar.wes} Truppe findet keinen Gegner mehr und zieht ab.`); },
     turm({ id, mein }) {
       if (id === burg.id) {
         stand.sieg = true;
@@ -140,11 +142,11 @@ export function feld(spiel, stand) {
         stand.beute[id] = true;
         funken(ebene, tuerme.get(id).ort[0], tuerme.get(id).ort[1] - 60, { anzahl: 22, weite: 170 });
         if (beute) spiel.beute();
-        wichtig(`${name} erobert. ${beute ? `Beute: ${kostenText(BEUTE)}. ` : ""}Gerdas Burgwache wird schwächer.`, "gut");
+        wichtig(`${name} erobert. ${beute ? `Beute: ${kostenText(BEUTE)}. ` : ""}${nachbar.wes} Burgwache wird schwächer.`, "gut");
       }
       else {
         stand.nachsicht = NACHSICHT;
-        wichtig(`${name} verloren. Er gehört jetzt wieder Gerda.`);
+        wichtig(`${name} verloren. Er gehört jetzt wieder ${nachbar.kurz}.`);
       }
       spiel.geaendert();
     },
@@ -269,7 +271,7 @@ export function feld(spiel, stand) {
   const gerdaMeldet = {
     baut(bau) {
       gerueste.set(bau.id, spiel.bild("baustelle", bau.ort, "waechst"));
-      if (stand.dorf.bauten.length === 1) melden(`Auch Gerda fängt an zu bauen: ${GEBAEUDE[bau.typ].name}.`);
+      if (stand.dorf.bauten.length === 1) melden(`${nachbar.anfang}: ${GEBAEUDE[bau.typ].name}.`);
       spiel.geaendert();
     },
     fertig(bau) {
@@ -281,6 +283,7 @@ export function feld(spiel, stand) {
       if (bau.typ === "turm") melden(`${turmName(bau.id)} ist fertig.`);
       spiel.geaendert();
     },
+    ausgebaut(bau) { spiel.gerdaAusgebaut(bau); },
     bildetAus({ einheit, posten }) { neueEinheit(stand, einheit, false, KARTE.gerdaburg, posten); },
   };
   for (const bau of stand.dorf.bauten) {
@@ -299,7 +302,7 @@ export function feld(spiel, stand) {
       const n = amPosten(stand, t.id, Boolean(stand.erobert[t.id])).length;
       t.knopf.setAttribute("aria-label", `${stand.erobert[t.id] ? "Eroberter" : "Gegnerischer"} ${GERDATUERME.find((k) => k.id === t.id).name}, ${mehrzahl(n, "Einheit", "Einheiten")}`);
     }
-    burg.knopf.setAttribute("aria-label", stand.sieg ? "Eroberte Burg" : `Gerdas Burg, ${mehrzahl(amPosten(stand, burg.id, false).length, "Einheit", "Einheiten")}`);
+    burg.knopf.setAttribute("aria-label", stand.sieg ? "Eroberte Burg" : `${nachbar.wes} Burg, ${mehrzahl(amPosten(stand, burg.id, false).length, "Einheit", "Einheiten")}`);
     knoepfeZeigen();
   }
 

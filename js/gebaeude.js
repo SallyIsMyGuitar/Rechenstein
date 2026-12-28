@@ -6,5 +6,5 @@ export const GEBAEUDE = {
   feld: { name: "Feld", standort: "nah am Wasser", tier: "hamster", rauch: [], text: "Hamster ernten das Korn. Ein Feld versorgt eine Bäckerei, mit Ausbau zwei." },
   muehle: { name: "Mühle", standort: "nah am Feld", tier: "hamster", rauch: [], text: "Die Mühle mahlt das Korn. Sie versorgt zwei Bäckereien, mit Ausbau vier." },
   baeckerei: { name: "Bäckerei", standort: "nah an der Mühle", tier: "hamster", rauch: [[-38, -121], [62, -22]], text: "Hamster backen Brot. Dafür braucht jede Bäckerei Korn von einem Feld und Mehl aus der Mühle." },
-  turm: { name: "Turm", standort: "nah an Gerda", tier: null, rauch: [], text: "Ein Turm vergrößert dein Gebiet und schützt es. Hier bildest du Truppen aus, Platz ist für drei, mit Ausbau für fünf." },
+  turm: { name: "Turm", standort: "nah am Gegner", tier: null, rauch: [], text: "Ein Turm vergrößert dein Gebiet und schützt es. Hier bildest du Truppen aus, Platz ist für drei, mit Ausbau für fünf." },
 };

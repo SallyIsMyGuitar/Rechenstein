@@ -17,6 +17,7 @@ import {
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
 import { GERDATUERME, GERDABURG, BEUTE, ZIELE, standLesen, meineTuerme, gerdasTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { NACHBARN } from "./nachbarn.js";
 import { dorfLesen } from "./gerdadorf.js";
 import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
@@ -61,7 +62,8 @@ const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
 }));
 // Selbst gebaute, fertige Türme
 const eigeneTuerme = () => [...bauten.values()].filter((b) => b.typ === "turm" && !b.imBau);
-const stand = truppenLesen(standLesen(partie?.gerda), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
+const stand = truppenLesen(standLesen(partie?.gerda, partie?.wahl?.gegner), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
+const nachbar = NACHBARN[stand.nachbar];
 stand.dorf = dorfLesen(partie?.gerda?.dorf);
 const statistik = lernstandLesen(partie?.statistik, TYPEN);
 // Noch freie Ausbildungen je Einheitentyp, sobald der Meisterbrief erreicht ist. Ältere Spielstände beginnen mit vollem Zähler.
@@ -185,11 +187,12 @@ function dorfBeleben(sofort) {
 // Gerdas Dorf wächst nach denselben Regeln wie das eigene.
 const gerdaBauten = new Map();   // id => Gebäude mit dem, was zur Darstellung gehört
 let gerdaHaeuser = 0;
-function gerdaFertig({ id, typ, ort }, neu) {
-  const bau = { id, typ, ort, figuren: [] };
+function gerdaFertig({ id, typ, ort, ausbau }, neu) {
+  const bau = { id, typ, ort, figuren: [], teile: [] };
   gerdaBauten.set(id, bau);
   bild(typ, ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`);
   rauch(ort, GEBAEUDE[typ].rauch);
+  if (ausbau) bannerZeigen(bau, false);
   wegeNeu();
   pendler(bau, KARTE.gerdaburg);
   while (gerdaHaeuser < KARTE.gerdahaeuser.length && gerdaBauten.size >= 2 + gerdaHaeuser * 2) {
@@ -199,6 +202,7 @@ function gerdaFertig({ id, typ, ort }, neu) {
     gerdaHaeuser += 1;
   }
 }
+const gerdaAusgebaut = ({ id }) => bannerZeigen(gerdaBauten.get(id), true);
 const wegeNeu = () => { for (const b of [...bauten.values(), ...gerdaBauten.values()]) b.weg = null; };
 
 const eule = figur(ebene, "eule", { tempo: 95, flughoehe: 85 });
@@ -479,7 +483,7 @@ const gehoertMir = (id) => (vonGerda(id) ? Boolean(stand.erobert[id]) : bauten.h
 let befehle = {};   // { text, geht(), tun() } für die Knöpfe haupt, fern und los eines Turms
 // Eigene Türme heißen nach der Reihenfolge, in der sie gebaut wurden.
 const turmName = (id) => (!vonGerda(id) ? `Turm ${[...bauten.values()].filter((b) => b.typ === "turm").findIndex((b) => b.id === id) + 1}`
-  : `${stand.erobert[id] ? "" : "Gerdas "}${ZIELE.find((k) => k.id === id).name}`);
+  : `${stand.erobert[id] ? "" : `${nachbar.wes} `}${ZIELE.find((k) => k.id === id).name}`);
 
 const ausbildung = (id, art) => ({
   text: `${ARTEN[art].name} ausbilden`,
@@ -512,8 +516,8 @@ function turmText(id, mein, turm, wer) {
     el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
   } else {
     const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;
-    el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
-      id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache."
+    el("info-text").textContent = `${da.length ? `${nachbar.wes} Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
+      id === GERDABURG.id ? " Mit dieser Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache."
         : stand.beute[id] ? "" : ` Für die Eroberung bekommst du ${kostenText(BEUTE)}.`}`;
     el("info-ertrag").textContent = n ? `Dein Angriff: von ${truppe.ortName(wer.posten)} nach ${turmName(id)} mit ${n} ${n === 1 ? "Einheit" : "Einheiten"} (${truppText(trupp)}).` : "";
     el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
@@ -603,7 +607,7 @@ function aktualisieren() {
   }
   baustelle.auffrischen();
   const erobert = GERDATUERME.filter((k) => stand.erobert[k.id]).length;
-  el("grenzknopf").textContent = `Gerdas Türme: ${gerdasTuerme(stand).length}${erobert ? `, erobert: ${erobert}` : ""}`;
+  el("grenzknopf").textContent = `${nachbar.wes} Türme: ${gerdasTuerme(stand).length}${erobert ? `, erobert: ${erobert}` : ""}`;
   vorratZeigen();
   bonusZeigen();
 }
@@ -709,8 +713,9 @@ function siegZeigen() {
   baustelle.ende();
   if (el("info").open) el("info").close();
   el("warnung").hidden = el("ereignis").hidden = true;
-  el("sieg-text").textContent = `Du hast gewonnen. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
+  el("sieg-text").textContent = `Du hast gewonnen. ${nachbar.sieg}`;
   const alle = [...bauten.values()], ausbauten = alle.filter((b) => b.ausbau).length + Object.keys(stand.ausbau).length;
+  el("sieg-titel").textContent = `${nachbar.wes} Burg gehört dir`;
   el("sieg-zahlen").replaceChildren(...Object.entries({
     Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")} min`, "Aufgaben gelöst": summe(statistik, geloest), "davon für Rohstoffe": zaehler.bonus,
     "davon Wiederholungen": zaehler.wiederholt, "Tipps genutzt": zaehler.tipps, Gebäude: alle.length, Ausbauten: ausbauten, "Einheiten ausgebildet": zaehler.einheiten,
@@ -809,6 +814,7 @@ if (partie?.wahl) {
     eigene: eigeneTuerme,
     bauten: () => [...bauten.values()],
     gerdaFertig,
+    gerdaAusgebaut,
     dorfplatz: KARTE.dorfplatz,
     beute: () => { for (const [r, n] of Object.entries(BEUTE)) vorrat[r] += n; },
     gewaehlt: () => { baustelle.ende(); aktualisieren(); },
@@ -817,7 +823,7 @@ if (partie?.wahl) {
     sieg: siegZeigen,
   }, stand);
   el("bonusknopf").addEventListener("click", () => fensterOeffnen("lohn"));
-  const hilfe = einfuehrung({ jahreszeit: () => jahreszeit, geoeffnet: () => anhalten(true), geschlossen: () => anhalten(false) });
+  const hilfe = einfuehrung({ jahreszeit: () => jahreszeit, nachbar: () => stand.nachbar, geoeffnet: () => anhalten(true), geschlossen: () => anhalten(false) });
   el("hilfeknopf").addEventListener("click", hilfe.oeffnen);
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
   // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.

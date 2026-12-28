@@ -1,6 +1,6 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner, portraets)
-Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, truppen, gegner, portraets)
+Gebäude, Truppen und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
 import math
@@ -19,7 +19,7 @@ from karte import EINHEIT, NEIGUNG
 teil, ziel = sys.argv[1], Path(sys.argv[2])
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
 WINTER = "winter" in sys.argv
-if teil in ("gebaeude", "ausschneiden", "gegner"):
+if teil in ("gebaeude", "ausschneiden", "truppen", "gegner"):
     ziel = ziel / ("winter" if WINTER else "sommer")
     ziel.mkdir(parents=True, exist_ok=True)
 FEIN = 1.5                       # Bildpunkte je CSS-Pixel
@@ -270,12 +270,14 @@ if teil in ("gebaeude", "ausschneiden"):
     text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n"
     js.write_text(text)
 
-GERDA = "#2f7d2a"
+DOERFER = {"gerda": "#2f7d2a", "ferdl": "#1f66b0", "franzi": "#e8960c"}    # Farben der Nachbardörfer, siehe js/nachbarn.js
+DOERFER = {n: f for n, f in DOERFER.items() if n in sys.argv} or DOERFER    # Namen im Aufruf wählen einzelne Dörfer aus
 ZELLE = 2.6, 2.2, 1.25, .85        # Breite, Höhe, Bodenpunkt von links und unten, siehe js/figuren.js
 WURF = "schnee" if WINTER else "schwamm"
 arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
-         "gegner": (("wache", widder), ("wache-gerda", lambda p: widder(p, GERDA)),
-                    ("werfer", lambda p: eichhoernchen(p, wurf=WURF)), ("werfer-gerda", lambda p: eichhoernchen(p, GERDA, WURF)))}
+         "truppen": (("wache", widder), ("werfer", lambda p: eichhoernchen(p, wurf=WURF))),
+         "gegner": [(f"{art}-{n}", bauen) for n, f in DOERFER.items()
+                    for art, bauen in (("wache", lambda p, f=f: widder(p, f)), ("werfer", lambda p, f=f: eichhoernchen(p, f, WURF)))]}
 
 
 def weich_auslaufen(bild, von, auf, spalten=8, rand=20):
@@ -366,22 +368,23 @@ if teil == "beiwerk":
             z = z.crop(z.getbbox())
         z.save(ziel / f"{name}.png")
 
-if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
-    leeren()
-    bau._mat.clear()
-    bau.winter = WINTER
-    bild = raster([lambda ort: wachturm(ort, GERDA)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
-    ohne_hauch(bild)
-    if WINTER:
-        bild = schnee_aufhellen(bild)
+if teil == "gegner":                # Türme der Nachbardörfer, deckungsgleich mit turm.webp
     text = (Path(__file__).parent.parent / "js" / "bilder.js").read_text()
     m = json.loads(text[text.index("{"):text.rindex("}") + 1])[ziel.name]["turm"]
     px = FEIN * EINHEIT
-    x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
-    bild = bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN)))
-    bild.save(ziel / "turm-gerda.png")
-    x, y, b, h = (round(v * FEIN) for v in m["kern"])
-    ohne_schatten(bild.crop((x, y, x + b, y + h))).save(ziel / "turm-gerda-karte.png")
+    for name, fahne in DOERFER.items():
+        leeren()
+        bau._mat.clear()
+        bau.winter = WINTER
+        bild = raster([lambda ort: wachturm(ort, fahne)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
+        ohne_hauch(bild)
+        if WINTER:
+            bild = schnee_aufhellen(bild)
+        x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
+        bild = bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN)))
+        bild.save(ziel / f"turm-{name}.png")
+        x, y, b, h = (round(v * FEIN) for v in m["kern"])
+        ohne_schatten(bild.crop((x, y, x + b, y + h))).save(ziel / f"turm-{name}-karte.png")
 
 if teil == "portraets":             # große Tiere für Aufgabenfenster und Ladebildschirm, ohne Schatten
     for name, bauen, hoch in (("biber", biber, 1.75), ("maulwurf", maulwurf, 1.75), ("hamster", hamster, 1.75), ("eule", lambda p: eule(.35), 1.75), ("wache", widder, 1.5), ("werfer", eichhoernchen, 1.6)):
