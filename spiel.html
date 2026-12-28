@@ -27,8 +27,14 @@
       <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
       <p id="warnung" class="schild warnung" role="alert" hidden></p>
       <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
-      <p id="meldung" class="schild meldung" aria-live="polite">Wähle ein Gebäude oder tippe auf einen Bauplatz.</p>
+      <p id="meldung" class="schild meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </header>
+
+    <div id="bautafel" class="schild bautafel" hidden>
+      <p id="bautafel-text" aria-live="polite"></p>
+      <button id="bautafel-nein" class="start zweitrangig" type="button">Abbrechen</button>
+      <button id="bautafel-ja" class="start" type="button">Hier bauen</button>
+    </div>
 
     <nav id="leiste" class="leiste tafel" aria-label="Gebäude bauen"></nav>
   </main>
@@ -47,7 +53,7 @@
   </dialog>
 
   <dialog id="sieg" aria-labelledby="sieg-titel">
-    <h2 id="sieg-titel">Die Grenze gehört dir</h2>
+    <h2 id="sieg-titel">Gerdas Türme gehören dir</h2>
     <p id="sieg-text"></p>
     <div class="blatt"><table class="auswertung">
       <thead><tr><th>Aufgaben</th><th>gelöst</th><th>höchstens Tipp 1</th></tr></thead>

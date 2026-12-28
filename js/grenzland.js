@@ -1,28 +1,25 @@
-// Darstellung der Grenze: Gerdas Türme, Wachen, Schneeball- oder Wasserschlacht. Die Regeln stehen in grenze.js.
+// Darstellung zwischen den Dörfern: Gerdas Türme, Wachen, Schneeball- oder Wasserschlacht. Die Regeln stehen in grenze.js.
 import {
-  GERDATUERME, TURMNAMEN, TREFFER, VORWARNUNG, wachenplatz, angriffVon, zugZaehlen,
+  GERDATUERME, TURMNAMEN, vonGerda, TREFFER, VORWARNUNG, wachenplatz, angriffVon, zugZaehlen,
   schlachtBeginnen, schlachtSchritt, treffen, gewinner, schlachtBeenden,
 } from "./grenze.js";
 import { KARTE } from "./karte.js";
-import { gebiete, grenzlinie } from "./gebiet.js";
 import { figur } from "./figuren.js";
 
 const GERDABURG = KARTE.gerdaburg;
-const STEIN = { b: 88, h: 70.4, x: 35.2, y: 50.6 };
 const STELLEN = [[-30, 34], [6, 46], [40, 34], [-58, 14], [66, 14]];
 const FLUGZEIT = 0.9;
-const kopie = (p) => [...p];
 
-// spiel: { ebene, bild, bilder, jahr, plaetze, ausbau, istMein(id), dorfplatz, blick, melden, warnen, geaendert(), sekunden(), sieg() }
+// spiel: { ebene, bild, bilder, jahr, eigene(), turmName(id), ausgebaut(id), weg(von, nach), dorfplatz, blick, melden, warnen, geaendert(), sekunden(), sieg() }
 export function grenzland(spiel, stand) {
-  const { ebene, plaetze, melden, jahr } = spiel;
+  const { ebene, melden, jahr, turmName } = spiel;
   const orte = Object.fromEntries(GERDATUERME.map((k) => [k.id, k.ort]));
   const wachen = {}, tuerme = {}, knoepfe = {};
   let schlacht = null, ueberfall = null, baelle = [];
 
-  const ort = (id) => orte[id] ?? plaetze.get(id).ort;
+  const ort = (id) => orte[id] ?? spiel.eigene().find((t) => t.id === id).ort;
   const stelle = (id, i) => [ort(id)[0] + STELLEN[i][0], ort(id)[1] + STELLEN[i][1]];
-  const gehoertMir = (id) => (id.startsWith("k") ? Boolean(stand.erobert[id]) : spiel.istMein(id));
+  const gehoertMir = (id) => (vonGerda(id) ? Boolean(stand.erobert[id]) : spiel.eigene().some((t) => t.id === id));
 
   // ---------- Wachen ----------
   function wache(meine, [x, y]) {
@@ -34,12 +31,12 @@ export function grenzland(spiel, stand) {
   const blickrichtung = (f, meine) => () => f.schauen(meine ? 1 : -1, 0);
   function heimgehen(f, meine) {
     f.el.classList.remove("kaempft");
-    f.gehen(meine ? [spiel.dorfplatz] : [GERDABURG], () => f.entfernen());
+    f.gehen(spiel.weg([f.x, f.y], meine ? spiel.dorfplatz : GERDABURG).slice(1), () => f.entfernen());
   }
   // Gleicht die sichtbaren Wachen eines Turms mit dem Stand ab.
   function aufstellen(id) {
     const liste = wachen[id] ??= [], meine = gehoertMir(id);
-    while (liste.length > stand.wachen[id]) heimgehen(liste.pop(), meine);
+    while (liste.length > (stand.wachen[id] ?? 0)) heimgehen(liste.pop(), meine);
     while (liste.length < stand.wachen[id]) {
       const f = wache(meine, stelle(id, liste.length));
       f.schauen(meine ? 1 : -1, 0);
@@ -49,7 +46,7 @@ export function grenzland(spiel, stand) {
   function einruecken(id, f, weg) {
     const liste = wachen[id], meine = gehoertMir(id);
     liste.push(f);
-    f.gehen([...weg, stelle(id, liste.length - 1)], blickrichtung(f, meine));
+    f.gehen([...weg.slice(1, -1), stelle(id, liste.length - 1)], blickrichtung(f, meine));
   }
 
   // ---------- Türme ----------
@@ -66,28 +63,14 @@ export function grenzland(spiel, stand) {
     b.addEventListener("click", () => spiel.turmAntippen(k.id));
     ebene.append(b);
   }
-  // Grenzsteine: rot auf der eigenen, grün auf Gerdas Seite
-  let steine = [];
-  function grenzeZiehen() {
-    const meine = [], ihre = [];
-    for (const p of plaetze.values()) if (p.art === "grenze" && spiel.istMein(p.id)) meine.push(p.ort);
-    for (const k of GERDATUERME) (stand.erobert[k.id] ? meine : ihre).push(k.ort);
-    const land = gebiete(meine, ihre);
-    for (const s of steine) s.remove();
-    steine = grenzlinie(land).flatMap(([x, y]) => [
-      spiel.bild("grenzstein", [x + (land.meins(x - 16, y) ? -16 : 16), y], "", STEIN),
-      spiel.bild("grenzstein-gerda", [x + (land.meins(x - 16, y) ? 16 : -16), y], "", STEIN),
-    ]);
-  }
-  grenzeZiehen();
-
   function beschriften() {
     for (const k of GERDATUERME) {
       const n = stand.wachen[k.id];
       knoepfe[k.id].setAttribute("aria-label", `${stand.erobert[k.id] ? "Eroberter" : "Gegnerischer"} ${TURMNAMEN[k.id].replace("Gerdas ", "")}, ${n} ${n === 1 ? "Wache" : "Wachen"}`);
     }
   }
-  for (const id of Object.keys(TURMNAMEN)) aufstellen(id);
+  const alleAufstellen = () => { for (const id of Object.keys(stand.wachen)) aufstellen(id); };
+  alleAufstellen();
   beschriften();
 
   const beteiligt = (id) => Boolean(schlacht) && (schlacht.von === id || schlacht.ziel === id);
@@ -138,7 +121,7 @@ export function grenzland(spiel, stand) {
 
   function beenden() {
     const s = schlacht, uebrig = (seite) => s.figuren[seite].filter((_, i) => s[seite][i].rest > 0);
-    const ich = uebrig("ich"), gerda = uebrig("gerda"), sieger = schlachtBeenden(stand, s), name = TURMNAMEN[s.ziel];
+    const ich = uebrig("ich"), gerda = uebrig("gerda"), sieger = schlachtBeenden(stand, s), name = turmName(s.ziel);
     schlacht = null;
     for (const b of baelle.splice(0)) b.e.remove();
     for (const f of [...ich, ...gerda]) f.el.classList.remove("kaempft");
@@ -149,7 +132,7 @@ export function grenzland(spiel, stand) {
         turmZeigen(GERDATUERME.find((k) => k.id === s.ziel), true);
         for (const f of ich.splice(0, stand.wachen[s.ziel])) einruecken(s.ziel, f, []);
         for (const f of ich) einruecken(s.von, f, []);
-        melden(`Gewonnen. ${name} gehört jetzt dir.`);
+        melden(`Gewonnen. ${TURMNAMEN[s.ziel]} gehört jetzt dir.`);
       } else {
         wachen[s.ziel] = [];
         for (const f of gerda) einruecken(s.ziel, f, []);
@@ -161,34 +144,34 @@ export function grenzland(spiel, stand) {
       melden(`Angriff auf ${name} abgewehrt.`);
     } else {
       wachen[s.ziel] = [];
-      if (s.ziel.startsWith("k")) {
+      if (vonGerda(s.ziel)) {
         turmZeigen(GERDATUERME.find((k) => k.id === s.ziel), true);
         for (const f of gerda) einruecken(s.ziel, f, []);
-        melden(`Gerda hat sich ${name.replace("Gerdas ", "den ")} zurückgeholt.`);
+        melden(`Gerda hat sich den ${TURMNAMEN[s.ziel].replace("Gerdas ", "")} zurückgeholt.`);
       } else {
         for (const f of gerda) heimgehen(f, false);
         melden(`Deine Wachen an ${name} ${jahr.vertrieben}.`);
       }
     }
-    for (const id of Object.keys(TURMNAMEN)) aufstellen(id);
+    alleAufstellen();
     beschriften();
-    grenzeZiehen();
     spiel.geaendert();
     if (stand.sieg) spiel.sieg();
   }
 
   // ---------- Gerdas Züge ----------
   function ueberfallAnkuendigen({ ziel, staerke }) {
-    const k = GERDATUERME.find((t) => t.id === ziel || t.gegenueber === ziel), [x, y] = k.ort;
+    const [x, y] = ort(ziel);
     const truppe = Array.from({ length: staerke }, (_, i) => {
       const f = wache(false, [GERDABURG[0] - i * 26, GERDABURG[1] + i * 14]);
-      f.gehen([ziel === k.id ? [x + 125, y + 6 + i * 34] : [x - 74, y + 4 + i * 34]], blickrichtung(f, false));
+      const platz = [x + 125, y + 6 + i * 34];
+      f.gehen(spiel.weg([f.x, f.y], platz).slice(1), blickrichtung(f, false));
       return f;
     });
     ueberfall = { ziel, truppe, rest: VORWARNUNG };
     // Bleibt stehen, bis die Wachen da sind; andere Meldungen überschreiben sie nicht.
-    spiel.warnen(`Überfall auf ${TURMNAMEN[ziel].replace("Gerdas ", "")}`);
-    melden(`Gerda schickt ${staerke === 1 ? "eine Wache" : `${staerke} Wachen`}. Ihr Ziel: ${ziel.startsWith("k") ? TURMNAMEN[ziel].replace("Gerdas ", "der eroberte ") : `dein ${TURMNAMEN[ziel]}`}.`);
+    spiel.warnen(`Überfall auf ${turmName(ziel)}`);
+    melden(`Gerda schickt ${staerke === 1 ? "eine Wache" : `${staerke} Wachen`}. Ihr Ziel: ${vonGerda(ziel) ? TURMNAMEN[ziel].replace("Gerdas ", "der eroberte ") : `dein ${turmName(ziel)}`}.`);
   }
 
   function ueberfallAusfuehren() {
@@ -196,7 +179,7 @@ export function grenzland(spiel, stand) {
     ueberfall = null;
     spiel.warnen("");
     // Der Turm kann inzwischen leer, abgerissen oder zurückerobert sein.
-    if (!gehoertMir(ziel) || (ziel.startsWith("g") && !stand.wachen[ziel])) {
+    if (!gehoertMir(ziel) || (!vonGerda(ziel) && !stand.wachen[ziel])) {
       for (const f of truppe) heimgehen(f, false);
       return melden("Gerdas Wachen treffen niemanden an und gehen wieder heim.");
     }
@@ -205,31 +188,32 @@ export function grenzland(spiel, stand) {
 
   return {
     beteiligt,
-    grenzeZiehen,
     ruhe: () => !schlacht,
-    angriffVon: (ziel) => angriffVon(stand, ziel),
+    angriffVon: (ziel) => angriffVon(stand, ziel, spiel.eigene()),
     angreifen(ziel) {
-      const von = angriffVon(stand, ziel);
+      const von = angriffVon(stand, ziel, spiel.eigene());
       if (!von || schlacht) return;
       beginnen({ von, ziel }, wachen[von], wachen[ziel]);
       melden(`${jahr.schlacht} um ${TURMNAMEN[ziel]}.`);
     },
-    platzFuer: (id) => wachenplatz(id, spiel.ausbau[id]) - stand.wachen[id],
+    platzFuer: (id) => wachenplatz(id, spiel.ausgebaut(id)) - stand.wachen[id],
     neueWache(id) {
       stand.wachen[id] += 1;
-      const zurGrenze = plaetze.get(id.startsWith("k") ? "g2" : id).weg;
-      einruecken(id, wache(true, zurGrenze[0]), zurGrenze.slice(1).map(kopie));
+      wachen[id] ??= [];
+      einruecken(id, wache(true, spiel.dorfplatz), spiel.weg(spiel.dorfplatz, ort(id)));
       beschriften();
     },
     raeumen(id) {
       stand.wachen[id] = 0;
       aufstellen(id);
+      delete stand.wachen[id];
+      delete wachen[id];
     },
     zug() {
-      for (const a of zugZaehlen(stand, spiel.sekunden())) {
+      for (const a of zugZaehlen(stand, spiel.sekunden(), spiel.eigene())) {
         // Eine laufende Schlacht um diesen Turm rechnet mit ihrer eigenen Besetzung.
         if (a.art === "verstaerkt" && beteiligt(a.turm)) stand.wachen[a.turm] -= 1;
-        else if (a.art === "verstaerkt") einruecken(a.turm, wache(false, GERDABURG), []);
+        else if (a.art === "verstaerkt") einruecken(a.turm, wache(false, GERDABURG), spiel.weg(GERDABURG, ort(a.turm)));
         else if (!schlacht && !ueberfall) ueberfallAnkuendigen(a);
       }
       beschriften();

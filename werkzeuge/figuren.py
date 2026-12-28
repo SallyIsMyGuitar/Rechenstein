@@ -1,5 +1,5 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner, grenzsteine)
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
 Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
@@ -19,7 +19,7 @@ from karte import EINHEIT, NEIGUNG
 teil, ziel = sys.argv[1], Path(sys.argv[2])
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
 WINTER = "winter" in sys.argv
-if teil in ("gebaeude", "ausschneiden", "gegner", "grenzsteine"):
+if teil in ("gebaeude", "ausschneiden", "gegner"):
     ziel = ziel / ("winter" if WINTER else "sommer")
     ziel.mkdir(parents=True, exist_ok=True)
 FEIN = 1.5                       # Bildpunkte je CSS-Pixel
@@ -194,27 +194,14 @@ def baustelle(ort):
     b.objekt(ort)
 
 
-def bauplatz(ort):
-    b = Bau("bauplatz", 4)
-    seil = material("seil", "#a08a5c", "#bfa877", korn=9)
-    e = [(-1.15, -.95), (1.15, -.95), (1.15, .95), (-1.15, .95)]
-    for k in range(4):
-        a, c = Vector((*e[k], .3)), Vector((*e[(k + 1) % 4], .3))
-        b.rohr((a.x, a.y, 0), (a.x, a.y, .45), .05, .045, brett(), 8)
-        for i in range(6):
-            t, u = i / 6, (i + 1) / 6
-            b.balken(a.lerp(c, t) - Vector((0, 0, .12 * math.sin(math.pi * t))), a.lerp(c, u) - Vector((0, 0, .12 * math.sin(math.pi * u))), .025, seil)
-    b.objekt(ort)
-
-
 def wohnhaus(i):
     deck = (ziegel, stroh, schiefer)[i]
     return lambda ort: haus(f"wohnhaus{i}", 2.1, 1.6, 1.0, 1.1, deck(), saat=40 + i).objekt(ort, (.2, -.25, .3)[i])
 
 
 if teil in ("gebaeude", "ausschneiden"):
-    namen = ["holzfaeller", "steinbruch", "feld", "baeckerei", "turm", "baustelle", "bauplatz", "haus-0", "haus-1", "haus-2"] + [f"muehle-{i}" for i in range(8)]
-    motive = [holzfaeller, steinbruch, feld, baeckerei, wachturm, baustelle, bauplatz] + [wohnhaus(i) for i in range(3)]
+    namen = ["holzfaeller", "steinbruch", "feld", "baeckerei", "turm", "baustelle", "haus-0", "haus-1", "haus-2"] + [f"muehle-{i}" for i in range(8)]
+    motive = [holzfaeller, steinbruch, feld, baeckerei, wachturm, baustelle] + [wohnhaus(i) for i in range(3)]
     motive += [lambda ort, i=i: muehle(winkel=i * math.pi / 16).objekt(ort, -.25) for i in range(8)]
     datei = ziel / "raster-gebaeude.png"
     if teil == "gebaeude":
@@ -343,22 +330,3 @@ if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
     px = FEIN * EINHEIT
     x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
     bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")
-
-
-def grenzstein(ort, farbe):
-    b = Bau("grenzstein", 4)
-    b.kasten((0, 0, .16), (.3, .24, .34), stein(), oben=.8)
-    b.kasten((0, 0, .02), (.42, .36, .1), stein())
-    b.balken((0, .02, .3), (0, .02, 1.05), .045, balken())
-    b.teil([(.02, .02, 1.04), (.02, .02, .74), (.44, -.02, .89)], [(0, 1, 2)], material("tuch" + farbe, farbe, farbe, korn=3), 0)
-    b.objekt(ort, fase=.02)
-
-
-if teil == "grenzsteine":
-    leeren()
-    bau._mat.clear()
-    bau.winter = WINTER
-    bild = raster([lambda ort: grenzstein(ort, "#8e2a1f"), lambda ort: grenzstein(ort, GERDA)], 2, 2, 1.6, .8, .45, ziel / "raster-grenzsteine.png")
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
-    for i, name in enumerate(("grenzstein", "grenzstein-gerda")):
-        bild.crop((i * bild.width // 2, 0, (i + 1) * bild.width // 2, bild.height)).save(ziel / f"{name}.png")

@@ -29,7 +29,7 @@ STRASSEN = {
     "wald": [S, (-23, -4), (-26, -10), (-25.2, -16)],
     "burg": [S, (-19.4, 3.5), (-20, 7)],
 }
-# Platz: Art, Ort, Straße und das letzte Stück über die Wiese
+# Lichtungen, die Bewuchs und Gelände frei lassen: Art, Ort, Straße und das letzte Stück über die Wiese
 PLAETZE = {
     "w1": ("wiese", (-10.4, 3.4), "mitte", 1, [(-10.4, 1.9)]),
     "w2": ("wiese", (-10.6, -4), "mitte", 2, [(-8.2, -3), (-9, -5.6), (-10.6, -5.7)]),
@@ -123,25 +123,17 @@ def projektion(x, y, z=0):
     return [round(KB / 2 + x * EINHEIT, 1), round(KH / 2 - (y * math.cos(n) + z * math.sin(n)) * EINHEIT, 1)]
 
 
-def weg(platz):
-    _, _, strasse, bis, rest = PLAETZE[platz]
-    return glatt(STRASSEN[strasse][:bis + 1] + rest)
-
-
 def masse_schreiben():
     auf = lambda p: projektion(*p, hoehe(*p))
-    linie = lambda k: [auf((q[0], q[1])) for q in k[::4]]
     daten = {
         "breite": KB, "hoehe": KH, "dorfplatz": auf(S), "gerdaburg": auf((GERDABURG[0], GERDABURG[1] - 1.8)),
         "burg": auf(BURG), "gerda": auf(GERDABURG),
-        "gesperrt": [[*projektion(a, b), round(rx * EINHEIT), round(ry * EINHEIT * math.cos(math.radians(NEIGUNG)))] for a, b, rx, ry, *_ in SEEN + BERGE + WAELDER],
-        "kuestenschritt": 50, "kueste": [projektion(0, float(kueste((x - KB / 2) / EINHEIT)))[1] for x in range(0, KB + 1, 50)],
         "grenztuerme": {k: auf(p) for k, p in GRENZTUERME.items()},
-        "plaetze": [{"id": k, "art": p[0], "ort": auf(p[1]), "weg": linie(weg(k))} for k, p in PLAETZE.items()],
         "haeuser": [auf(p) for p, _ in HAEUSER],
     }
     text = "// Erzeugt von werkzeuge/karte.py, nicht von Hand ändern. Maße in CSS-Pixeln.\nexport const KARTE = " + json.dumps(daten, separators=(",", ":")) + ";\n"
     (Path(__file__).parent.parent / "js" / "karte.js").write_text(text)
+    gelaende_schreiben()
 
 
 # ---------- Bewuchs ----------
@@ -188,6 +180,54 @@ def bewuchs():
             buesche.append((x, y, zufall.uniform(.22, .42)))
     halme = [(x, y) for x, y in ((zufall.uniform(-37, 37), zufall.uniform(-30, 33)) for _ in range(20000)) if frei(x, y, 1.2, .5)]
     return baeume, felsen, buesche, halme
+
+
+# ---------- Gelände für das Spiel ----------
+ZELLE = 20                         # CSS-Pixel
+
+
+def gelaende_schreiben():
+    """Teilt die Karte in Zellen: Was ist begehbar, wo darf gebaut werden, wie weit ist es zu Wald, Fels und Wasser?"""
+    spalten, zeilen = KB // ZELLE, KH // ZELLE
+    px, py = np.meshgrid((np.arange(spalten) + .5) * ZELLE, (np.arange(zeilen) + .5) * ZELLE)
+    ab = np.vectorize(ablesen, excluded=[0])
+    n = math.radians(NEIGUNG)
+    x, y = (px - KB / 2) / EINHEIT, (KH / 2 - py) / EINHEIT / math.cos(n)
+    flach = y.copy()
+    for _ in range(4):               # die Höhe verschiebt den Bodenpunkt im Bild
+        y = flach - ab(HOCH, x, y) * math.tan(n)
+    wasser, berg, weg, hoch = (ab(f, x, y) for f in (DF, BERG, DW, HOCH))
+    baeume, felsen, _, _ = bewuchs()
+    bx, by = np.array([b[:2] for b in baeume]).T
+    dx, dy = bx - x[..., None], by - y[..., None]
+    zum_baum = np.sort(np.hypot(dx, dy), axis=-1)
+    davor = ((np.abs(dx) < 1.8) & (dy < 0) & (dy > -3.4)).any(-1)          # Bäume, die das Gebäude verdecken müssten
+    fx, fy = np.array([f[:2] for f in felsen if f[2] > .45]).T
+    zum_stein = np.hypot(fx - x[..., None], fy - y[..., None]).min(-1)
+    # Einzelne Felsen und kleine Gehölze geben weniger her als ein Gebirge oder ein großer Wald.
+    zum_fels = np.minimum(berg, 4 + np.min([ellipse(e, x, y) for e in FELSEN], axis=0))
+    # Hinter einem Berg wäre das Gebäude nicht zu sehen.
+    verdeckt = np.max([ab(HOCH, x, y - k) - hoch - k * .9 for k in np.arange(1, 8, .5)], axis=0) > 0
+    zum_hof = np.min([np.hypot(x - a, y - b) for a, b in HOEFE if (a, b) != S], axis=0)
+    # Auch der Bergfried verdeckt, was hinter ihm steht.
+    verdeckt |= np.any([(np.abs(x - a) < 3) & (y > b) & (y < b + 5.2) for a, b in (BURG, GERDABURG)], axis=0)
+    zum_brunnen = np.hypot(x - S[0], y - S[1])
+    boden = np.full(x.shape, 2)                                            # 2 Wiese ohne Bauland
+    boden[zum_baum[..., 0] < .8] = 1                                       # 1 Wald, nur langsam zu durchqueren
+    boden[weg < .5] = 4                                                    # 4 Straße
+    boden[(wasser < 1.4) | (berg < .1) | (zum_hof < 1.1)] = 0              # 0 unpassierbar
+    bauland = (wasser > 2.5) & (berg > 1.2) & (zum_baum[..., 0] > 1.7) & ~davor & (zum_stein > 1.5) & (weg > 1.05) & ~verdeckt \
+        & (zum_hof > 3) & (zum_brunnen > 2.6) & (px > 80) & (px < KB - 80) & (py > 130) & (py < KH - 60)
+    boden[bauland] = 3                                                     # 3 Bauland
+    zeichen = "0123456789abcdefghijklmnopqrstuvwxyz"
+    fern = lambda d: "".join(zeichen[int(min(35, max(0, round(v * 2))))] for v in d.ravel())   # halbe Einheiten
+    daten = {
+        "zelle": ZELLE, "spalten": spalten, "zeilen": zeilen, "einheit": EINHEIT, "tiefe": round(math.cos(n), 3),
+        "boden": "".join(str(v) for v in boden.ravel()),
+        "wald": fern(zum_baum[..., 40]), "fels": fern(zum_fels), "wasser": fern(wasser - 1.2),
+    }
+    text = "// Erzeugt von werkzeuge/karte.py, nicht von Hand ändern. Zellen zeilenweise ab links oben, Abstände in halben Einheiten.\nexport const GELAENDE = " + json.dumps(daten, separators=(",", ":")) + ";\n"
+    (Path(__file__).parent.parent / "js" / "gelaende.js").write_text(text)
 
 
 def karte_rendern(ziel, breite, proben):

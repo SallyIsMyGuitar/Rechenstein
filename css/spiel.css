@@ -50,12 +50,33 @@
   cursor: pointer;
 }
 .platz.belegt { height: 130px; margin-top: -100px; border-radius: 12px; }
-.platz.passt, .platz.gewaehlt {
-  background: radial-gradient(closest-side, rgb(255 214 110 / .5), rgb(255 200 80 / .22) 70%, transparent);
-  box-shadow: 0 0 0 3px #ffd673, 0 0 18px 5px rgb(255 200 80 / .65);
-  animation: leuchten 1.4s ease-in-out infinite alternate;
+.platziert .platz, .platziert .schildchen { pointer-events: none; }
+
+/* Freies Bauen: Farbflächen, Vorschau und Bestätigung */
+.eignung { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.eignung[hidden], .griff[hidden], .marke[hidden] { display: none; }
+.geist { opacity: .82; filter: drop-shadow(0 0 7px #ffd673); }
+.griff { position: absolute; z-index: 3100; touch-action: none; cursor: move; }
+.marke {
+  position: absolute;
+  z-index: 3101;
+  margin: 0;
+  padding: 2px 13px;
+  border: 3px solid;
+  border-radius: 4px;
+  /* bleibt bei jeder Zoomstufe gleich gut lesbar */
+  transform: translateX(-50%) scale(calc(1 / var(--zoom, 1)));
+  transform-origin: 50% 100%;
+  background: rgb(24 15 7 / .92);
+  color: #fff3cf;
+  font-size: 23px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
 }
-@keyframes leuchten { from { opacity: .65; } }
+.bautafel { position: fixed; left: 50%; bottom: calc(var(--leiste, 170px) + 14px); transform: translateX(-50%); }
+.bautafel p { margin: 0 8px 0 0; font-weight: 700; white-space: nowrap; }
+.bautafel .start { width: auto; font-size: 21px; white-space: nowrap; }
 
 .lieferung {
   position: absolute;
@@ -214,7 +235,6 @@
 .brief i { width: 13px; height: 13px; border-radius: 50%; background: rgb(0 0 0 / .45); box-shadow: inset 0 1px 2px rgb(0 0 0 / .8), 0 1px rgb(255 220 160 / .16); }
 .brief[data-stand="1"] i:nth-child(-n+1), .brief[data-stand="2"] i:nth-child(-n+2) { background: radial-gradient(circle at 35% 30%, #d4604c, var(--siegel) 65%); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
 .brief[data-stand="3"] i { background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 45%, #a87420); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
-.karte.unpassend { opacity: .45; }
 .karte:active { transform: translateY(2px); }
 
 .steht .dreht, .steht .rauch span, .steht .lieferung { animation-play-state: paused; }
@@ -301,7 +321,7 @@
   .karte-bild { transform: scale(.76); transform-origin: 50% 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dreht, .waechst, .dreht.waechst, .platz.passt, .platz.gewaehlt { animation: none; }
+  .dreht, .waechst, .dreht.waechst { animation: none; }
   .rauch { display: none; }
 }
 

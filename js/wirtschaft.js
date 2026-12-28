@@ -41,26 +41,28 @@ export const erstattung = (typ, ausgebaut) => {
 };
 export const kostenText = (kosten) => Object.entries(kosten).map(([r, n]) => `${n} ${ROHSTOFFE[r]}`).join(", ");
 
-const kraft = (betriebe, typ) =>
-  betriebe.filter((b) => b.typ === typ).reduce((s, b) => s + VERSORGT[typ][b.ausbau ? 1 : 0], 0);
+// Die Plätze, die alle Felder oder Mühlen zusammen für Bäckereien bieten, die besten zuerst
+const plaetzeBei = (betriebe, typ) =>
+  betriebe.filter((b) => b.typ === typ).flatMap((b) => Array(VERSORGT[typ][b.ausbau ? 1 : 0]).fill(b.ertrag)).sort((a, b) => b - a);
 
-// betriebe: fertige Gebäude [{ id, typ, ausbau }]. Liefert die Nummern der Bäckereien, die Korn und Mehl bekommen.
+// betriebe: fertige Gebäude [{ id, typ, ausbau, ertrag }], ertrag von 0 bis 1 je nach Standort.
+// Liefert je versorgter Bäckerei ihren Ertrag: das Mittel aus Feld, Mühle und Bäckerei.
 export function versorgte(betriebe) {
-  const anzahl = Math.min(kraft(betriebe, "feld"), kraft(betriebe, "muehle"));
+  const felder = plaetzeBei(betriebe, "feld"), muehlen = plaetzeBei(betriebe, "muehle");
   // Ausgebaute Bäckereien zuerst, sie machen mehr daraus.
-  return new Set(betriebe.filter((b) => b.typ === "baeckerei").sort((a, b) => Boolean(b.ausbau) - Boolean(a.ausbau)).slice(0, anzahl).map((b) => b.id));
+  return new Map(betriebe.filter((b) => b.typ === "baeckerei").sort((a, b) => Boolean(b.ausbau) - Boolean(a.ausbau))
+    .slice(0, Math.min(felder.length, muehlen.length)).map((b, i) => [b.id, (b.ertrag + felder[i] + muehlen[i]) / 3]));
 }
 
 // Was fehlt der nächsten Bäckerei?
 export function mangel(betriebe) {
-  const feld = kraft(betriebe, "feld"), muehle = kraft(betriebe, "muehle");
+  const feld = plaetzeBei(betriebe, "feld").length, muehle = plaetzeBei(betriebe, "muehle").length;
   return feld === muehle ? "Feld und Mühle fehlen" : feld < muehle ? "Feld fehlt" : "Mühle fehlt";
 }
 
 function leistung(b, laeuft) {
-  const d = DAUER[b.typ];
-  if (!d || (b.typ === "baeckerei" && !laeuft.has(b.id))) return null;
-  return { rohstoff: d[0], dauer: d[b.ausbau ? 2 : 1] };
+  const d = DAUER[b.typ], ertrag = b.typ === "baeckerei" ? laeuft.get(b.id) : b.ertrag;
+  return d && ertrag ? { rohstoff: d[0], dauer: d[b.ausbau ? 2 : 1] / ertrag } : null;
 }
 
 export function proMinute(betriebe) {
@@ -71,7 +73,7 @@ export function proMinute(betriebe) {
   }
   return summe;
 }
-export const einzelnProMinute = (typ, ausbau) => (DAUER[typ] ? Math.round(60 / DAUER[typ][ausbau ? 2 : 1]) : 0);
+export const einzelnProMinute = (typ, ausbau, ertrag) => (DAUER[typ] ? Math.round(60 / DAUER[typ][ausbau ? 2 : 1] * ertrag) : 0);
 
 // Lässt dt Sekunden vergehen. fortschritt merkt sich angefangene Stücke, geliefert(id, rohstoff, anzahl) meldet fertige.
 export function arbeiten(dt, vorrat, betriebe, fortschritt, geliefert) {

@@ -148,13 +148,13 @@ const beschreibung = (w) => {
 };
 
 function neuePartie() {
-  speichern("partie", { wahl: { ...wahl }, bauten: {} });
+  speichern("partie", { wahl: { ...wahl }, bauten: [] });
   location.href = "spiel.html";
 }
 
 el("start").addEventListener("click", () => {
   const alt = laden("partie", null);
-  const anzahl = Object.keys(alt?.bauten ?? {}).length;
+  const anzahl = Array.isArray(alt?.bauten) ? alt.bauten.length : 0;
   if (!anzahl) return neuePartie();
   el("weiter-text").textContent =
     `${beschreibung(pruefen(alt.wahl))}, ${anzahl} Gebäude. Beim Neubeginn geht dieses Dorf verloren.`;

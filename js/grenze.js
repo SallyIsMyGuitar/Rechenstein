@@ -1,9 +1,11 @@
 import { KARTE } from "./karte.js";
+import { inReichweite } from "./bauland.js";
 
-// Regeln an der Grenze, ohne Darstellung: Türme, Wachen, Schneeball- oder Wasserschlacht und Gerdas Züge.
-// g1 bis g3 sind die Bauplätze auf der eigenen Seite, k1 bis k3 Gerdas Türme gegenüber.
-export const GERDATUERME = ["k1", "k2", "k3"].map((id) => ({ id, ort: KARTE.grenztuerme[id], gegenueber: id.replace("k", "g") }));
-export const TURMNAMEN = { g1: "Turm Nord", g2: "Turm Mitte", g3: "Turm Süd", k1: "Gerdas Turm Nord", k2: "Gerdas Turm Mitte", k3: "Gerdas Turm Süd" };
+// Regeln zwischen den Dörfern, ohne Darstellung: Türme, Wachen, Schneeball- oder Wasserschlacht und Gerdas Züge.
+// k1 bis k3 sind Gerdas Türme. eigene steht für die selbst gebauten Türme [{ id, ort }], ihre Nummern beginnen mit b.
+export const GERDATUERME = ["k1", "k2", "k3"].map((id) => ({ id, ort: KARTE.grenztuerme[id] }));
+export const vonGerda = (id) => id.startsWith("k");
+export const TURMNAMEN = { k1: "Gerdas Turm Nord", k2: "Gerdas Turm Mitte", k3: "Gerdas Turm Süd" };
 
 export const WACHENKOSTEN = { holz: 4, brot: 8 };
 export const TREFFER = 3;          // so viele Treffer hält eine Wache aus
@@ -24,10 +26,10 @@ const ueberfallStaerke = (zuege) => (zuege < 20 ? 1 : 2);
 
 const zahl = (n, max) => (Number.isInteger(n) && n > 0 ? Math.min(n, max) : 0);
 
-export function standLesen(alt, istMein) {
+export function standLesen(alt, eigene) {
   const erobert = Object.fromEntries(GERDATUERME.filter((k) => alt?.erobert?.[k.id] === true).map((k) => [k.id, true]));
   const wachen = {};
-  for (const id of ["g1", "g2", "g3"]) wachen[id] = istMein(id) ? zahl(alt?.wachen?.[id], 5) : 0;
+  for (const { id } of eigene) wachen[id] = zahl(alt?.wachen?.[id], 5);
   for (const k of GERDATUERME) wachen[k.id] = alt?.wachen ? zahl(alt.wachen[k.id], 3) : 1;
   return { erobert, wachen, zuege: zahl(alt?.zuege, 1e6), nachsicht: zahl(alt?.nachsicht, 1), sieg: alt?.sieg === true };
 }
@@ -35,16 +37,18 @@ export function standLesen(alt, istMein) {
 export const wachenplatz = (id, ausgebaut) => (ausgebaut ? 5 : 3);
 export const alleErobert = (stand) => GERDATUERME.every((k) => stand.erobert[k.id]);
 
-// Von welchem Turm aus lässt sich ziel angreifen? Der gegenüber oder ein eroberter daneben, der mit den meisten Wachen.
-export function angriffVon(stand, ziel) {
-  const i = GERDATUERME.findIndex((k) => k.id === ziel);
-  const nachbarn = [GERDATUERME[i - 1], GERDATUERME[i + 1]].filter((k) => k && stand.erobert[k.id]).map((k) => k.id);
-  return [GERDATUERME[i].gegenueber, ...nachbarn].filter((id) => stand.wachen[id] > 0)
+// Eigene und eroberte Türme in Reichweite eines Orts
+export const meineTuerme = (stand, eigene) => [...eigene, ...GERDATUERME.filter((k) => stand.erobert[k.id])];
+const nahe = (tuerme, ort) => tuerme.filter((t) => inReichweite(t.ort, ort));
+
+// Von welchem Turm aus lässt sich ziel angreifen? Von dem in Reichweite mit den meisten Wachen.
+export function angriffVon(stand, ziel, eigene) {
+  return nahe(meineTuerme(stand, eigene), GERDATUERME.find((k) => k.id === ziel).ort).map((t) => t.id).filter((id) => stand.wachen[id] > 0)
     .sort((a, b) => stand.wachen[b] - stand.wachen[a])[0] ?? null;
 }
 
 // Zählt einen Zug (sekunden: bisherige Spielzeit) und liefert Gerdas Antworten: { art: "verstaerkt", turm } oder { art: "ueberfall", ziel, staerke }.
-export function zugZaehlen(stand, sekunden, zufall = Math.random) {
+export function zugZaehlen(stand, sekunden, eigene, zufall = Math.random) {
   stand.zuege += 1;
   const tempo = TEMPO.find((t) => sekunden / stand.zuege < t.bis);
   if (stand.sieg) return [];
@@ -61,7 +65,7 @@ export function zugZaehlen(stand, sekunden, zufall = Math.random) {
   if (stand.zuege >= UEBERFALL_AB && stand.zuege % tempo.ueberfall === 0) {
     const ziele = [
       ...GERDATUERME.filter((k) => stand.erobert[k.id]).map((k) => k.id),
-      ...ihre.map((k) => k.gegenueber).filter((id) => stand.wachen[id] > 0),
+      ...eigene.filter((t) => stand.wachen[t.id] > 0 && nahe(ihre, t.ort).length).map((t) => t.id),
     ];
     if (ziele.length) antworten.push({ art: "ueberfall", ziel: ziele[Math.floor(zufall() * ziele.length)], staerke: ueberfallStaerke(stand.zuege) });
   }
@@ -111,7 +115,7 @@ export function schlachtBeenden(stand, s) {
       stand.nachsicht = 1;
     }
   } else if (sieger === "ich") stand.wachen[s.ziel] = ich;
-  else if (s.ziel.startsWith("k")) {
+  else if (vonGerda(s.ziel)) {
     delete stand.erobert[s.ziel];
     stand.wachen[s.ziel] = gerda;
     stand.nachsicht = 1;

@@ -3,7 +3,7 @@
 Mittelalterliches Aufbauspiel zum Mathelernen für die Realschule in Bayern.
 Zielgerät ist das iPad (Safari, Querformat).
 
-Stand: Meilenstein 6, größere Karte in Sommer und Winter. Es folgen freies Bauen (7), Truppen mit Nah- und Fernkampf (8)
+Stand: Meilenstein 7, freies Bauen mit Farbanzeige. Es folgen Truppen mit Nah- und Fernkampf (8)
 und Gerdas Burg (9).
 Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 
@@ -20,9 +20,10 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
 - `js/grenze.js`: Regeln für Gerda, Wachen und Schneeballschlacht, hier wird die Stärke des Gegners eingestellt; `js/grenzland.js` stellt sie dar
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
-- `js/gebiet.js`: wem welches Land gehört, Lage der Grenzsteine
-- `js/gebaeude.js`: Gebäude und Platzarten
-- `js/karte.js`, `js/bilder.js`: Maße, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
+- `js/gebiet.js`: Einfluss beider Dörfer, der ohne feste Grenze ineinander übergeht
+- `js/bauland.js`: wo gebaut werden darf und welchen Ertrag ein Ort bringt; `js/platzieren.js`: Farbanzeige und Vorschau; `js/wege.js`: Wege um Wasser, Berge und Häuser
+- `js/gebaeude.js`: Gebäude und ihre besten Standorte
+- `js/karte.js`, `js/gelaende.js`, `js/bilder.js`: Maße und Gelände, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
 - `js/speicher.js`: Speichern im Browser (localStorage)
 - `css/basis.css` (gemeinsam), `css/menue.css`, `css/spiel.css`, `grafik/` (Karte, Gebäude und Wachen je Jahreszeit in `sommer/` und `winter/`), `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
 - `werkzeuge/`: Python-Skripte für die 3D-Grafiken (Blender-Modul `bpy`), für den Betrieb nicht nötig
