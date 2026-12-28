@@ -20,7 +20,7 @@ from karte import EINHEIT, NEIGUNG
 FEIN, MAL = 2, 3                 # Bildpunkte je CSS-Pixel und Überabtastung
 COS = math.cos(math.radians(NEIGUNG))
 ZELLE = (2.5, 2.4, 1.15, .7)                 # Laufbilder: Breite, Höhe, Bodenpunkt von links und unten, in Einheiten
-GROESSE = {"gans": .8, "eule": .95}
+GROESSE = {"gans": .8, "eule": .95, "werfer": .88, "werfer-gerda": .88}
 
 
 def boden(x0, y0, x1, y1):

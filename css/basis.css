@@ -21,7 +21,7 @@
   --titel: 900 28px/1.1 "Grandstander", "Figtree", system-ui, sans-serif;
   --punkte: radial-gradient(circle, rgb(36 23 58 / .13) 1.7px, transparent 2px) 0 0 / 11px 11px;
 }
-.winter { --feld: #6d8df2; --boden: #c3dbfb; }
+.winter { --feld: #6d8df2; --boden: #b1ccf7; }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -115,6 +115,7 @@ dialog h2 { font: var(--titel); font-size: 31px; }
 dialog p { margin-top: 10px; }
 dialog .start { margin-top: 18px; }
 .dialog-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.schliesser { position: absolute; z-index: 2; top: -20px; right: -18px; width: 54px; min-height: 54px; padding: 0; border-width: 4px; border-radius: 50%; font-size: 38px; line-height: 1; }
 .drehen { display: none; }
 noscript { position: fixed; inset: auto 0 0; padding: 16px; background: var(--papier); border-top: var(--linie); text-align: center; }
 

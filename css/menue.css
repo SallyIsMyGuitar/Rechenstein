@@ -42,6 +42,7 @@ label input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100
 }
 label input:active + .flaeche { --kante: 1px; transform: translateY(3px); }
 label input:checked + .flaeche { background: var(--gelb); }
+label:not(.thema) input:checked + .flaeche { --kante: 6px; transform: translateY(-3px); box-shadow: 0 var(--kante) 0 var(--tinte), inset 0 0 0 3px #fff; }
 input:focus-visible + .flaeche { outline: 4px solid var(--lila); outline-offset: 2px; }
 
 /* Linke Tafel: Klasse, Gruppe, Lernbereich */
@@ -49,11 +50,10 @@ input:focus-visible + .flaeche { outline: 4px solid var(--lila); outline-offset:
 .klassenreihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .klasse .flaeche { flex-direction: column; min-height: 84px; padding-top: 6px; font-size: 15px; line-height: 1; }
 .klasse strong { font: var(--titel); font-size: 46px; line-height: .95; }
-.klasse:nth-child(1) .flaeche { background: #b8ecff; }
-.klasse:nth-child(2) .flaeche { background: #c9f29b; }
-.klasse:nth-child(3) .flaeche { background: #ffc9b8; }
-.klasse:nth-child(4) .flaeche { background: #dccbff; }
-.klasse input:checked + .flaeche { background: var(--gelb); }
+.klasse:nth-child(1) input:not(:checked) + .flaeche { background: #6fd3f5; }
+.klasse:nth-child(2) input:not(:checked) + .flaeche { background: #93dc55; }
+.klasse:nth-child(3) input:not(:checked) + .flaeche { background: #ff9f85; }
+.klasse:nth-child(4) input:not(:checked) + .flaeche { background: #bd9cff; }
 .gruppen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gruppe .flaeche { min-height: 46px; }
 
@@ -70,7 +70,8 @@ input:focus-visible + .flaeche { outline: 4px solid var(--lila); outline-offset:
 .thema:first-child input:checked + .flaeche { box-shadow: inset 0 -3px var(--tinte); }
 .thema input:checked + .flaeche .thema-nr { color: var(--tinte); font-weight: 900; }
 .thema input:focus-visible + .flaeche { outline-offset: -5px; }
-.in-arbeit { flex: none; color: var(--tinte-hell); font-size: 14px; font-weight: 700; }
+.in-arbeit { flex: none; padding: 2px 8px 1px; border-radius: 99px; background: #ebe5f2; color: var(--tinte-hell); font-size: 12.5px; font-weight: 700; }
+.thema:has(.in-arbeit) .thema-name { color: var(--tinte-hell); }
 .thema input:checked + .flaeche .in-arbeit { color: var(--tinte); }
 
 /* Rechte Seite */
@@ -94,11 +95,12 @@ h1 img { width: min(100%, 570px); height: auto; }
 .stufe .flaeche { gap: 6px; min-height: 46px; }
 .sterne { font-size: 15px; letter-spacing: -1px; }
 .gegner .flaeche { position: relative; flex-direction: column; justify-content: flex-end; min-height: 88px; padding: 0 2px 5px; line-height: 1.05; }
-.gegner .portraet { display: block; width: 74px; height: 56px; margin-top: -14px; background-position: 50% var(--ab, 0); background-size: 118px auto; background-repeat: no-repeat; }
-.gegner:nth-child(2) .portraet { background-position: 38% -20px; }
-.gegner:nth-child(3) .portraet { background-position: 46% -1px; background-size: 96px auto; }
-.gegner .in-arbeit { font-size: 13px; }
-.gegner:not(:first-child) .portraet { opacity: .55; }
+.gegner .portraet { display: block; width: 74px; height: 56px; margin-top: -14px; background-position: 50% 0; background-size: 88px auto; background-repeat: no-repeat; }
+.gegner:nth-child(2) .portraet { background-position: 40% -4px; }
+.gegner:nth-child(3) .portraet { background-position: 46% 0; }
+.gegner .in-arbeit { padding: 0; background: none; font-size: 13px; }
+/* Wer noch in Arbeit ist, zeigt nur seinen Umriss. */
+.gegner:has(.in-arbeit) .portraet { filter: brightness(0); opacity: .38; }
 .startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 2px; }
 .startreihe .start { min-height: 66px; }
 .startreihe .zweitrangig { font-size: 19px; padding: 4px 6px 2px; }
@@ -113,9 +115,7 @@ h1 img { width: min(100%, 570px); height: auto; }
   .klasse strong { font-size: 38px; }
   .partie { gap: 8px; padding: 10px 12px 14px; }
   .gegner .flaeche { min-height: 74px; }
-  .gegner .portraet { height: 46px; background-size: 92px auto; }
-  .gegner:nth-child(2) .portraet { background-position-y: -14px; }
-  .gegner:nth-child(3) .portraet { background-size: 78px auto; }
+  .gegner .portraet { height: 46px; background-size: 72px auto; }
   .startreihe .start { min-height: 56px; }
   .buehne .tier { width: 150px; }
   .nachricht { margin-bottom: 56px; }

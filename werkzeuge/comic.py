@@ -177,7 +177,7 @@ def zeichnen(d, jahr, strich=2.6, feinstrich=1.5, tiefensprung=.16, knick=.62, s
         schein = (weit < strich * 9).astype(np.int8) + (weit < strich * 4.5)
         schein[(mk & LICHT) > 0] = 0
         an = (schein > 0) & (ding | (boden is not None)) & ~(dick | fein)
-        bild[an] += (np.array((255, 196, 84)) / 255 - bild[an]) * (.2 * schein[an])[:, None]
+        bild[an] += (np.array((255, 196, 84)) / 255 - bild[an]) * (.3 * schein[an])[:, None]
     alpha = np.ones(fl.shape, np.float32)
     if boden is None:
         alpha = (ding | dick | fein).astype(np.float32)
@@ -185,7 +185,7 @@ def zeichnen(d, jahr, strich=2.6, feinstrich=1.5, tiefensprung=.16, knick=.62, s
         schatten = amboden & (li < .05) & (alpha == 0)
         bild[schatten], alpha[schatten] = np.array(farbig) / 255, kraft
         an = (schein > 0) & amboden & ~(dick | fein)
-        bild[an], alpha[an] = np.array((255, 205, 96)) / 255, .24 * schein[an]
+        bild[an], alpha[an] = np.array((255, 205, 96)) / 255, .32 * schein[an]
     return np.clip(bild, 0, 1), alpha
 
 

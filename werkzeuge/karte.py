@@ -241,7 +241,7 @@ SPALTEN, ZEILEN = 3, 2             # Kacheln, siehe js/spiel.js
 WIESE = {
     "sommer": dict(gras=("#93d64c", "#a8e257", "#80c943"), weg="#f7d694", wegrand="#dfae65", strand="#ffe6a6", nass="#eec07a", schaum="#ffffff",
                    wasser=("#66d6ea", "#36b8e2", "#2198d6"), welle="#b9f1f8", fels="#b9b5d2", felsrand="#9a94bd"),
-    "winter": dict(gras=("#dbeaff", "#f1f8ff", "#c3dbfb"), weg="#cfc6e6", wegrand="#a9a3d4", strand="#f8fbff", nass="#b9dcf8", schaum="#ffffff",
+    "winter": dict(gras=("#cbdefc", "#e2eeff", "#b1ccf7"), weg="#cfc6e6", wegrand="#a9a3d4", strand="#f8fbff", nass="#b9dcf8", schaum="#ffffff",
                    wasser=("#8fe3f7", "#4fbfee", "#2f97de"), welle="#e4fbff", fels="#b7bfe4", felsrand="#949ccc"),
 }
 RAU = {name: rausch(*z) for name, z in {"gross": (.2, .2, 30), "mittel": (.55, .55, 31), "fein": (1.9, 1.9, 2), "welle": (.5, 2.6, 33), "luecke": (.8, .8, 34)}.items()}
@@ -318,7 +318,7 @@ def szene():
             setze(zufall.choice(gipfelnetze), auf(x, y, -.1), zufall.uniform(0, 6.3), (r * 1.25, r * 1.25, hoch * 1.05))
 
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
-    kronen = ("#a9d6f5", "#bfe4f2", "#c9cbf5") if bau.winter else ("laub", "laub2", "laub3")
+    kronen = ("#7fc3e6", "#8fd3dc", "#a9a6ea") if bau.winter else ("laub", "laub2", "laub3")
     laub = [laubbaum(f"laub{i}", i + 20, t).netz() for i, t in enumerate(kronen)]
     steine = [fels(f"fels{i}", i + 1, ("stein", "hellstein")[i % 2]).netz() for i in range(4)]
     baeume, felsen, buesche, halme = bewuchs()
@@ -351,7 +351,7 @@ def szene():
         for dx, dy in ((0, 0), (.24, .1), (.1, -.16)):
             b.kugel((dx, dy, .1), (.075, .075, .05), t, 6, merkmal=GLUT | STILL)
         blumen.append(b.netz())
-    for i, (x, y) in enumerate(halme[::14 if bau.winter else 9]):
+    for i, (x, y) in enumerate(halme[::20 if bau.winter else 15]):
         setze(netze[i % 4], auf(x, y), 0, zufall.uniform(.9, 1.4))
     if not bau.winter:
         for x, y in halme[3::46]:

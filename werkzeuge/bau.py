@@ -183,7 +183,7 @@ def dach(b, w, d, h0, hoch, ton, ueber=.22, bahnen=4, schwung=.3, spalten=6):
                 q, r = punkt(u, t1 - .02, -1, .105), punkt(u, t0 + .06, -1, .085)
                 b.balken(q, r, .035, abdunkeln(ton, .7), OHNE_LINIE)
     if winter:
-        flaeche(0, .74, .13, .06, "schnee", 0, lambda u, s: .13 * math.sin(u * 7 + s) + .05 * math.sin(u * 17))
+        flaeche(0, .54, .13, .06, "schnee", 0, lambda u, s: .13 * math.sin(u * 7 + s) + .05 * math.sin(u * 17))
     else:
         with b.gruppe():
             for i in range(9):
@@ -323,9 +323,9 @@ def muehle(name="muehle", winkel=.42):
     b.profil((0, 0, 0), [(1.02, 0), (.98, .5)], "stein", 48)
     b.profil((0, 0, .5), [(.86, 0), (.6, 1.95)], "putz", 48, merkmal=0)
     b.profil((0, 0, 2.38), [(.68, 0), (.7, .12)], "balken", 48, merkmal=0)
-    b.profil((0, 0, 2.5), [(.86, -.06), (.74, .16), (.42, .62), (.13, .98), (.03, 1.12)], "dach_rot", 48, merkmal=0)
+    b.profil((0, 0, 2.5), [(.86, -.06), (.74, .16), (.42, .62), (.13, .98), (.03, 1.12)], "#4a6ee0", 48, merkmal=0)
     if winter:
-        b.profil((0, 0, 2.62), [(.74, .05), (.7, .16), (.42, .6), (.14, .96), (.02, 1.14)], "schnee", 48, merkmal=0)
+        b.profil((0, 0, 2.62), [(.52, .42), (.5, .5), (.38, .68), (.14, .98), (.02, 1.14)], "schnee", 48, merkmal=0)
     b.kugel((0, 0, 3.68), .1, "gold", 8)
     tuer(b, (0, -.96, .02), .48, .85, "dach_blau")
     fenster(b, (.34, -.68, 1.45), .26, .32, .45)
@@ -375,7 +375,7 @@ def laubbaum(name, saat, ton="laub"):
     if winter:
         with b.gruppe():
             for i, (x, y, z, q) in enumerate(ballen):
-                b.kugel((x, y + q * .12, z + q * .34), (q * .86, q * .82, q * .66), "schnee", 9, .3, saat + i)
+                b.kugel((x, y + q * .14, z + q * .5), (q * .78, q * .74, q * .5), "schnee", 9, .3, saat + i)
     return b
 
 

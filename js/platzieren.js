@@ -4,10 +4,11 @@ import { GELAENDE } from "./gelaende.js";
 import { eignung, hindernis, naechsterOrt, empfehlung, ertrag, turmguete } from "./bauland.js";
 import { weich } from "./gebiet.js";
 
-const FARBEN = [[255, 84, 66], [255, 214, 61], [18, 178, 110]];   // schlecht, mittel, gut
-const DECKUNG = 0.74;
+const FARBEN = [[255, 84, 66], [255, 214, 61], [0, 176, 124]];   // schlecht, mittel, gut
+const TINTE = [36, 23, 58];
+const DECKUNG = 0.78;
 const FEIN = 5;               // Bildpunkte der Farbfläche je Geländezelle
-const STUFEN = 5;             // Farbflächen mit klaren Rändern statt Verlauf
+const STUFEN = 3;             // schlecht, mittel, gut: klare Flächen statt Verlauf
 
 function farbe(wert) {
   const t = weich(0.2, 1, wert) * 2, i = Math.min(1, Math.floor(t));
@@ -32,25 +33,45 @@ export function platzieren(spiel) {
   let typ = null, ort = null, zellen = [], geist = null;
 
   function malen() {
-    const bild = stift.createImageData(flaeche.width, flaeche.height);
-    // Zwischen den Mittelpunkten der Zellen wird gemittelt, das gibt runde Ränder.
+    const breite = flaeche.width, hoehe = flaeche.height, bild = stift.createImageData(breite, hoehe), stufen = new Int8Array(breite * hoehe).fill(-1), blass = new Uint8Array(breite * hoehe);
+    // Zwei Mittelungen, über die Nachbarzellen und zwischen den Zellmitten, geben runde Ränder ohne Treppen.
     const { spalten, zeilen } = GELAENDE, palette = Array.from({ length: STUFEN }, (_, i) => farbe(0.2 + 0.8 * i / (STUFEN - 1)));
-    for (let y = 0; y < flaeche.height; y++) for (let x = 0; x < flaeche.width; x++) {
+    const glatt = zellen.map((_, n) => {
+      const x = n % spalten, y = Math.floor(n / spalten), s = { da: 0, wert: 0, land: 0 };
+      for (let k = 0; k < 9; k++) {
+        const a = x + k % 3 - 1, b = y + Math.floor(k / 3) - 1, z = a >= 0 && b >= 0 && a < spalten && b < zeilen && zellen[b * spalten + a];
+        if (!z) continue;
+        const g = (k % 3 === 1 ? 2 : 1) * (k > 2 && k < 6 ? 2 : 1) / 16;
+        s.da += g;
+        s.wert += g * z.wert;
+        s.land += g * z.land;
+      }
+      return s.da ? s : null;
+    });
+    for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) {
       const u = (x + 0.5) / FEIN - 0.5, v = (y + 0.5) / FEIN - 0.5, i = Math.floor(u), j = Math.floor(v);
       let da = 0, wert = 0, land = 0;
       for (let k = 0; k < 4; k++) {
-        const a = i + (k & 1), b = j + (k >> 1), z = a >= 0 && b >= 0 && a < spalten && b < zeilen && zellen[b * spalten + a];
+        const a = i + (k & 1), b = j + (k >> 1), z = a >= 0 && b >= 0 && a < spalten && b < zeilen && glatt[b * spalten + a];
         if (!z) continue;
         const g = (k & 1 ? u - i : 1 - u + i) * (k >> 1 ? v - j : 1 - v + j);
-        da += g;
+        da += g * z.da;
         wert += g * z.wert;
         land += g * z.land;
       }
       if (da < 0.5 || land / da < 0.12) continue;
       const stufe = Math.max(0, Math.min(STUFEN - 1, Math.round((wert / da - 0.2) / 0.8 * (STUFEN - 1))));
-      const n = (y * flaeche.width + x) * 4;
-      [bild.data[n], bild.data[n + 1], bild.data[n + 2]] = palette[stufe];
-      bild.data[n + 3] = 255 * DECKUNG * (land / da < 0.3 ? 0.6 : 1);
+      stufen[y * breite + x] = stufe;
+      blass[y * breite + x] = land / da < 0.3 ? 1 : 0;
+    }
+    // Jede Fläche bekommt eine Kontur, schlechte Stellen sind zusätzlich schraffiert. So geht es auch ohne Rot und Grün.
+    for (let y = 1; y < hoehe - 1; y++) for (let x = 1; x < breite - 1; x++) {
+      const i = y * breite + x, stufe = stufen[i];
+      if (stufe < 0) continue;
+      const rand = [i - 1, i + 1, i - breite, i + breite].some((k) => stufen[k] < stufe), strich = stufe === 0 && (x + y) % 9 < 2;
+      const f = rand ? TINTE : palette[stufe], n = i * 4;
+      for (let k = 0; k < 3; k++) bild.data[n + k] = f[k] * (strich && !rand ? 0.72 : 1);
+      bild.data[n + 3] = 255 * DECKUNG * (blass[i] ? 0.6 : 1);
     }
     stift.putImageData(bild, 0, 0);
   }
@@ -84,8 +105,10 @@ export function platzieren(spiel) {
 
   function setzen(punkt, umkreis) {
     const neu = naechsterOrt(punkt, zellen, umkreis);
-    if (neu) ort = neu.map(Math.round);
-    else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land(), typ, spiel.feinde()) ?? "Hier ist kein Bauland.");
+    if (neu) {
+      ort = neu.map(Math.round);
+      spiel.melden("Passt? Dann tippe auf „Hier bauen“. Du kannst das Gebäude noch verschieben.");
+    } else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land(), typ, spiel.feinde()) ?? "Hier ist kein Bauland.");
     geistZeigen();
   }
 

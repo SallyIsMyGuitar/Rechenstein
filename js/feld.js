@@ -58,8 +58,9 @@ export function feld(spiel, stand) {
   function figurFuer(e) {
     let f = figuren.get(e.nr);
     if (!f) {
-      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner });
+      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner, scheibe: e.mein ? "#ee3f34" : "#8b4be0" });
       f.el.classList.add("einheit");
+      f.el.style.setProperty("--max", ARTEN[e.art].leben);
       f.stellen(e.x, e.y);
       f.schauen(e.mein ? 1 : -1, 0);
       figuren.set(e.nr, f);

@@ -74,7 +74,7 @@
       <ul id="vorrat" class="vorrat" aria-label="Vorräte"></ul>
     </header>
     <div class="ansage">
-      <span id="ansage-tier" class="tier"></span>
+      <button id="ansage-tier" class="tier" type="button" aria-label="Letzte Meldung zeigen"></button>
       <p id="meldung" class="sprechblase meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </div>
     <p id="thema" class="thema"></p>
@@ -109,21 +109,23 @@
         <p id="info-text"></p>
         <p id="info-ertrag"></p>
         <p id="info-kosten"></p>
-        <ul id="info-briefe" class="briefliste" aria-label="Meisterbriefe"></ul>
       </div>
     </div>
-    <div class="dialog-knoepfe drei">
-      <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
-      <button id="info-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
-      <button id="info-ausbau" class="start" type="button">Ausbauen</button>
-      <button id="info-los" class="start zweitrangig" type="button"></button>
+    <button id="info-zu" class="menueknopf schliesser" type="button" aria-label="Schließen" autofocus>×</button>
+    <div class="info-befehle">
       <button id="info-haupt" class="start" type="button"></button>
       <button id="info-fern" class="start" type="button"></button>
+    </div>
+    <div class="info-fuss">
+      <button id="info-abriss" class="abriss" type="button">Abreißen</button>
+      <button id="info-los" class="start zweitrangig" type="button"></button>
+      <button id="info-ausbau" class="start" type="button"></button>
     </div>
   </dialog>
 
   <dialog id="sieg" aria-labelledby="sieg-titel">
     <header class="sieg-kopf">
+      <div id="sieg-konfetti" aria-hidden="true"></div>
       <span id="sieg-links" class="tier" data-haltung="jubel"></span>
       <div>
         <h2 id="sieg-titel" class="kasten">Gerdas Burg gehört dir!</h2>
@@ -131,7 +133,11 @@
       </div>
       <span id="sieg-rechts" class="tier" data-haltung="jubel"></span>
     </header>
-    <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><div id="sieg-lernstand"></div></div>
+    <dl id="sieg-gross" class="grosszahlen"></dl>
+    <details class="sieg-mehr">
+      <summary>Auswertung ansehen</summary>
+      <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><div id="sieg-lernstand"></div></div>
+    </details>
     <button id="sieg-menue" class="start" type="button" autofocus>Zurück zum Hauptmenü</button>
   </dialog>
 
@@ -142,13 +148,13 @@
       <p class="sprechblase">Die Lagermeisterin braucht jemanden, der rechnen kann. Welchen Lohn möchtest du dafür?</p>
     </div>
     <div id="lohn-wahl" class="lohnwahl"></div>
-    <button id="lohn-zu" class="start zweitrangig" type="button">Schließen</button>
+    <button id="lohn-zu" class="menueknopf schliesser" type="button" aria-label="Schließen">×</button>
   </dialog>
 
   <dialog id="lernstand" aria-labelledby="lernstand-titel">
     <h2 id="lernstand-titel" class="kasten">Dein Lernstand in dieser Partie</h2>
     <div id="lernstand-blatt" class="blatt"></div>
-    <button id="lernstand-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
+    <button id="lernstand-zu" class="menueknopf schliesser" type="button" aria-label="Schließen" autofocus>×</button>
   </dialog>
 
   <dialog id="aufgabe" class="aufgabe" aria-labelledby="aufgabe-titel">

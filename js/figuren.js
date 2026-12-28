@@ -7,10 +7,12 @@ const STAUCHUNG = 0.669;   // Tiefe wirkt in der Schrägansicht kürzer
 
 const figuren = new Set();
 
-export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik" } = {}) {
+// scheibe: Farbe der Dorfscheibe unter den Füßen von Truppen
+export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik", scheibe = "" } = {}) {
   const el = document.createElement("div");
   el.className = "figur";
   el.style.backgroundImage = hintergrund(`${ordner}/tier-${art}.webp`);
+  if (scheibe) el.style.backgroundImage += `, radial-gradient(closest-side, ${scheibe} 78%, #24173a 82% 96%, transparent)`;
   ebene.append(el);
   const f = {
     el, tempo, flughoehe, x: 0, y: 0, ziel: [], pause: 0, strecke: 0, bild: "", fertig: null,
@@ -38,7 +40,7 @@ export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik"
 function malen(f, richtung) {
   f.richtung = richtung;
   const schritt = f.ziel.length || f.laeuft || f.flughoehe ? Math.floor(f.strecke / (f.flughoehe ? 11 : 6)) % 4 : 0;
-  const bild = `${-richtung * ZB}px ${-schritt * ZH}px`;
+  const bild = `${-richtung * ZB}px ${-schritt * ZH}px, ${FUSS_X - 31}px ${FUSS_Y - 21}px`;
   if (bild !== f.bild) f.el.style.backgroundPosition = f.bild = bild;
   f.el.style.transform = `translate(${f.x - FUSS_X}px, ${f.y - FUSS_Y - f.flughoehe}px)`;
   f.el.style.zIndex = Math.round(f.y) + (f.flughoehe ? 2000 : 0);

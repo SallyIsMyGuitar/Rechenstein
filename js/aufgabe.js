@@ -108,10 +108,13 @@ function auswerten(werte, knopf) {
     falsch = [];
     knopf?.classList.add("stimmt");
     haltung("jubel");
-    melden(`<strong>Richtig!</strong> ${lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) })}`, "gut");
+    el("aufgabe-tipps").replaceChildren();
+    const [vorher] = lauf.brief?.() ?? [], text = lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) });
+    const [stand, noetig] = lauf.brief?.() ?? [], meister = stand > vorher && stand === noetig;
+    melden(`<strong>${meister ? "Meisterbrief!" : "Richtig!"}</strong> ${meister ? text.replace("Meisterbrief erreicht. ", "") : text}`, meister ? "gut meister" : "gut");
     briefZeigen();
     auffrischen();
-    funken(el("aufgabe-tier").parentElement, 80, 40, { anzahl: 20, weite: 190 });
+    funken(el("aufgabe-tier").parentElement, 90, 60, { anzahl: meister ? 34 : 20, weite: meister ? 330 : 210, dauer: meister ? 1.4 : 0.9 });
     haupt.focus({ preventScroll: true });
     return;
   }

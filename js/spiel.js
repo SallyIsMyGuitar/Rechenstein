@@ -228,9 +228,17 @@ const betriebe = () => [...bauten.values()].filter((b) => !b.imBau && b.typ !== 
   .map((b) => ({ id: b.id, typ: b.typ, ausbau: b.ausbau, ertrag: ertragVon(b) }));
 const fehltText = (kosten) => `Es fehlen ${kostenText(fehlend(vorrat, kosten))}.`;
 let knapp = null;   // { name, kosten } solange die Meldung fehlende Rohstoffe nennt
+// Die Sprechblase der Eule macht nach einer Weile Platz. Antippen holt sie zurück.
+const MELDEZEIT = 12;
+let blase = MELDEZEIT;
+const blaseZeigen = () => {
+  blase = MELDEZEIT;
+  el("meldung").classList.remove("zu");
+};
 const melden = (text) => {
   knapp = null;
   el("meldung").textContent = text;
+  blaseZeigen();
 };
 function mangelMelden(name, kosten) {
   melden(`${name}: ${fehltText(kosten)}`);
@@ -494,7 +502,7 @@ const turmName = (id) => (!vonGerda(id) ? `Turm ${[...bauten.values()].filter((b
   : `${stand.erobert[id] ? "" : "Gerdas "}${ZIELE.find((k) => k.id === id).name}`);
 
 const ausbildung = (id, art) => ({
-  text: `${ARTEN[art].name} ausbilden`,
+  text: `${ARTEN[art].name} ausbilden`, art,
   geht: () => reicht(vorrat, ARTEN[art].kosten) && truppe.platzFuer(id) > 0,
   tun: () => truppenWunsch(id, art),
 });
@@ -520,8 +528,8 @@ function turmText(id, mein, turm, wer) {
   const da = amPosten(stand, id, mein);
   if (mein) {
     el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Gemischte Trupps treffen besser. Am Turm erholen sich deine Truppen.`;
-    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name} (${a.klasse}): ${kostenText(a.kosten)}`).join(". ")}.`;
-    el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
+    el("info-ertrag").textContent = "";
+    el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : "";
   } else {
     const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;
     el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
@@ -532,15 +540,42 @@ function turmText(id, mein, turm, wer) {
   }
 }
 
-// Im Fenster eigener Türme stehen die Meisterbriefe der Truppen und was noch frei ist.
-function briefeZeigen() {
-  el("info-briefe").hidden = !infoTurm?.mein;
-  if (!infoTurm?.mein) return;
-  el("info-briefe").replaceChildren(...Object.keys(ARTEN).map((art) => {
-    const li = document.createElement("li");
-    li.append(siegel(meister[art], MEISTER), `${ARTEN[art].name}: ${briefText(art)}`);
-    return li;
+// Kosten als Symbole. Was fehlt, wird in vorratZeigen und infoPruefen rot.
+function kostenZeigen(kosten) {
+  const z = document.createElement("span");
+  z.className = "karte-kosten";
+  z.append(...Object.entries(kosten).map(([r, n]) => {
+    const t = document.createElement("span");
+    t.dataset.rohstoff = r;
+    t.append(symbol(r), String(n));
+    return t;
   }));
+  return z;
+}
+const fehltZeigen = (ziel, kosten) => {
+  const fehlt = fehlend(vorrat, kosten);
+  for (const k of ziel.querySelectorAll("[data-rohstoff]")) k.classList.toggle("fehlt", k.dataset.rohstoff in fehlt);
+};
+
+// Eigene Türme bilden aus: je Einheit eine Karte mit Tier, Kosten und Stand des Meisterbriefs.
+function ausbildungskarte({ text, art }) {
+  const { klasse, kosten } = ARTEN[art], inhalt = document.createElement("span"), name = document.createElement("strong"), stand3 = document.createElement("small");
+  const zeile = document.createElement("span");
+  inhalt.className = "ausbildung";
+  name.textContent = text;
+  stand3.className = "ausbildung-stand";
+  zeile.className = "ausbildung-zeile";
+  zeile.append(kostenZeigen(kosten), klasse);
+  inhalt.append(name, zeile, siegel(meister[art], MEISTER), stand3);
+  return [portraet(`figur-${art}`), inhalt];
+}
+function briefeZeigen() {
+  if (!infoTurm?.mein) return;
+  for (const [k, { art }] of Object.entries(befehle)) if (art) {
+    const text = briefText(art), ziel = el(`info-${k}`).querySelector(".ausbildung-stand");
+    if (ziel.textContent !== text) ziel.textContent = text;
+    fehltZeigen(el(`info-${k}`), ARTEN[art].kosten);
+  }
 }
 
 const BEFEHLE = ["haupt", "fern", "los"];
@@ -552,9 +587,10 @@ function infoOeffnen(eigen) {
   if (eigen) el("info-abriss").title = `Zurück: ${kostenText(erstattung(infoBau.typ, infoBau.ausbau))}`;
   for (const b of BEFEHLE) {
     el(`info-${b}`).hidden = !befehle[b];
-    if (befehle[b]) el(`info-${b}`).textContent = befehle[b].text;
+    if (befehle[b]) el(`info-${b}`).replaceChildren(...(befehle[b].art ? ausbildungskarte(befehle[b]) : [befehle[b].text]));
   }
-  // Neben den roten Knöpfen eines Turms ist der Ausbau die ruhigere Wahl.
+  if (AUSBAUKOSTEN[infoBau?.typ]) el("info-ausbau").replaceChildren("Ausbauen", kostenZeigen(AUSBAUKOSTEN[infoBau.typ]));
+  // Neben den Ausbildungen eines Turms ist der Ausbau die ruhigere Wahl.
   el("info-ausbau").classList.toggle("zweitrangig", Boolean(befehle.haupt));
   infoPruefen();
   el("info").showModal();
@@ -575,7 +611,10 @@ function infoPruefen() {
   for (const b of BEFEHLE) if (befehle[b]) el(`info-${b}`).disabled = !befehle[b].geht();
   const kosten = AUSBAUKOSTEN[infoBau?.typ];
   el("info-ausbau").hidden = !kosten || infoBau.ausbau;
-  if (kosten) el("info-ausbau").disabled = !reicht(vorrat, kosten);
+  if (kosten) {
+    el("info-ausbau").disabled = !reicht(vorrat, kosten);
+    fehltZeigen(el("info-ausbau"), kosten);
+  }
 }
 function infoZeigen(bau) {
   const { id, typ, ausbau } = bau;
@@ -591,7 +630,7 @@ function infoZeigen(bau) {
     wirklich === undefined ? `Steht still: ${mangel(betriebe())}.`
       : jetzt ? `Liefert ${jetzt} ${ROHSTOFFE[ERTRAG[typ]]} je Minute${ausbau ? "." : `, mit Ausbau ${einzelnProMinute(typ, true, wirklich)}.`}`
       : "Je besser der Standort, desto mehr backt die Bäckerei."}`;
-  el("info-kosten").textContent = ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN[typ])}.`;
+  el("info-kosten").textContent = ausbau ? "Voll ausgebaut." : "";
   infoOeffnen(true);
 }
 for (const b of BEFEHLE) el(`info-${b}`).addEventListener("click", () => {
@@ -639,9 +678,8 @@ function vorratZeigen() {
     el(`rate-${r}`).textContent = `+${Math.round(rate[r])}/min`;
   }
   for (const typ of Object.keys(GEBAEUDE)) {
-    const fehlt = fehlend(vorrat, KOSTEN[typ]);
-    el(`karte-${typ}`).classList.toggle("zu-teuer", Object.keys(fehlt).length > 0);
-    for (const k of el(`karte-${typ}`).querySelectorAll("[data-rohstoff]")) k.classList.toggle("fehlt", k.dataset.rohstoff in fehlt);
+    el(`karte-${typ}`).classList.toggle("zu-teuer", !reicht(vorrat, KOSTEN[typ]));
+    fehltZeigen(el(`karte-${typ}`), KOSTEN[typ]);
   }
   mangelAuffrischen();
   if (el("info").open) infoPruefen();
@@ -678,6 +716,7 @@ function wirtschaften(dt) {
   if (beendet) return;
   zaehler.pause = Math.max(0, zaehler.pause - dt);
   bonusZeigen();
+  if (blase > 0 && (blase -= dt) <= 0) el("meldung").classList.add("zu");
   if (ereignisse.length && (ereignisse[0].rest -= dt) <= 0) {
     ereignisse.shift();
     ereignisseZeigen();
@@ -735,18 +774,22 @@ function siegZeigen() {
   el("warnung").hidden = el("ereignis").hidden = true;
   el("sieg-text").textContent = `Du hast gewonnen. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
   const alle = [...bauten.values()], ausbauten = alle.filter((b) => b.ausbau).length + Object.keys(stand.ausbau).length;
-  el("sieg-zahlen").replaceChildren(...Object.entries({
-    Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")} min`, "Aufgaben gelöst": summe(statistik, geloest), "davon für Rohstoffe": zaehler.bonus,
-    "davon Wiederholungen": zaehler.wiederholt, "Tipps genutzt": zaehler.tipps, Gebäude: alle.length, Ausbauten: ausbauten, "Einheiten ausgebildet": zaehler.einheiten,
-    "Türme erobert": zaehler.erobert, "Türme verloren": zaehler.verloren, "Überfälle abgewehrt": zaehler.abgewehrt,
-  }).map(([name, wert]) => {
+  const zahlenZeigen = (ziel, werte) => ziel.replaceChildren(...Object.entries(werte).map(([name, wert]) => {
     const d = document.createElement("div");
     d.append(Object.assign(document.createElement("dt"), { textContent: name }), Object.assign(document.createElement("dd"), { textContent: wert }));
     return d;
   }));
+  zahlenZeigen(el("sieg-gross"), {
+    Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")}`, "Aufgaben gelöst": summe(statistik, geloest), "Türme erobert": zaehler.erobert,
+  });
+  zahlenZeigen(el("sieg-zahlen"), {
+    "Aufgaben für Rohstoffe": zaehler.bonus,
+    Wiederholungen: zaehler.wiederholt, "Tipps genutzt": zaehler.tipps, Gebäude: alle.length, Ausbauten: ausbauten, "Einheiten ausgebildet": zaehler.einheiten,
+    "Türme verloren": zaehler.verloren, "Überfälle abgewehrt": zaehler.abgewehrt,
+  });
   lernstandFuellen(el("sieg-lernstand"));
   el("sieg").showModal();
-  for (let i = 0; i < 6; i++) funken(el("sieg"), `${[50, 12, 88, 30, 70, 50][i]}%`, `${[0, 14, 8, 2, 12, 20][i]}%`, { anzahl: 20, weite: 260, fall: 120, dauer: 1.6, nach: i * 0.45 });
+  for (let i = 0; i < 6; i++) funken(el("sieg-konfetti"), `${[50, 12, 88, 30, 70, 50][i]}%`, `${[30, 60, 50, 10, 40, 20][i]}%`, { anzahl: 20, weite: 260, fall: 120, dauer: 1.6, nach: i * 0.45 });
 }
 el("sieg-menue").addEventListener("click", () => location.replace("index.html"));
 // Der einzige Weg führt ins Hauptmenü. Manche Browser schließen Fenster beim zweiten Escape trotzdem, dann öffnet es sich wieder.
@@ -780,15 +823,7 @@ function leisteBauen() {
     platz.className = "karte-platz";
     platz.textContent = g.standort;
     const brief = siegel(meister[typ], MEISTER);
-    const kosten = document.createElement("span");
-    kosten.className = "karte-kosten";
-    kosten.append(...Object.entries(KOSTEN[typ]).map(([r, n]) => {
-      const t = document.createElement("span");
-      t.dataset.rohstoff = r;
-      t.append(symbol(r), String(n));
-      return t;
-    }));
-    k.append(gebaeudeBild(typ, 124, 90), name, kosten, platz, brief);
+    k.append(gebaeudeBild(typ, 124, 90), name, kostenZeigen(KOSTEN[typ]), platz, brief);
     k.addEventListener("click", () => karteAntippen(typ));
     return k;
   }));
@@ -805,6 +840,7 @@ if (partie?.wahl) {
   el("sieg-links").style.backgroundImage = hintergrund("grafik/figur-wache.webp");
   el("sieg-rechts").style.backgroundImage = hintergrund("grafik/figur-werfer.webp");
   document.body.style.setProperty("--gerda", hintergrund("grafik/gerda.webp"));
+  el("ansage-tier").addEventListener("click", blaseZeigen);
   el("vorrat").append(...Object.keys(ROHSTOFFE).map((r) => {
     const li = document.createElement("li"), zahl = document.createElement("strong"), rate = document.createElement("small");
     zahl.id = `vorrat-${r}`;
