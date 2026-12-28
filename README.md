@@ -21,6 +21,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/gerda.js`: Gerdas Turmplätze, ihr Bauplan und ihr Tempo, hier wird die Stärke des Gegners eingestellt
 - `js/gerdadorf.js`: Gerdas Wirtschaft und Bauen, mit denselben Vorräten, Kosten und Erträgen wie im eigenen Dorf
 - `js/feld.js`: Darstellung und Steuerung der Truppen
+- `js/einfuehrung.js`, `css/einfuehrung.css`: Einführung beim ersten Spielstart, danach über „Einführung“ im Menü und „?“ im Spiel
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
 - `js/gebiet.js`: Einfluss beider Dörfer, der ohne feste Grenze ineinander übergeht
 - `js/bauland.js`: wo gebaut werden darf und welchen Ertrag ein Ort bringt; `js/platzieren.js`: Farbanzeige und Vorschau; `js/wege.js`: Wege um Wasser, Berge und Häuser

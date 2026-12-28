@@ -277,6 +277,7 @@
   pointer-events: auto;
 }
 .menueknopf { min-height: 50px; padding: 0 10px; margin-top: -2px; }
+.hilfeknopf { justify-content: center; min-width: 50px; font-size: 23px; cursor: pointer; }
 
 .leiste {
   position: fixed;

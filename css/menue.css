@@ -137,6 +137,7 @@ h1 img { width: min(100%, 460px); height: auto; filter: drop-shadow(0 6px 6px rg
 .partie { display: grid; gap: 8px; padding: 10px 12px 12px; }
 .partie legend { margin-bottom: 2px; color: var(--gold); font: 600 22px/1.1 "Grenze Gotisch", serif; }
 .reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .reihe.zwei { grid-template-columns: 1fr 1fr; }
 .stufe .flaeche { justify-content: center; gap: 6px; min-height: 48px; font-weight: 800; }
 .sterne { letter-spacing: -1px; color: #5c2413; font-size: 17px; }
