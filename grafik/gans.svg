@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240">
+<style>
+  .auge { animation: zwinkern 5s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes zwinkern { 0%, 95%, 100% { transform: none } 97.5% { transform: scaleY(.1) } }
+  @media (prefers-reduced-motion: reduce) { .auge { animation: none } }
+</style>
+<path d="M92 200v28M122 200v28" stroke="#ec8a24" stroke-width="8" stroke-linecap="round"/>
+<path d="M92 230H70M122 230h-22" stroke="#ec8a24" stroke-width="9" stroke-linecap="round"/>
+<path d="M58 96c0-14 0-26 4-38 6-20 44-22 50 2 4 18-2 34 0 48 4 14 26 12 46 14 24 2 34-10 50-22 6 44-22 108-88 108-50 0-76-28-72-66 1-18 10-28 10-46z" fill="#fff"/>
+<path d="M118 142c20-10 50-4 74-18 0 34-26 62-58 60-24-2-34-32-16-42z" fill="#dfe9ee"/>
+<path d="M134 160c14 2 28 0 42-8M134 173c10 1 20 0 30-5" stroke="#bfced6" stroke-width="4" stroke-linecap="round" fill="none"/>
+<path d="M62 56C44 56 26 62 18 70c12 8 32 10 46 6z" fill="#f29a2e"/><path d="M20 70c14 2 28 1 44-2" stroke="#c9711a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M54 106c18 8 40 8 60 0l2 18c-20 8-46 8-64 0z" fill="#2f6f9f"/><path d="M98 118l20 0 8 40-18-4z" fill="#255a83"/>
+<g class="auge"><circle cx="80" cy="54" r="6" fill="#26302f"/><circle cx="82.1" cy="51.9" r="2.0" fill="#fff"/></g><circle cx="74" cy="72" r="6" fill="#f6b9a8" opacity=".8"/>
+</svg>
