@@ -112,7 +112,7 @@ const teilen = {
   },
   2() {
     const b = aus([2, 3, 4, 5, 10]), m = ganz(2, 6);
-    if (Math.random() < 0.25) {
+    if (Math.random() < 0.15) {
       return {
         variante: "null",
         auftrag: MIT_WERT,
@@ -417,9 +417,31 @@ const norm = {
     };
   },
   2() {
-    const m = mantisse(), e = -ganz(2, 7);
+    if (Math.random() < 0.5) {
+      // Das Komma steht noch an der falschen Stelle.
+      const m = mantisse(), s = aus([-2, -1, 1, 2]), k = ganz(2, 8) * aus([1, -1, -1]), e = k + s, vorn = Math.round(m * 10 ** (s + 4)) / 1e4;
+      if (e === 0) return null;
+      return {
+        variante: "umformen",
+        auftrag: NORM,
+        zeilen: [`${zehner(vorn, k)} = ${NORMFELD}`],
+        loesung: [m, e],
+        fehler: [
+          nichtNorm(m, e),
+          [(w) => w[0] === m && w[1] === k - s, `Es gilt ${zahl(vorn)} = ${zehner(m, s)}. Verrechne diese Zehnerpotenz mit ${hoch("10", k)}: Rechne ${zahl(s)} + ${klammer(k)}.`],
+          [(w) => w[0] === m && w[1] === k, `Das Komma hast du verschoben. Jetzt muss sich auch der Exponent ändern: ${zahl(vorn)} = ${zehner(m, s)}.`],
+          [(w) => w[0] === m && w[1] === -e, "Prüfe das Vorzeichen des Exponenten."],
+        ],
+        tipps: ["Schreibe zuerst nur die Zahl vor der Zehnerpotenz in Normdarstellung.",
+          `${REGEL_NORM} ${REGEL_MAL}`,
+          s > 0 ? `${zehner(83, -7)} = 8,3 · ${hoch("10", 1)} · ${hoch("10", -7)} = ${zehner(8.3, -6)}`
+            : `${zehner(0.083, -7)} = 8,3 · ${hoch("10", -2)} · ${hoch("10", -7)} = ${zehner(8.3, -9)}`],
+      };
+    }
+    const m = mantisse(), e = -ganz(3, 7);
     const ziffern = String(m).replace(".", "");
     return {
+      variante: "klein",
       auftrag: NORM,
       zeilen: [`0,${"0".repeat(-e - 1)}${ziffern} = ${NORMFELD}`],
       loesung: [m, e],
@@ -531,7 +553,7 @@ const sachaufgaben = [
 
 const vorsilben = {
   1: () => groesse([["k", "m"], ["m", "m"], ["k", "g"], ["m", "g"], ["m", "s"], ["k", "W"], ["M", "W"], ["G", "W"], ["M", "B"], ["G", "B"], ["M", "Hz"], ["G", "Hz"]], false, STUFE1),
-  2: () => groesse([["µ", "m"], ["µ", "m"], ["n", "m"], ["µ", "g"], ["µ", "s"], ["n", "s"], ["T", "B"], ["T", "W"], ["G", "W"], ["G", "B"], ["m", "m"], ["M", "W"]], true, STUFE2),
+  2: () => groesse([["µ", "m"], ["µ", "m"], ["n", "m"], ["µ", "g"], ["µ", "s"], ["n", "s"], ["T", "W"], ["G", "B"], ["m", "m"], ["M", "W"]], true, STUFE2),
   3() {
     if (Math.random() < 0.35) return groesse([["p", "m"], ["f", "m"], ["f", "s"], ["a", "s"], ["p", "s"], ["P", "B"], ["E", "B"], ["P", "W"]], true, STUFE3);
     const nr = ganz(0, sachaufgaben.length - 1), s = sachaufgaben[nr]();
@@ -637,11 +659,16 @@ const vergleichen = {
 };
 
 // ---------- Ausbauten: vermischte Übungen ----------
-const vermischt = {
-  1() {
+// Jede Stufe hat mehrere Aufgabenarten, damit sich beim Ausbauen nicht ständig dasselbe Schema wiederholt.
+const DEZIMAL = { 0.5: 2, 0.2: 5, 0.1: 10, 0.25: 4, 0.05: 20, 0.04: 25, 0.02: 50 };
+const BRUECHE = [[2, 3], [3, 2], [2, 5], [5, 2], [3, 4], [4, 3], [3, 5], [5, 3], [4, 5], [5, 4]];
+
+const vermischtLeicht = [
+  () => {
     const b = ganz(2, 9), n = ganz(3, 4), kette = (x, k, z = " · ") => Array(k).fill(x).join(z);
     if (b === n || (b === 2 && n === 4)) return null;   // 2⁴ = 4 · 4
     return {
+      variante: "term",
       auftrag: "Finde den wertgleichen Term.",
       zeilen: [`${hoch(b, n)} = ?`],
       wahl: mischen([
@@ -655,11 +682,50 @@ const vermischt = {
         `${hoch(12, 3)} = 12 · 12 · 12`],
     };
   },
-  2() {
-    const b = ganz(2, 9), m = ganz(2, 7), x = aus([-5, -4, -3, -2, 2, 3, 4, 5]), mal = Math.random() < 0.6, s = mal ? m + x : m - x;
-    if (s === 0 || s === 1 || (mal && x > 0 && Math.random() < 0.6)) return null;
+  () => {
+    const b = ganz(2, 9), m = ganz(2, 6), n = ganz(2, 6), k = ganz(2, 5), s = m + n - k;
+    if (s < 2) return null;
     return {
-      variante: mal ? "mal" : "geteilt",
+      variante: "kette",
+      auftrag: VEREINFACHE,
+      zeilen: [`${hoch(b, m)} · ${hoch(b, n)} : ${hoch(b, k)} = ${feldHoch("{0}", 1)}`],
+      loesung: [b, s],
+      richtig: (w) => gleichePotenz(w[0], w[1], b, s),
+      fehler: [
+        [(w) => w[1] === m + n + k, "Du hast alle Exponenten addiert. Beim Dividieren fallen Faktoren weg."],
+        [(w) => w[1] === m * n - k, "Beim Multiplizieren werden die Exponenten addiert, nicht multipliziert."],
+        [(w) => w[1] === m + n, `Der erste Schritt stimmt. Teile jetzt noch durch ${hoch(b, k)}.`],
+        [(w) => w[0] !== b, "Die Basis bleibt gleich. Nur der Exponent ändert sich."],
+      ],
+      tipps: ["Rechne von links nach rechts. Wie viele gleiche Faktoren kommen dazu, wie viele fallen weg?", `${REGEL_MAL} ${REGEL_GETEILT}`,
+        `${hoch(11, 5)} · ${hoch(11, 4)} : ${hoch(11, 7)} = ${hoch(11, "5 + 4 − 7")} = ${hoch(11, 2)}`],
+    };
+  },
+  () => {
+    const b = ganz(2, 9), m = ganz(2, 6), x = ganz(2, 6), mal = Math.random() < 0.5, s = m + x;
+    if (m === x) return null;
+    return {
+      variante: "platz",
+      auftrag: "Ersetze den Platzhalter.",
+      zeilen: [mal ? `${hoch(b, m)} · ${feldHoch(b, 0)} = ${hoch(b, s)}` : `${hoch(b, s)} : ${feldHoch(b, 0)} = ${hoch(b, m)}`],
+      loesung: [x],
+      fehler: [
+        [(w) => w[0] === s + m, mal ? `Setze ein und prüfe: Ergibt ${m} + ${s + m} wirklich ${s}?` : `Setze ein und prüfe: Ergibt ${s} − ${s + m} wirklich ${m}?`],
+        [(w) => w[0] === s / m, `Die Exponenten werden ${mal ? "addiert, nicht multipliziert" : "subtrahiert, nicht dividiert"}.`],
+      ],
+      tipps: ["Vergleiche nur die Exponenten. Welche Gleichung ergibt sich?", mal ? REGEL_MAL : REGEL_GETEILT,
+        mal ? `${hoch(11, 3)} · ${hoch(11, "?")} = ${hoch(11, 12)}: 3 + ? = 12, also ist der Platzhalter 9.`
+          : `${hoch(11, 12)} : ${hoch(11, "?")} = ${hoch(11, 3)}: 12 − ? = 3, also ist der Platzhalter 9.`],
+    };
+  },
+];
+
+const vermischtMittel = [
+  () => {
+    const b = ganz(2, 9), m = ganz(2, 7), x = aus([-5, -4, -3, -2, 2, 3, 4, 5]), mal = Math.random() < 0.6, s = mal ? m + x : m - x;
+    if (s === 0 || s === 1 || (x > 0 && s > 0)) return null;   // ohne Minus wäre die Aufgabe zu leicht
+    return {
+      variante: "platz",
       auftrag: "Ersetze den Platzhalter.",
       zeilen: [`${hoch(b, m)} ${mal ? "·" : ":"} ${feldHoch(b, 0)} = ${hoch(b, s)}`],
       loesung: [x],
@@ -670,10 +736,93 @@ const vermischt = {
       ],
       tipps: ["Vergleiche nur die Exponenten. Welche Gleichung ergibt sich?", mal ? REGEL_MAL : REGEL_GETEILT,
         mal ? `${hoch(11, 8)} · ${hoch(11, "?")} = ${hoch(11, 2)}: 8 + ? = 2, also ist der Platzhalter −6.`
-          : `${hoch(11, 8)} : ${hoch(11, "?")} = ${hoch(11, 2)}: 8 − ? = 2, also ist der Platzhalter 6.`],
+          : `${hoch(11, 2)} : ${hoch(11, "?")} = ${hoch(11, 8)}: 2 − ? = 8, also ist der Platzhalter −6.`],
     };
   },
-  3() {
+  () => {
+    const b = aus([2, 2, 3, 5, 10]), m = aus([-3, -2, -1, 2, 3]), n = ganz(2, 3), k = aus([-7, -5, -4, -3, 2, 3, 4, 5, 7]), s = m * n + k, wert = b ** Math.abs(s);
+    if (s > -2 || wert > 1000 || (m > 0 && k > 0)) return null;
+    return {
+      variante: "kette",
+      auftrag: MIT_WERT,
+      zeilen: [`(${hoch(b, m)})<sup>${n}</sup> · ${hoch(b, k)} = ${feldHoch(b, 0)} = ${BRUCHFELD(1)}`],
+      loesung: [s, 1, wert],
+      richtig: (w) => w[0] === s && bruchGleich(w[1], w[2], 1, wert),
+      fehler: [
+        [(w) => w[0] === m + n + k, `(${hoch(b, m)})<sup>${n}</sup> ist eine Potenz von einer Potenz. Hier werden die Exponenten multipliziert.`],
+        [(w) => w[0] === m * n * k, "Zwei Schritte, zwei Regeln: beim Potenzieren multiplizieren, beim Malnehmen gleicher Basen addieren."],
+        [(w) => w[0] === -s || w[0] === m * n - k, `Achte auf die Vorzeichen: Rechne ${zahl(m * n)} + ${klammer(k)}.`],
+        [(w) => w[1] * w[2] < 0, MINUS_IM_EXPONENTEN],
+        [(w) => bruchGleich(w[1], w[2], wert, 1), `${hoch(b, s)} ist der Kehrwert von ${hoch(b, -s)}. Vertausche Zähler und Nenner.`],
+        [(w) => bruchGleich(w[1], w[2], 1, b * -s), `${hoch(b, -s)} heißt nicht ${b} · ${-s}. Schreibe die Potenz als Produkt.`],
+      ],
+      tipps: ["Löse zuerst die Klammer auf. Welche Regel gilt dort, welche danach?", `${REGEL_HOCH} ${REGEL_MAL}`,
+        `(${hoch(7, -3)})<sup>2</sup> · ${hoch(7, 4)} = ${hoch(7, -6)} · ${hoch(7, 4)} = ${hoch(7, "−6 + 4")} = ${hoch(7, -2)} = ${bruch(1, 49)}`],
+    };
+  },
+  () => {
+    const [p, q] = aus(BRUECHE), m = ganz(2, 7), n = -ganz(2, 7), s = m + n, k = Math.abs(s);
+    if (k < 2 || k > 3) return null;
+    const z = s > 0 ? p ** k : q ** k, u = s > 0 ? q ** k : p ** k, basis = inKlammern(p, q);
+    return {
+      variante: "bruch",
+      auftrag: MIT_WERT,
+      zeilen: [`${basis}<sup>${m}</sup> · ${basis}<sup>${zahl(n)}</sup> = ${feldHoch(basis, 0)} = ${BRUCHFELD(1)}`],
+      loesung: [s, z, u],
+      richtig: (w) => w[0] === s && bruchGleich(w[1], w[2], z, u),
+      fehler: [
+        [(w) => w[0] === m * n, "Du hast die Exponenten multipliziert. Bei einem Produkt gleicher Basen werden sie addiert."],
+        [(w) => w[0] === m - n || w[0] === -s, `Achte auf das Vorzeichen: Rechne ${m} + (${zahl(n)}).`],
+        [(w) => w[1] * w[2] < 0, MINUS_IM_EXPONENTEN],
+        [(w) => bruchGleich(w[1], w[2], u, z), s < 0 ? "Der Exponent ist negativ. Er vertauscht Zähler und Nenner." : "Der Exponent ist positiv. Zähler und Nenner bleiben, wo sie sind."],
+        [(w) => bruchGleich(w[1], w[2], z, s > 0 ? q : p) || bruchGleich(w[1], w[2], s > 0 ? p : q, u), "Der Exponent gilt für den ganzen Bruch, also für Zähler und Nenner."],
+      ],
+      tipps: ["Beide Potenzen haben dieselbe Basis, auch wenn sie ein Bruch ist. Was machst du mit den Exponenten?",
+        `${REGEL_MAL} Bei negativem Exponenten bildest du den Kehrwert: ${inKlammern("a", "b")}<sup>−n</sup> = ${inKlammern("b", "a")}<sup>n</sup>.`,
+        s < 0 ? `${inKlammern(2, 9)}<sup>4</sup> · ${inKlammern(2, 9)}<sup>−6</sup> = ${inKlammern(2, 9)}<sup>−2</sup> = ${inKlammern(9, 2)}<sup>2</sup> = ${bruch(81, 4)}`
+          : `${inKlammern(2, 9)}<sup>6</sup> · ${inKlammern(2, 9)}<sup>−4</sup> = ${inKlammern(2, 9)}<sup>2</sup> = ${bruch(4, 81)}`],
+    };
+  },
+  () => {
+    const d = Number(aus(Object.keys(DEZIMAL))), k = DEZIMAL[d], n = ganz(2, k === 2 ? 6 : k === 10 ? 5 : k < 6 ? 4 : 2), wert = k ** n;
+    return {
+      variante: "dezimal",
+      auftrag: "Berechne den Potenzwert.",
+      zeilen: [`${hoch(d, -n)} = {0}`],
+      loesung: [wert],
+      fehler: [
+        [(w) => w[0] < 0, MINUS_IM_EXPONENTEN],
+        [(w) => gleich(w[0], d ** n), `Das ist der Wert von ${hoch(d, n)}. Der negative Exponent führt zum Kehrwert.`],
+        [(w) => w[0] === k, `Der Kehrwert von ${zahl(d)} ist ${k}. Potenziere ihn noch mit ${n}.`],
+        [(w) => w[0] === k * n, `${hoch(k, n)} heißt nicht ${k} · ${n}. Schreibe die Potenz als Produkt.`],
+      ],
+      tipps: [`Schreibe ${zahl(d)} als Bruch. Was macht der negative Exponent daraus?`,
+        `Bilde den Kehrwert und schreibe den Exponenten positiv: ${inKlammern(1, "a")}<sup>−n</sup> = ${hoch("a", "n")}.`,
+        `${hoch(0.125, -2)} = ${inKlammern(1, 8)}<sup>−2</sup> = ${hoch(8, 2)} = 64`],
+    };
+  },
+  () => {
+    const p = ganz(2, 4), q = ganz(2, 4), m = ganz(2, 9) * aus([1, -1]), n = ganz(2, 9) * aus([1, -1]), z = p * q, e = m + n;
+    if (z > 9 || e === 0 || (m > 0 && n > 0)) return null;
+    return {
+      variante: "norm",
+      auftrag: "Berechne. Gib das Ergebnis in Normdarstellung an.",
+      zeilen: [`(${zehner(p, m)}) · (${zehner(q, n)}) = ${NORMFELD}`],
+      loesung: [z, e],
+      fehler: [
+        nichtNorm(z, e),
+        [(w) => w[0] === p + q && p + q !== z, "Die Zahlen vor den Zehnerpotenzen werden multipliziert, nicht addiert."],
+        [(w) => w[1] === m * n, "Die Zehnerpotenzen haben die gleiche Basis. Beim Multiplizieren werden die Exponenten addiert."],
+        [(w) => w[1] === m - n || w[1] === -e, `Achte auf die Vorzeichen: Rechne ${zahl(m)} + ${klammer(n)}.`],
+      ],
+      tipps: ["Ordne um: Verrechne zuerst die Zahlen, dann die Zehnerpotenzen.", REGEL_MAL,
+        `(${zehner(1.5, 12)}) · (${zehner(6, -15)}) = 9 · ${hoch("10", "12 + (−15)")} = ${zehner(9, -3)}`],
+    };
+  },
+];
+
+const vermischtSchwer = [
+  () => {
     const b = aus([2, 3, 4, 5, 10]), d = ganz(2, b === 2 ? 5 : b === 10 ? 3 : 2), n = ganz(2, 5), m = n + d, c = ganz(2, 9), plus = Math.random() < 0.6;
     const p = b ** d, wert = plus ? p + c * c : p - c * c;
     if (b === c || (!plus && wert <= 0)) return null;
@@ -694,7 +843,66 @@ const vermischt = {
           : `${hoch(12, 9)} : ${hoch(12, 7)} − ${hoch(11, 2)} = ${hoch(12, 2)} − ${hoch(11, 2)} = 144 − 121 = 23`],
     };
   },
-};
+  () => {
+    const v = aus(["a", "b", "x", "y"]), k = ganz(2, 9) * aus([1, 1, -1]), m = aus([-4, -3, -2, 2, 3, 4]), n = aus([-9, -7, -5, -4, -3, 3, 4, 5, 7, 9]), s = 2 * m + n;
+    if (s === 0 || s === 1 || (m > 0 && n > 0)) return null;
+    return {
+      variante: "variable",
+      auftrag: SO_WEIT,
+      zeilen: [`(${zahl(k)}${hoch(v, m)})<sup>2</sup> · ${hoch(v, n)} = {0}${feldHoch(v, 1)}`],
+      loesung: [k * k, s],
+      fehler: [
+        [(w) => w[0] === k || w[0] === 2 * k, `Das Quadrat gilt für die ganze Klammer, auch für die Vorzahl: Rechne ${klammer(k)} · ${klammer(k)}.`],
+        [(w) => w[0] === -k * k, "Minus mal minus ergibt plus."],
+        [(w) => w[1] === m + 2 + n, `Beim Potenzieren einer Potenz multiplizierst du die Exponenten: Rechne zuerst ${zahl(m)} · 2.`],
+        [(w) => w[1] === m + n, "Das Quadrat gilt für die ganze Klammer, also auch für die Potenz."],
+        [(w) => w[1] === 2 * m - n || w[1] === -s, `Achte auf die Vorzeichen: Rechne ${zahl(2 * m)} + ${klammer(n)}.`],
+      ],
+      tipps: ["Löse zuerst die Klammer auf. Wofür gilt das Quadrat?", `${REGEL_HOCH} ${REGEL_MAL}`,
+        `(−11${hoch("c", -6)})<sup>2</sup> · ${hoch("c", 8)} = 121${hoch("c", -12)} · ${hoch("c", 8)} = 121${hoch("c", -4)}`],
+    };
+  },
+  () => {
+    const b = aus([2, 2, 3, 4, 5, 10]), m = ganz(1, 2), n = m + ganz(1, b === 2 ? 3 : 1), plus = Math.random() < 0.6, u = b ** n, z = b ** (n - m) + (plus ? 1 : -1);
+    if (z === 1 && m === 1 && n === 2) return null;
+    return {
+      variante: "summe",
+      auftrag: "Berechne.",
+      zeilen: [`${hoch(b, -m)} ${plus ? "+" : "−"} ${hoch(b, -n)} = ${BRUCHFELD(0)}`],
+      loesung: [z, u],
+      richtig: (w) => bruchGleich(w[0], w[1], z, u),
+      fehler: [
+        [(w) => plus && bruchGleich(w[0], w[1], 1, b ** (m + n)), "Die Exponenten darfst du nur beim Multiplizieren addieren. Hier steht eine Summe."],
+        [(w) => plus && bruchGleich(w[0], w[1], 2, b ** m + b ** n), "Zähler und Nenner werden nicht einzeln addiert. Bringe beide Brüche auf den gleichen Nenner."],
+        [(w) => bruchGleich(w[0], w[1], -z, u), MINUS_IM_EXPONENTEN],
+        [(w) => w[1] === u && w[0] === (plus ? 2 : 0), `Erweitere ${bruch(1, b ** m)} zuerst auf den Nenner ${u}.`],
+      ],
+      tipps: ["Hier hilft kein Potenzgesetz. Schreibe beide Potenzen als Bruch.", `${REGEL_NEGATIV} Bringe die Brüche dann auf den gleichen Nenner.`,
+        plus ? `${hoch(6, -1)} + ${hoch(6, -2)} = ${bruch(1, 6)} + ${bruch(1, 36)} = ${bruch(6, 36)} + ${bruch(1, 36)} = ${bruch(7, 36)}`
+          : `${hoch(6, -1)} − ${hoch(6, -2)} = ${bruch(1, 6)} − ${bruch(1, 36)} = ${bruch(6, 36)} − ${bruch(1, 36)} = ${bruch(5, 36)}`],
+    };
+  },
+  () => {
+    const p = ganz(4, 9), m = ganz(2, 7) * aus([1, -1, -1]), z = p * p / 10, e = 2 * m + 1;
+    return {
+      variante: "normhoch",
+      auftrag: "Berechne. Gib das Ergebnis in Normdarstellung an.",
+      zeilen: [`(${zehner(p, m)})<sup>2</sup> = ${NORMFELD}`],
+      loesung: [z, e],
+      fehler: [
+        nichtNorm(z, e),
+        [(w) => w[0] === z && w[1] === 2 * m, `Der Exponent passt noch nicht: ${p * p} = ${zehner(z, 1)}. Verrechne diese Zehnerpotenz mit.`],
+        [(w) => w[1] === m + 2 || w[1] === m + 3, `Beim Potenzieren einer Potenz werden die Exponenten multipliziert: Rechne ${zahl(m)} · 2.`],
+        [(w) => gleich(w[0], 2 * p) || gleich(w[0], p / 5) || w[0] === p, `Das Quadrat gilt für die ganze Klammer: Rechne auch ${p} · ${p}.`],
+        [(w) => w[0] === z && w[1] === -e, "Prüfe das Vorzeichen des Exponenten."],
+      ],
+      tipps: ["Wofür gilt das Quadrat? Potenziere beide Teile der Klammer.", `${REGEL_HOCH} Bringe das Ergebnis danach in Normdarstellung.`,
+        `(${zehner(12, -8)})<sup>2</sup> = 144 · ${hoch("10", -16)} = ${zehner(1.44, -14)}`],
+    };
+  },
+];
+
+const vermischt = { 1: () => aus(vermischtLeicht)(), 2: () => aus(vermischtMittel)(), 3: () => aus(vermischtSchwer)() };
 
 export const TYPEN = {
   holzfaeller: { titel: "Gleiche Basis multiplizieren", stufen: malnehmen },
@@ -705,5 +913,5 @@ export const TYPEN = {
   turm: { titel: "Normdarstellung", stufen: norm },
   wache: { titel: "Größen und Vorsilben", stufen: vorsilben },
   werfer: { titel: "Potenzwerte vergleichen", stufen: vergleichen },
-  ausbau: { titel: "Vermischte Übungen", stufen: vermischt },
+  ausbau: { titel: "Vermischte Übungen", gemischt: true, stufen: vermischt },
 };

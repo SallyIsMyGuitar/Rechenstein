@@ -6,8 +6,15 @@ const el = (id) => document.getElementById(id);
 const fenster = el("aufgabe"), felder = el("aufgabe-zeilen"), haupt = el("aufgabe-haupt"), tippKnopf = el("aufgabe-tipp");
 const TIPPNAMEN = ["Denkanstoß", "Regel", "Vorgerechnet"];
 const LAENGE = 8;
+const zuletzt = new Map();   // je Aufgabentyp die letzten Aufgaben, damit sich Zahlen und Aufgabenarten nicht häufen
 
-let lauf = null;      // { typ, stufe, geloest, weiter }
+// Beim Ausbau wechseln die Aufgabenarten ständig, sonst kommt dieselbe Art höchstens zweimal nacheinander.
+function frische(typ) {
+  const alt = zuletzt.get(typ) ?? [], arten = alt.map((a) => a.variante);
+  return { vorher: alt[0] ?? null, meiden: typ.gemischt ? arten : arten[0] === arten[1] ? arten.slice(0, 1) : [] };
+}
+
+let lauf = null;      // siehe aufgabeStellen
 let aufgabe = null;
 let eingaben = [], falsch = [], aktiv = 0, tipps = 0, fehlversuche = 0, zustand = "offen";   // offen, tipp3, geloest
 
@@ -20,6 +27,7 @@ function melden(html, art = "") {
 
 function zeigen(optionen) {
   aufgabe = stellen(lauf.typ, lauf.stufe, optionen);
+  zuletzt.set(lauf.typ, [aufgabe, ...(zuletzt.get(lauf.typ) ?? [])].slice(0, 2));
   eingaben = (aufgabe.loesung ?? []).map(() => "");
   falsch = [];
   aktiv = tipps = fehlversuche = 0;
@@ -54,7 +62,10 @@ function auffrischen() {
     f.classList.toggle("stimmt", zustand === "geloest");
   }
   haupt.textContent = { offen: "Prüfen", tipp3: "Neue Zahlen", geloest: lauf.knopf }[zustand];
-  haupt.hidden = zustand === "offen" && Boolean(aufgabe.wahl);
+  const lohn = zustand === "geloest" && Boolean(lauf.lohn);
+  haupt.hidden = lohn || (zustand === "offen" && Boolean(aufgabe.wahl));
+  el("aufgabe-lohn").hidden = !lohn;
+  el("tasten").hidden = lohn;
   tippKnopf.hidden = zustand !== "offen";
   tippKnopf.textContent = tipps ? `Tipp ${tipps + 1} von 3` : "Tipp";
   el("tasten").inert = zustand !== "offen";
@@ -66,6 +77,7 @@ function tippGeben() {
   p.innerHTML = `<strong>${TIPPNAMEN[tipps]}</strong> ${aufgabe.tipps[tipps]}`;
   el("aufgabe-tipps").append(p);
   tipps += 1;
+  lauf.tipp?.();
   if (tipps === 3) {
     zustand = "tipp3";
     melden("Sieh dir das Beispiel in Ruhe an. Danach bekommst du dieselbe Art Aufgabe mit neuen Zahlen.");
@@ -82,7 +94,7 @@ function auswerten(werte, knopf) {
     knopf?.classList.add("stimmt");
     melden(`<strong>Richtig.</strong> ${lauf.geloest(tipps, aufgabe.wahl ? fehlversuche + 1 : 1)}`, "gut");
     auffrischen();
-    haupt.focus({ preventScroll: true });
+    (lauf.lohn ? el("aufgabe-lohn").firstChild : haupt).focus({ preventScroll: true });
     return;
   }
   fehlversuche += 1;
@@ -101,7 +113,7 @@ function auswerten(werte, knopf) {
 }
 
 function hauptAktion() {
-  if (zustand === "geloest") return schliessen(true);
+  if (zustand === "geloest") return lauf.lohn ? undefined : schliessen(true);
   if (zustand === "tipp3") return zeigen({ vorher: aufgabe, gleicheArt: true });
   if (aufgabe.wahl) return;
   const leer = eingaben.findIndex((s) => Number.isNaN(alsZahl(s)));
@@ -135,12 +147,24 @@ function schliessen(weiter) {
 }
 
 // titel: wofür die Aufgabe ist, knopf: Beschriftung nach der Lösung,
-// geloest(tipps): wird bei richtiger Antwort gerufen und liefert den Text zum Meisterbrief, weiter(): danach.
+// geloest(tipps, versuche): wird bei richtiger Antwort gerufen und liefert den Text dazu, weiter(): danach.
+// tipp(): bei jedem Tipp. lohn: [{ text, tun() }] ersetzt den Knopf nach der Lösung durch eine Auswahl.
 export function aufgabeStellen(auftrag) {
   lauf = auftrag;
   el("aufgabe-titel").textContent = auftrag.titel;
   el("aufgabe-typ").textContent = auftrag.typ.titel;
-  zeigen({});
+  el("aufgabe-lohn").replaceChildren(...(auftrag.lohn ?? []).map(({ text, tun }) => {
+    const k = document.createElement("button");
+    k.type = "button";
+    k.className = "start";
+    k.textContent = text;
+    k.addEventListener("click", () => {
+      fenster.close();
+      tun();
+    });
+    return k;
+  }));
+  zeigen(frische(auftrag.typ));
   anhalten(true);
   fenster.showModal();
 }
@@ -148,7 +172,7 @@ export function aufgabeStellen(auftrag) {
 fenster.addEventListener("close", () => anhalten(false));
 fenster.addEventListener("cancel", (e) => {
   e.preventDefault();
-  schliessen(zustand === "geloest");
+  if (zustand !== "geloest" || !lauf.lohn) schliessen(zustand === "geloest");
 });
 el("aufgabe-zu").addEventListener("click", () => schliessen(false));
 tippKnopf.addEventListener("click", tippGeben);
@@ -168,7 +192,7 @@ const SONDER = { "-": "minus", ",": "komma", ".": "komma", Backspace: "weg", Arr
 fenster.addEventListener("keydown", (e) => {
   const t = /^\d$/.test(e.key) ? e.key : SONDER[e.key];
   if (t) taste(t);
-  else if (e.key === "Enter" && !e.target.closest(".antwort, #aufgabe-zu, #aufgabe-tipp")) hauptAktion();
+  else if (e.key === "Enter" && !e.target.closest(".antwort, #aufgabe-zu, #aufgabe-tipp, #aufgabe-lohn")) hauptAktion();
   else return;
   e.preventDefault();
 });

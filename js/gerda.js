@@ -20,7 +20,7 @@ export const vonGerda = (id) => id.startsWith("k");
 // des Spielers ist ein Zug. Dazu passt sie ihre Stärke an die mittlere Zeit je Zug an, damit eine Partie
 // bei schnellem und bei langsamem Rechnen ungefähr gleich lang dauert.
 const TEMPO = [
-  { bis: 48, verstaerkung: 3, ueberfall: 5, drei: 12 },         // drei: ab diesem Zug bis zu 3 Einheiten je Turm
+  { bis: 42, verstaerkung: 3, ueberfall: 5, drei: 14 },         // drei: ab diesem Zug bis zu 3 Einheiten je Turm
   { bis: 68, verstaerkung: 4, ueberfall: 6, drei: Infinity },
   { bis: Infinity, verstaerkung: 7, ueberfall: 8, drei: Infinity },
 ];

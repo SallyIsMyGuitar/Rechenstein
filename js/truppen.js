@@ -8,15 +8,16 @@ import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
 
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
 export const ARTEN = {
-  wache: { name: "Nahkampf", kosten: { holz: 4, brot: 6 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
-  werfer: { name: "Fernkampf", kosten: { holz: 6, brot: 6 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
+  wache: { name: "Nahkampf", kosten: { holz: 4, brot: 4 }, leben: 5, weite: 44, pause: [1.1, 1.5], chance: 0.46 },
+  werfer: { name: "Fernkampf", kosten: { holz: 6, brot: 4 }, leben: 3, weite: 230, pause: [1.1, 1.6], chance: 0.72 },
 };
-const TEMPO = 74;
+const TEMPO = 84;
 export const FLUGZEIT = 0.7;
 const SICHT = 240, WACHKREIS = 290;    // wer unterwegs ist, sieht so weit; Wachen schützen den Umkreis ihres Postens
 const AM_TURM = 125;                   // so nah gilt eine Einheit als am Turm
 const EINNAHME = 3;                    // Sekunden, bis ein Turm ohne Verteidigung den Besitzer wechselt
 const ERHOLUNG = 9;                    // Sekunden je Leben am eigenen Turm
+export const AUFBRUCH = 10;              // so viele Sekunden sammelt sich ein Überfall sichtbar an Gerdas Burg
 const ABSTAND = 26;                    // so viel Platz lassen sich Kämpfende
 export const HEIM = "heim";
 
@@ -30,7 +31,7 @@ const istZahl = (n) => Number.isFinite(n);
 
 export const neueEinheit = (stand, art, mein, [x, y], posten, leben = ARTEN[art].leben) => {
   stand.nummer += 1;
-  const e = { nr: stand.nummer, art, mein, leben, x, y, posten, platz: freierPlatz(stand, posten, mein), weg: null, pause: 0.6, kampf: false, daheim: false };
+  const e = { nr: stand.nummer, art, mein, leben, x, y, posten, platz: freierPlatz(stand, posten, mein), weg: null, pause: 0.6, start: 0, schwung: Math.random(), kampf: false, daheim: false };
   stand.einheiten.push(e);
   return e;
 };
@@ -54,13 +55,13 @@ export function truppenLesen(stand, alt, gibtEs) {
       if (!Object.hasOwn(ARTEN, e?.art) || !istZahl(e.x) || !istZahl(e.y) || !(e.leben > 0)) continue;
       if (e.posten !== HEIM && !vonGerda(String(e.posten)) && !gibtEs(e.posten) && !Object.hasOwn(stand.sammel, e.posten)) continue;
       if (vonGerda(String(e.posten)) && !ZIELE.some((k) => k.id === e.posten)) continue;
-      neueEinheit(stand, e.art, e.mein === true, [e.x, e.y], e.posten, Math.min(e.leben, ARTEN[e.art].leben));
+      neueEinheit(stand, e.art, e.mein === true, [e.x, e.y], e.posten, Math.min(e.leben, ARTEN[e.art].leben)).start = e.start > 0 ? Math.min(e.start, AUFBRUCH) : 0;
     }
   }
   return stand;
 }
-export const truppenSichern = (stand) => stand.einheiten.map(({ art, mein, leben, x, y, posten }) =>
-  ({ art, mein, leben: Math.round(leben * 10) / 10, x: Math.round(x), y: Math.round(y), posten }));
+export const truppenSichern = (stand) => stand.einheiten.map(({ art, mein, leben, x, y, posten, start }) =>
+  ({ art, mein, leben: Math.round(leben * 10) / 10, x: Math.round(x), y: Math.round(y), posten, ...(start > 0 && { start: Math.ceil(start) }) }));
 
 // welt: { turm(id) Ort eines eigenen Turms oder undefined, weg(von, nach), melde(art, daten) }
 export function truppen(stand, welt) {
@@ -118,7 +119,9 @@ export function truppen(stand, welt) {
   }
 
   function angreifen(e, g) {
-    const art = ARTEN[e.art], trifft = Math.random() < art.chance;
+    const art = ARTEN[e.art], trifft = e.schwung + art.chance >= 1;
+    // Treffer kommen in gleichmäßiger Folge statt in Glückssträhnen. Zufällig sind nur der Anfang und die Pausen.
+    e.schwung += art.chance - (trifft ? 1 : 0);
     e.pause = zufallAus(art.pause);
     if (e.art === "werfer") {
       fluege.push({ rest: FLUGZEIT, von: e.nr, an: g.nr, trifft });
@@ -151,6 +154,10 @@ export function truppen(stand, welt) {
       return;
     }
     e.blick = null;
+    if (e.start > 0) {
+      e.start -= dt;
+      return;
+    }
     const hin = ziel(e);
     if (fern(e.x, e.y, ...hin) < 1) {
       e.weg = null;
@@ -215,6 +222,11 @@ export function truppen(stand, welt) {
     gehoertMir,
     fluege: () => fluege,
     einnahme: (id) => (einnahme[id] ?? 0) / EINNAHME,
+    // Sekunden, bis eine Einheit ohne Aufenthalt am Ziel ist
+    ankunft(e) {
+      const punkte = [[e.x, e.y], ...(e.weg ?? welt.weg([e.x, e.y], ziel(e)).slice(1))];
+      return Math.max(0, e.start) + punkte.slice(1).reduce((s, p, i) => s + fern(...punkte[i], ...p), 0) / TEMPO;
+    },
     kaempft: (posten) => stand.einheiten.some((e) => e.posten === posten && e.kampf),
     // Schickt Einheiten zu einem Turm oder an einen freien Ort.
     schicken(einheiten, nach) {

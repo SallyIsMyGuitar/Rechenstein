@@ -1,6 +1,6 @@
 // Darstellung und Steuerung der Truppen und der Türme von Gerda. Die Regeln stehen in truppen.js und gerda.js.
 import { GERDATUERME, GERDABURG, ZIELE, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
-import { ARTEN, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
+import { ARTEN, AUFBRUCH, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
 import { begehbar } from "./wege.js";
 import { KARTE } from "./karte.js";
 import { figur } from "./figuren.js";
@@ -10,9 +10,9 @@ export const truppText = (einheiten) => Object.entries(ARTEN)
   .map(([art, a]) => [einheiten.filter((e) => e.art === art).length, a.name]).filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
 
 // spiel: { rahmen, ebene, bild, bilder, ordner, jahr, eigene(), turmName(id), turmInfo(id), banner(turm, neu), weg(von, nach), dorfplatz, blick, tafel,
-//          tafelText, arten, melden, warnen, geaendert(), gewaehlt(), sekunden(), sieg() }
+//          tafelText, arten, melden, wichtig, zaehlen(was), warnen, geaendert(), gewaehlt(), sekunden(), sieg() }
 export function feld(spiel, stand) {
-  const { ebene, melden, jahr, turmName } = spiel;
+  const { ebene, melden, wichtig, jahr, turmName } = spiel;
   const eigenerTurm = (id) => spiel.eigene().find((t) => t.id === id);
   const regeln = truppen(stand, { turm: (id) => eigenerTurm(id)?.ort, weg: spiel.weg, melde: (art, daten) => ereignis[art]?.(daten) });
 
@@ -111,25 +111,27 @@ export function feld(spiel, stand) {
     aufgerieben({ mein, posten, angriff }) {
       if (mein && angriff) {
         stand.nachsicht = NACHSICHT;
-        melden(jahr.verloren);
-      } else if (mein) melden(`${stand.sammel[posten] ? "Deine Truppe" : `Deine Truppe an ${turmName(posten)}`} ${jahr.vertrieben}.`);
-      else if (angriff) melden(`Angriff auf ${turmName(posten)} abgewehrt.`);
+        wichtig(jahr.verloren);
+      } else if (mein) wichtig(`${stand.sammel[posten] ? "Deine Truppe" : `Deine Truppe an ${turmName(posten)}`} ${jahr.vertrieben}.`);
+      else if (angriff) {
+        spiel.zaehlen("abgewehrt");
+        wichtig(`Überfall abgewehrt. ${turmName(posten)} bleibt in deiner Hand.`, "gut");
+      }
     },
     abzug() { melden("Gerdas Truppe findet keinen Gegner mehr und zieht ab."); },
     turm({ id, mein }) {
       if (id === burg.id) {
         stand.sieg = true;
         burgZeigen(true);
-        melden("Gewonnen. Gerdas Burg gehört jetzt dir.");
-        spiel.geaendert();
         return spiel.sieg();
       }
       turmZeigen(tuerme.get(id), true);
       const name = GERDATUERME.find((k) => k.id === id).name;
-      if (mein) melden(`Gewonnen. Gerdas ${name} gehört jetzt dir.`);
+      spiel.zaehlen(mein ? "erobert" : "verloren");
+      if (mein) wichtig(`${name} erobert. Er gehört jetzt dir.`, "gut");
       else {
         stand.nachsicht = NACHSICHT;
-        melden(`Gerda hat sich den ${name} zurückgeholt.`);
+        wichtig(`${name} verloren. Er gehört jetzt wieder Gerda.`);
       }
       spiel.geaendert();
     },
@@ -151,7 +153,7 @@ export function feld(spiel, stand) {
   let wahl = null;
   const istGewaehlt = (e) => Boolean(wahl) && e.mein && e.posten === wahl.posten && (!wahl.art || e.art === wahl.art);
   const gewaehlte = () => stand.einheiten.filter(istGewaehlt);
-  const ortName = (posten) => (stand.sammel[posten] ? "Truppe" : turmName(posten));
+  const ortName = (posten) => (stand.sammel[posten] ? "Truppe im Feld" : turmName(posten));
 
   function waehlen(posten, art = null) {
     const da = posten ? amPosten(stand, posten, true) : [];
@@ -184,6 +186,8 @@ export function feld(spiel, stand) {
 
   function schicken(einheiten, nach) {
     let mit = einheiten;
+    if (!mit.length) return waehlen(null);
+    const von = ortName(mit[0].posten);
     if (typeof nach === "string") {
       if (einheiten.every((e) => e.posten === nach)) return waehlen(null);
       if (regeln.gehoertMir(nach)) {
@@ -196,13 +200,15 @@ export function feld(spiel, stand) {
     waehlen(null);
     melden(typeof nach !== "string" ? "Die Truppe ist unterwegs."
       : regeln.gehoertMir(nach) ? `Die Truppe verstärkt: ${turmName(nach)}.${mit.length < einheiten.length ? " Für alle war kein Platz." : ""}`
-      : `Angriff auf ${turmName(nach)}: ${truppText(mit)}.`);
+      : `Angriff von ${von} auf ${turmName(nach)}: ${truppText(mit)}.`);
     spiel.geaendert();
   }
 
   function turmAntippen(id, ereignisDom) {
     if (!wahl) return spiel.turmInfo(id);
     ereignisDom.stopPropagation();
+    // Vor einem Angriff zeigt ein Fenster, wer von wo nach wo geht.
+    if (vonGerda(id) && !regeln.gehoertMir(id)) return spiel.turmInfo(id, { ...wahl });
     schicken(gewaehlte(), id);
   }
   spiel.rahmen.addEventListener("click", (e) => {
@@ -244,7 +250,9 @@ export function feld(spiel, stand) {
   const unterwegs = () => stand.einheiten.find((e) => !e.mein && e.posten !== HEIM && regeln.gehoertMir(e.posten));
   let warnung = "";
   function lageZeigen() {
-    const e = unterwegs(), text = e ? `Überfall auf ${turmName(e.posten)}` : "";
+    const e = unterwegs(), alle = e ? amPosten(stand, e.posten, false) : [];
+    const rest = e ? Math.ceil(Math.min(...alle.map((a) => regeln.ankunft(a)))) : 0;
+    const text = !e ? "" : `Überfall auf ${turmName(e.posten)} ${alle.some((a) => a.kampf) || rest < 1 ? "läuft" : `in ${rest} s`}: ${truppText(alle)}`;
     if (text !== warnung) spiel.warnen(warnung = text);
     for (const t of tuerme.values()) {
       const n = amPosten(stand, t.id, Boolean(stand.erobert[t.id])).length;
@@ -260,7 +268,9 @@ export function feld(spiel, stand) {
 
   return {
     turm: ziel,
+    ortName,
     platzFuer,
+    kampf: () => stand.einheiten.some((e) => e.mein && e.kampf),
     kaempft: regeln.kaempft,
     waehlt: () => Boolean(wahl),
     waehlen,
@@ -269,17 +279,17 @@ export function feld(spiel, stand) {
     naechste(id) {
       const [x, y] = ziel(id).ort;
       const e = stand.einheiten.filter((a) => a.mein).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-      return e && { posten: e.posten, name: ortName(e.posten), einheiten: amPosten(stand, e.posten, true) };
+      return e && { posten: e.posten, art: null };
     },
-    angreifen(id) { schicken(this.naechste(id).einheiten, id); },
+    truppeVon: ({ posten, art }) => amPosten(stand, posten, true).filter((e) => !art || e.art === art),
+    angreifen(id, truppe) { schicken(this.truppeVon(truppe), id); },
     ausbilden(id, art) { neueEinheit(stand, art, true, spiel.dorfplatz, id); },
     raeumen: regeln.freistellen.bind(regeln),
     zug() {
       for (const a of zugZaehlen(stand, spiel.sekunden(), spiel.eigene())) {
         if (a.art === "verstaerkt") neueEinheit(stand, a.einheit, false, KARTE.gerdaburg, a.turm);
         else if (!unterwegs()) {
-          a.truppe.forEach((art, i) => neueEinheit(stand, art, false, [KARTE.gerdaburg[0] - i * 26, KARTE.gerdaburg[1] + i * 14], a.ziel));
-          melden(`Gerda schickt ${mehrzahl(a.truppe.length, "Einheit", "Einheiten")} los. Ziel: ${turmName(a.ziel)}.`);
+          a.truppe.forEach((art, i) => neueEinheit(stand, art, false, [KARTE.gerdaburg[0] - i * 26, KARTE.gerdaburg[1] + i * 14], a.ziel).start = AUFBRUCH);
         }
       }
     },

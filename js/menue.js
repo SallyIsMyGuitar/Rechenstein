@@ -154,7 +154,8 @@ function neuePartie() {
 
 el("start").addEventListener("click", () => {
   const alt = laden("partie", null);
-  const anzahl = Array.isArray(alt?.bauten) ? alt.bauten.length : 0;
+  // Gewonnene Partien aus früheren Versionen lassen sich nicht fortsetzen.
+  const anzahl = Array.isArray(alt?.bauten) && !alt.gerda?.erobert?.kb ? alt.bauten.length : 0;
   if (!anzahl) return neuePartie();
   el("weiter-text").textContent =
     `${beschreibung(pruefen(alt.wahl))}, ${anzahl} Gebäude. Beim Neubeginn geht dieses Dorf verloren.`;

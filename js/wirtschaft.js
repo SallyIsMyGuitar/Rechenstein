@@ -1,7 +1,7 @@
 // Rechenregeln der Wirtschaft, ohne Darstellung. Alle Zahlen zum Abstimmen des Tempos stehen hier.
 export const ROHSTOFFE = { holz: "Holz", stein: "Stein", brot: "Brot" };
 
-export const START = { holz: 60, stein: 14, brot: 0 };
+export const START = { holz: 60, stein: 22, brot: 0 };
 
 export const KOSTEN = {
   holzfaeller: { holz: 10 },
@@ -21,11 +21,15 @@ export const AUSBAUKOSTEN = {
 };
 
 // Sekunden je Stück, ohne und mit Ausbau
-const DAUER = { holzfaeller: ["holz", 3.6, 2.2], steinbruch: ["stein", 3.6, 2.2], baeckerei: ["brot", 4.5, 2.8] };
+const DAUER = { holzfaeller: ["holz", 3.6, 2.2], steinbruch: ["stein", 3, 1.85], baeckerei: ["brot", 3.75, 2.35] };
 // Die Burg liefert immer etwas Holz. So kommt jedes Dorf aus eigener Kraft wieder auf die Beine.
 const BURG = ["holz", 6];
 // So viele Bäckereien versorgt ein Feld oder eine Mühle, ohne und mit Ausbau.
 export const VERSORGT = { feld: [1, 2], muehle: [2, 4] };
+
+// Lohn für eine freiwillige Bonusaufgabe, zur Wahl. Die Pause in Spielsekunden hält Gebäude wichtiger als Bonusaufgaben.
+export const BONUS = { holz: 5, stein: 4, brot: 3 };
+export const BONUSPAUSE = 35;
 
 export const fehlend = (vorrat, kosten) =>
   Object.fromEntries(Object.entries(kosten).filter(([r, n]) => vorrat[r] < n).map(([r, n]) => [r, n - vorrat[r]]));

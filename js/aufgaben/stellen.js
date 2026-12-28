@@ -5,13 +5,15 @@ const stimmtFeld = (a, w, i) => gleich(w[i], a.loesung[i]);
 const stimmt = (a, w) => (a.richtig ? a.richtig(w) : a.loesung.every((_, i) => stimmtFeld(a, w, i)));
 
 // vorher: letzte Aufgabe. Es kommen nie dieselben Zahlen, mit gleicheArt bleibt die Aufgabenart erhalten.
-export function stellen(typ, stufe, { vorher = null, gleicheArt = false } = {}) {
-  for (;;) {
+// meiden: zuletzt gestellte Aufgabenarten, sie kommen nur wieder dran, wenn sich keine andere findet.
+export function stellen(typ, stufe, { vorher = null, gleicheArt = false, meiden = [] } = {}) {
+  for (let versuch = 0; ; versuch += 1) {
     const a = typ.stufen[stufe]();
     if (!a) continue;
     // Träfe ein typischer Fehler zufällig die Lösung, wären die Zahlen ungeeignet.
     if (!a.wahl && a.fehler.some(([wenn]) => wenn(a.loesung))) continue;
     if (vorher && a.zeilen.join() === vorher.zeilen.join() && a.frage === vorher.frage) continue;
+    if (versuch < 60 && a.variante && meiden.includes(a.variante)) continue;
     if (vorher && gleicheArt && a.variante !== vorher.variante) continue;
     return a;
   }
