@@ -18,7 +18,8 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
 - `js/truppen.js`: Regeln für Bewegung, Nah- und Fernkampf und das Einnehmen von Türmen; hier stehen Kosten und Stärke der Truppen
-- `js/gerda.js`: Gerdas Türme, ihre Burg und ihre Antworten auf das Spieltempo, hier wird die Stärke des Gegners eingestellt
+- `js/gerda.js`: Gerdas Turmplätze, ihr Bauplan und ihr Tempo, hier wird die Stärke des Gegners eingestellt
+- `js/gerdadorf.js`: Gerdas Wirtschaft und Bauen, mit denselben Vorräten, Kosten und Erträgen wie im eigenen Dorf
 - `js/feld.js`: Darstellung und Steuerung der Truppen
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
 - `js/gebiet.js`: Einfluss beider Dörfer, der ohne feste Grenze ineinander übergeht
@@ -31,6 +32,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 
 ## Regeln zum Lernen
 
+- Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten. Gerda handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Langes Rechnen bringt ihr keinen Vorsprung.
 - Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei (Meisterbrief). Bei Truppen folgt nach je drei freien Einheiten eine Wiederholung, während eines Kampfes spätestens nach fünf (`js/spiel.js`).
 - Bonusaufgaben bringen 5 Holz, 4 Stein oder 3 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`).
 - Mit der Eroberung von Gerdas Burg endet die Partie. Der Spielstand wird dabei gelöscht.

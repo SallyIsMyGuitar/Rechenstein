@@ -13,7 +13,8 @@ import {
   ROHSTOFFE, START, BONUS, BONUSPAUSE, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
-import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, gerdasTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { dorfLesen } from "./gerdadorf.js";
 import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
@@ -58,6 +59,7 @@ const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
 // Selbst gebaute, fertige Türme
 const eigeneTuerme = () => [...bauten.values()].filter((b) => b.typ === "turm" && !b.imBau);
 const stand = truppenLesen(standLesen(partie?.gerda), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
+stand.dorf = dorfLesen(partie?.gerda?.dorf);
 const statistik = Object.fromEntries(Object.keys(TYPEN).map((typ) => [typ, [0, 1].map((i) => Number(partie?.statistik?.[typ]?.[i]) || 0)]));
 // frei: Einheiten ohne Aufgabe seit der letzten Wiederholung, pause: Sekunden bis zur nächsten Bonusaufgabe
 const zaehler = Object.fromEntries(["tipps", "bonus", "wiederholt", "frei", "pause", "einheiten", "erobert", "verloren", "abgewehrt"]
@@ -70,9 +72,9 @@ const sichern = () => {
 
 // Eigener Einfluss an einem Ort, 0 bis 1. Neu berechnet, sobald sich ein Turm ändert.
 let land = null;
-const landNeu = () => { land = einfluss(meineTuerme(stand, eigeneTuerme()).map((t) => t.ort), GERDATUERME.filter((k) => !stand.erobert[k.id]).map((k) => k.ort)); };
+const landNeu = () => { land = einfluss(meineTuerme(stand, eigeneTuerme()).map((t) => t.ort), gerdasTuerme(stand).map((k) => k.ort)); };
 landNeu();
-const weg = (von, nach) => wegSuchen(von, nach, [...bauten.values()].map((b) => b.ort));
+const weg = (von, nach) => wegSuchen(von, nach, [...bauten.values(), ...stand.dorf.bauten.filter((b) => b.typ !== "turm")].map((b) => b.ort));
 
 // ---------- Darstellung ----------
 function bild(name, [x, y], klasse = "", m = BILDER[name], ordner = ORDNER) {
@@ -112,13 +114,18 @@ function gebaeudeZeigen(bau, neu) {
   const { typ, ort } = bau, g = GEBAEUDE[typ];
   bau.teile.push(bild(typ, ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`), ...rauch(ort, g.rauch));
   if (bau.ausbau) bannerZeigen(bau, neu);
-  if (!g.tier) return;
+  if (g.tier) pendler(bau, KARTE.dorfplatz);
+}
+
+// Ein Tier, das zwischen seinem Gebäude und einem Platz im Dorf pendelt
+function pendler(bau, platz) {
+  const { typ, ort } = bau, g = GEBAEUDE[typ];
   const f = figur(ebene, g.tier, { tempo: zufall(22, 30) }), tuer = [ort[0], ort[1] + 42];
   bau.figuren.push(f);
   f.stellen(...tuer);
   // bau.weg wird gelöscht, wenn ein neues Gebäude im Weg stehen könnte.
-  const heim = () => bau.weg ??= weg(KARTE.dorfplatz, tuer);
-  const pendeln = () => f.warten(zufall(1, 5), () => f.gehen(heim().toReversed().slice(1, -1).concat([streuen(KARTE.dorfplatz, 26)]),
+  const heim = () => bau.weg ??= weg(platz, tuer);
+  const pendeln = () => f.warten(zufall(1, 5), () => f.gehen(heim().toReversed().slice(1, -1).concat([streuen(platz, 26)]),
     () => f.warten(zufall(1, 4), () => f.gehen(heim().slice(1), pendeln))));
   pendeln();
 }
@@ -164,6 +171,25 @@ function dorfBeleben(sofort) {
     haeuser += 1;
   }
 }
+
+// Gerdas Dorf wächst nach denselben Regeln wie das eigene.
+const gerdaBauten = new Map();   // id => Gebäude mit dem, was zur Darstellung gehört
+let gerdaHaeuser = 0;
+function gerdaFertig({ id, typ, ort }, neu) {
+  const bau = { id, typ, ort, figuren: [] };
+  gerdaBauten.set(id, bau);
+  bild(typ, ort, `${typ === "muehle" ? "dreht" : ""} ${neu ? "waechst" : ""}`);
+  rauch(ort, GEBAEUDE[typ].rauch);
+  wegeNeu();
+  pendler(bau, KARTE.gerdaburg);
+  while (gerdaHaeuser < KARTE.gerdahaeuser.length && gerdaBauten.size >= 2 + gerdaHaeuser * 2) {
+    const o = KARTE.gerdahaeuser[gerdaHaeuser];
+    bild(`haus-${gerdaHaeuser % 3}`, o, neu ? "waechst" : "");
+    rauch(o, [[-25, -95]]);
+    gerdaHaeuser += 1;
+  }
+}
+const wegeNeu = () => { for (const b of [...bauten.values(), ...gerdaBauten.values()]) b.weg = null; };
 
 const eule = figur(ebene, "eule", { tempo: 95, flughoehe: 85 });
 eule.stellen(...KARTE.dorfplatz);
@@ -309,7 +335,7 @@ function bauen(typ, ort) {
   knopfZeigen(bau);
   const geruest = bild("baustelle", ort, "waechst");
   bau.teile.push(geruest);
-  for (const b of bauten.values()) b.weg = null;
+  wegeNeu();
   euleZurBaustelle(ort);
   melden(`Die Eule leitet den Bau: ${GEBAEUDE[typ].name}.`);
   truppe.zug();
@@ -380,7 +406,7 @@ function abreissen(bau) {
   fortschritt.delete(bau.id);
   bau.teile.forEach((t) => t.remove());
   bau.figuren.forEach((f) => f.entfernen());
-  for (const b of bauten.values()) b.weg = null;
+  wegeNeu();
   sichern();
   melden(`Abgerissen. Du bekommst ${kostenText(zurueck)} zurück.`);
   aktualisieren();
@@ -512,6 +538,7 @@ el("info-abriss").addEventListener("click", () => { el("info").close(); abreisse
 
 function aktualisieren() {
   landNeu();
+  truppe.auffrischen();
   for (const typ of Object.keys(GEBAEUDE)) {
     const k = el(`karte-${typ}`), brief = k.querySelector(".brief");
     k.setAttribute("aria-pressed", String(typ === baustelle.typ()));
@@ -525,7 +552,7 @@ function aktualisieren() {
   }
   baustelle.auffrischen();
   const erobert = GERDATUERME.filter((k) => stand.erobert[k.id]).length;
-  el("grenzknopf").textContent = `Gerdas Türme: ${erobert} von ${GERDATUERME.length}`;
+  el("grenzknopf").textContent = `Gerdas Türme: ${gerdasTuerme(stand).length}${erobert ? `, erobert: ${erobert}` : ""}`;
   vorratZeigen();
   bonusZeigen();
 }
@@ -693,9 +720,11 @@ if (partie?.wahl) {
     rahmen: el("ansicht"), boden: el("boden"), ebene, tafel: el("bautafel"), text: el("bautafel-text"), ja: el("bautafel-ja"), nein: el("bautafel-nein"),
     bild, bilder: BILDER, blick, melden, dorfplatz: KARTE.dorfplatz,
     namen: (typ) => GEBAEUDE[typ].name,
-    bauten: () => [...bauten.values()],
+    bauten: () => [...bauten.values(), ...stand.dorf.bauten.map((b) => ({ ...b, fremd: true }))],
     land: () => land,
     ziele: () => GERDATUERME.filter((k) => !stand.erobert[k.id]).map((k) => k.ort),
+    // Baustellen zählen schon mit.
+    feinde: () => [GERDABURG.ort, ...gerdasTuerme(stand).map((k) => k.ort), ...stand.dorf.bauten.filter((b) => b.typ === "turm" && b.rest).map((b) => b.ort)],
     gewaehlt: bauWunsch,
     abgebrochen: () => { melden(TIPP); aktualisieren(); },
   });
@@ -706,6 +735,8 @@ if (partie?.wahl) {
     banner: bannerZeigen,
     warnen: (text) => { el("warnung").textContent = text; el("warnung").hidden = !text; },
     eigene: eigeneTuerme,
+    bauten: () => [...bauten.values()],
+    gerdaFertig,
     dorfplatz: KARTE.dorfplatz,
     gewaehlt: () => { baustelle.ende(); aktualisieren(); },
     sekunden: () => dauer,

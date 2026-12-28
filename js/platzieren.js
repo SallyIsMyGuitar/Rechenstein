@@ -12,7 +12,7 @@ function farbe(wert) {
   return FARBEN[i].map((v, k) => v + (FARBEN[i + 1][k] - v) * (t - i));
 }
 
-// spiel: { rahmen, boden, ebene, tafel, text, ja, nein, bild, bilder, blick, melden, dorfplatz, namen(typ), bauten(), land(), ziele(), gewaehlt(typ, ort), abgebrochen() }
+// spiel: { rahmen, boden, ebene, tafel, text, ja, nein, bild, bilder, blick, melden, dorfplatz, namen(typ), bauten(), land(), ziele(), feinde(), gewaehlt(typ, ort), abgebrochen() }
 export function platzieren(spiel) {
   const { ebene, blick } = spiel;
   const flaeche = document.createElement("canvas");
@@ -40,7 +40,7 @@ export function platzieren(spiel) {
   function urteil() {
     if (typ === "turm") {
       const wert = turmguete(ort, spiel.ziele());
-      return { text: `${wert > 0.66 ? "Kurzer" : wert > 0.33 ? "Mittlerer" : "Weiter"} Weg zu Gerdas Türmen`, wert };
+      return { text: `${wert > 0.66 ? "Kurzer" : wert > 0.33 ? "Mittlerer" : "Weiter"} Weg zu Gerdas Turmplätzen`, wert };
     }
     const wert = ertrag(typ, ort, spiel.bauten(), spiel.land());
     return { text: `${Math.round(wert * 100)} %`, wert };
@@ -67,14 +67,14 @@ export function platzieren(spiel) {
   function setzen(punkt, umkreis) {
     const neu = naechsterOrt(punkt, zellen, umkreis);
     if (neu) ort = neu.map(Math.round);
-    else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land(), typ, spiel.ziele()) ?? "Hier ist kein Bauland.");
+    else spiel.melden(hindernis(punkt, spiel.bauten(), spiel.land(), typ, spiel.feinde()) ?? "Hier ist kein Bauland.");
     geistZeigen();
   }
 
   function rechnen() {
-    zellen = eignung(typ, spiel.bauten(), spiel.land(), spiel.ziele());
+    zellen = eignung(typ, spiel.bauten(), spiel.land(), spiel.feinde(), spiel.ziele());
     malen();
-    if (ort && hindernis(ort, spiel.bauten(), spiel.land(), typ, spiel.ziele())) ort = null;
+    if (ort && hindernis(ort, spiel.bauten(), spiel.land(), typ, spiel.feinde())) ort = null;
     geistZeigen();
   }
 
