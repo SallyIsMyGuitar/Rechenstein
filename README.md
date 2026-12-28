@@ -15,7 +15,7 @@ Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Part
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
   - **Freche Franzi** (Orange) überfällt früh und oft, meist mit Eichhörnchen. Ihre Burg ist schwächer bewacht.
 - Alle anderen Lernbereiche zeigt das Menü mit dem Hinweis „In Arbeit“.
-- Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Von Dezember bis Februar ist der Winter vorausgewählt.
+- Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Der Winter ist im Menü derzeit ausgegraut, weil Felder, Mühle und Brot nicht zum Schnee passen (`gesperrt` in `js/jahreszeit.js`).
 
 Lehrkräfte finden unter `aufgaben.html` alle Aufgabentypen mit Lösungen, Tipps und Hinweisen zu typischen Fehlern.
 

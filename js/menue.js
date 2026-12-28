@@ -1,5 +1,5 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
-import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
+import { JAHRESZEITEN, jahreszeitLesen } from "./jahreszeit.js";
 import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
 import { wetter } from "./wetter.js";
@@ -11,11 +11,12 @@ const STUFEN = [
   { id: 3, sterne: "★★★", name: "schwer" },
 ];
 
-const STANDARD = { klasse: 7, gruppe: "I", thema: 1, stufe: 1, gegner: "gerda", jahreszeit: jahreszeitHeute() };
+const STANDARD = { klasse: 7, gruppe: "I", thema: 1, stufe: 1, gegner: "gerda", jahreszeit: "sommer" };
 
 const el = (id) => document.getElementById(id);
-// Die Jahreszeit richtet sich bei jedem Aufruf nach dem Datum, umstellen gilt für die nächste Partie.
-const wahl = pruefen({ ...laden("menue", STANDARD), jahreszeit: jahreszeitHeute() });
+const wahl = pruefen(laden("menue", STANDARD));
+// Eine früher gemerkte, inzwischen gesperrte Jahreszeit gilt nicht für neue Partien.
+if (JAHRESZEITEN[wahl.jahreszeit].gesperrt) wahl.jahreszeit = STANDARD.jahreszeit;
 
 // Gespeicherte Werte können aus einer älteren Fassung stammen.
 function pruefen(roh) {
@@ -40,13 +41,14 @@ function element(tag, klasse, text) {
 
 // Ein Auswahlfeld ist ein echtes Optionsfeld mit gestaltetem Etikett:
 // Tastatur und VoiceOver funktionieren ohne Zusatzcode.
-function option(name, wert, gewaehlt, inhalt, klasse) {
+function option(name, wert, gewaehlt, inhalt, klasse, gesperrt = false) {
   const label = element("label", klasse);
   const input = element("input");
   input.type = "radio";
   input.name = name;
   input.value = wert;
   input.checked = gewaehlt;
+  input.disabled = gesperrt;
   const flaeche = element("span", "flaeche");
   flaeche.append(...inhalt);
   label.append(input, flaeche);
@@ -78,7 +80,7 @@ function zeichneFest() {
     }),
   );
   el("jahreszeiten").append(
-    ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit, [j.name], "stufe")),
+    ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit, [j.name], "stufe", j.gesperrt)),
   );
   el("gegner").append(
     ...Object.entries(NACHBARN).map(([id, n]) =>
