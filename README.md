@@ -39,8 +39,10 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - Aufgaben für Rohstoffe bringen je nach Wahl 8 Holz, 6 Stein oder 4 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`). Selten bearbeitete und fehlerhaft gelöste Aufgabentypen kommen bevorzugt dran.
 - Bei Wiederholungen und Aufgaben für Rohstoffe gibt es nach einer falschen Auswahl neue Zahlen, damit Durchprobieren nichts bringt.
 - Der Lernstand zählt je Aufgabentyp gelöste Aufgaben, richtige Antworten beim ersten Versuch, Korrekturen und Tippstufen. Er steht nur im Spielstand im Browser, enthält nichts zur Person und wird mit der Partie gelöscht.
+- Gemischte Trupps sind am stärksten: Widder dämpfen Würfe mit dem Topfhelm, Eichhörnchen treffen schlecht, wenn ein gegnerischer Widder vor ihnen steht, und ein gemischter Trupp trifft bis zu 40 % öfter (`helm`, `bedraengt`, `GEMISCHT` in `js/truppen.js`). Für Gerda gilt dasselbe.
+- Jeder eroberte Turm nimmt der Burg eine Wache und bringt beim ersten Mal Beute (`BEUTE`, `BURGWACHE` in `js/gerda.js`). Die Burg lässt sich auch direkt angreifen. Eine Mindestzahl an Aufgaben gibt es nicht.
 - Mit der Eroberung von Gerdas Burg endet die Partie. Der Spielstand wird dabei gelöscht.
-- Richtwerte für „Mittel“: 12 bis 18 Minuten, 20 bis 25 Aufgaben bei etwa 30 Sekunden je Aufgabe.
+- Richtwerte: 20 bis 25 Minuten und 20 bis 30 Aufgaben bei etwa 45 Sekunden je Aufgabe. Automatische Partien mit gemischten Trupps lagen bei 22 bis 30 Minuten und 20 bis 26 Aufgaben, bei 30 Sekunden je Aufgabe bei 18 bis 22 Minuten.
 
 Kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
 

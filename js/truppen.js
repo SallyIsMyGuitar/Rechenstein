@@ -4,7 +4,7 @@
 // gehört oder will, ein Sammelpunkt (s1, s2 ..., Orte in stand.sammel) oder "heim".
 import { GELAENDE } from "./gelaende.js";
 import { KARTE } from "./karte.js";
-import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
+import { ZIELE, GERDABURG, BURGWACHE_MIN, burgwache, vonGerda } from "./gerda.js";
 
 // name: das Tier (Einzahl und Mehrzahl lauten gleich, das nutzt truppText in feld.js), klasse: seine Kampfart
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
@@ -186,7 +186,7 @@ export function truppen(stand, welt) {
   // Fällt ein Turm, verlässt eine Wache die Burg, außer dort wird gerade gekämpft.
   function burgwacheAnpassen() {
     const wache = amPosten(stand, GERDABURG.id, false);
-    if (wache.length > burgwache(stand) && !wache.some((e) => e.kampf)) versetzen(wache.at(-1), HEIM);
+    if (wache.length > BURGWACHE_MIN && !wache.some((e) => e.kampf)) versetzen(wache.at(-1), HEIM);
   }
 
   function einnehmen(dt) {
