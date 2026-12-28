@@ -1,5 +1,5 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner, grenzsteine)
 Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
@@ -19,7 +19,7 @@ from karte import EINHEIT, NEIGUNG
 teil, ziel = sys.argv[1], Path(sys.argv[2])
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
 WINTER = "winter" in sys.argv
-if teil in ("gebaeude", "ausschneiden", "gegner"):
+if teil in ("gebaeude", "ausschneiden", "gegner", "grenzsteine"):
     ziel = ziel / ("winter" if WINTER else "sommer")
     ziel.mkdir(parents=True, exist_ok=True)
 FEIN = 1.5                       # Bildpunkte je CSS-Pixel
@@ -343,3 +343,22 @@ if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
     px = FEIN * EINHEIT
     x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
     bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")
+
+
+def grenzstein(ort, farbe):
+    b = Bau("grenzstein", 4)
+    b.kasten((0, 0, .16), (.3, .24, .34), stein(), oben=.8)
+    b.kasten((0, 0, .02), (.42, .36, .1), stein())
+    b.balken((0, .02, .3), (0, .02, 1.05), .045, balken())
+    b.teil([(.02, .02, 1.04), (.02, .02, .74), (.44, -.02, .89)], [(0, 1, 2)], material("tuch" + farbe, farbe, farbe, korn=3), 0)
+    b.objekt(ort, fase=.02)
+
+
+if teil == "grenzsteine":
+    leeren()
+    bau._mat.clear()
+    bau.winter = WINTER
+    bild = raster([lambda ort: grenzstein(ort, "#8e2a1f"), lambda ort: grenzstein(ort, GERDA)], 2, 2, 1.6, .8, .45, ziel / "raster-grenzsteine.png")
+    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
+    for i, name in enumerate(("grenzstein", "grenzstein-gerda")):
+        bild.crop((i * bild.width // 2, 0, (i + 1) * bild.width // 2, bild.height)).save(ziel / f"{name}.png")

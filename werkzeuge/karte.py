@@ -14,24 +14,20 @@ from mathutils import Matrix, Vector, noise
 import bau
 from bau import *
 
-# Kartenmaß: 1 Einheit = 44 CSS-Pixel. Im Westen das eigene Tal, im Osten Gerdas Land.
+# Kartenmaß: 1 Einheit = 44 CSS-Pixel. Im Westen das eigene Dorf, im Osten Gerdas.
 EINHEIT, KB, KH, NEIGUNG = 44, 3100, 1760, 48
 X0, X1, Y0, Y1, SCHRITT = -40, 40, -36, 38, .16
-FLUSS = [(2, 42), (1.5, 28), (.2, 20), (-1.2, 13), (-.4, 6), (-1, 0), (-2, -7), (-1, -13), (-2.6, -20), (-1.5, -28), (-1, -42)]
-TEICH = (-19, -13, 2.7, 2.1)
+SEEN = [(.4, 15, 4, 2.7), (-19.4, -13, 2.9, 2.1), (21, -15.6, 2.6, 1.9)]     # Mitte und Halbachsen
+BERGE = [(-28, 25.5, 12, 6.6, 5.2), (.4, -17.4, 4.8, 3.7, 3.7), (25, 25, 10, 6, 5), (34, -8, 3, 4, 3), (-35, -3, 2.6, 3.4, 2.2)]   # dazu die Höhe
 S = (-19, 0)
 BURG, GERDABURG = (-20, 8.6), (28, 7)
-BRUECKEN = [((-3, -1), (1, -1.2)), ((-3, 14.2), (1, 14.2)), ((-3.9, -17), (.1, -17))]
 STRASSEN = {
-    "mitte": [S, (-13, 1), (-8, -.4), (-3, -1)],
-    "nord": [S, (-14, 4), (-10, 9), (-6, 13), (-3, 14.2)],
-    "sued": [S, (-16, -5), (-12, -10), (-7, -15), (-3.9, -17)],
+    "mitte": [S, (-13, 1), (-8, -.6), (0, -.8), (7, -1.2), (13, .6), (20, 1.5), (26, 2.5), (28, 5.2)],
+    "nord": [S, (-14, 4), (-9.6, 10), (-7.6, 14)],
+    "sued": [S, (-16, -5), (-12, -10), (-8.6, -14.6), (-7.4, -18)],
     "fels": [S, (-24, 2), (-27, 8), (-26.6, 13.6)],
-    "wald": [S, (-23, -4), (-26, -10), (-25.5, -16)],
+    "wald": [S, (-23, -4), (-26, -10), (-25.2, -16)],
     "burg": [S, (-19.4, 3.5), (-20, 7)],
-    "gerda": [(1, -1.2), (7, -.5), (13, 1), (20, 1.5), (26, 2.5), (28, 5.2)],
-    "gerdanord": [(1, 14.2), (6, 13), (11, 8), (13, 1)],
-    "gerdasued": [(.1, -17), (6, -14), (11, -7), (13, 1)],
 }
 # Platz: Art, Ort, Straße und das letzte Stück über die Wiese
 PLAETZE = {
@@ -42,23 +38,23 @@ PLAETZE = {
     "w5": ("wiese", (-14.4, -13.6), "sued", 2, [(-12.3, -13), (-12.9, -15.2), (-14.4, -15.3)]),
     "w6": ("wiese", (-31, 3.4), "fels", 1, [(-28, 1.4), (-31, 1.6)]),
     "w7": ("wiese", (-29.6, -9.4), "wald", 2, [(-27.6, -11), (-29.6, -11.1)]),
-    "h1": ("wald", (-22.3, -19), "wald", 3, [(-24, -19.5), (-22.3, -20.7)]),
-    "h2": ("wald", (-9.4, -19), "sued", 3, [(-7.2, -18), (-7.8, -20.6), (-9.4, -20.7)]),
-    "h3": ("wald", (-9.2, 17), "nord", 2, [(-8.6, 12), (-9.2, 15.2)]),
+    "h1": ("wald", (-22.3, -18.4), "wald", 3, [(-24, -19.4), (-22.3, -20.1)]),
+    "h2": ("wald", (-10.4, -18.6), "sued", 4, [(-8.4, -20), (-10.4, -20.3)]),
+    "h3": ("wald", (-9.4, 17), "nord", 3, [(-9.4, 15.2)]),
     "f1": ("fels", (-27, 16.4), "fels", 3, [(-27, 14.6)]),
-    "f2": ("fels", (-18.5, 18.6), "nord", 1, [(-14.4, 9), (-16, 14), (-18.5, 16.8)]),
-    "g1": ("grenze", (-5.6, 8.6), "nord", 2, [(-8.2, 7.4), (-5.6, 6.9)]),
-    "g2": ("grenze", (-6, 2.4), "mitte", 2, [(-6, .7)]),
-    "g3": ("grenze", (-6.8, -10.2), "sued", 2, [(-9.6, -11.6), (-6.8, -12)]),
+    "f2": ("fels", (-18.5, 18), "nord", 1, [(-14.4, 9), (-16, 14), (-18.5, 16.2)]),
+    "g1": ("grenze", (-4.6, 8.8), "nord", 2, [(-7, 7.6), (-4.6, 7.1)]),
+    "g2": ("grenze", (-4.6, 1.6), "mitte", 2, [(-4.6, -.2)]),
+    "g3": ("grenze", (-4.8, -9), "sued", 2, [(-8, -10.6), (-4.8, -10.8)]),
 }
 HAEUSER = [((-15.6, 8), .2), ((-23.6, 5.2), -.25), ((-14.6, -2.4), .3)]   # erscheinen, wenn das Dorf wächst
-GERDA = [((22, 5), .3), ((24.6, -2.2), -.2), ((19.4, -2.2), -.1), ((30.4, -1.4), .15), ((32.6, 3), -.2)]
-GRENZTUERME = {"k1": (4.2, 9.4), "k2": (4.4, 2), "k3": (3.6, -10), "k4": (15.6, 9.4), "k5": (16.4, -7.6)}
+GERDA = [((22, 5), .3), ((24.6, -2.2), -.2), ((19.4, -2.2), -.1), ((29.6, -1.4), .15), ((32.6, 3), -.2)]
+GRENZTUERME = {"k1": (4.8, 8.8), "k2": (4.8, 1.4), "k3": (4.8, -9.2), "k4": (15.6, 9.4), "k5": (14.6, -8.6)}
 # Mitte und Halbachsen
-WAELDER = [(-31.5, -22, 7, 5.5), (-12, -26.4, 8, 5), (-8.4, 24, 6.5, 5), (-34, 10.4, 2.6, 4.5), (13, 23, 9, 6.5), (31, 24, 7, 8), (13, -23, 9, 6), (31, -21, 7, 8), (24, -11.5, 3, 2.4), (9.6, -4.2, 1.8, 1.3), (20.4, 13.6, 2.6, 2)]
-FELSEN = [(-33, -4, 2, 2.6), (23, 21, 2.2, 1.8), (8, 17.6, 1.6, 1.2), (20, -17, 2, 1.6)]
+WAELDER = [(-31.6, -19.6, 5, 4.4), (-21, -22.6, 4, 1.9), (-11.6, -22.8, 4.6, 2), (-7.6, 23, 6.6, 4.4), (-34, 11, 2.6, 4.6), (-12.4, 13, 1.6, 1.1), (-15.6, -8.6, 1.2, .9),
+           (9, 24, 6.4, 5), (12.6, 14.6, 2.4, 1.6), (21, 15, 3, 1.9), (33, 14, 2.4, 3.6), (9.8, -4.8, 2, 1.4), (24.6, -9, 2.8, 2.1), (10.4, -18.6, 4.2, 2.4), (29.6, -19, 5.4, 3.8), (16.6, 4.8, 1.2, .9)]
+FELSEN = [(-30.4, -5.6, 1.1, .9), (8.6, 4.8, 1, .7), (17.6, -13, 1.3, 1), (6.4, 18.4, 1.2, .9), (-3.4, -13.6, 1.3, .8)]
 
-FL = glatt(FLUSS)
 WG = {k: glatt(w) for k, w in STRASSEN.items()}
 FLACH = [p for _, p, *_ in PLAETZE.values()] + [p for p, _ in HAEUSER + GERDA] + [BURG, GERDABURG, S] + list(GRENZTUERME.values())
 HOEFE = [p for p, _ in HAEUSER + GERDA] + [BURG, GERDABURG, S] + list(GRENZTUERME.values())
@@ -87,19 +83,27 @@ def rausch(fx, fy, z):
     return np.array([[noise.noise((x * fx, y * fy, z)) for y in YS] for x in XS])
 
 
+def kueste(x):
+    """Südlich dieser Linie liegt das Meer."""
+    return -26.6 + 3.4 * np.exp(-((x - 19) / 5) ** 2) - 1.4 * np.exp(-((x + 4) / 4) ** 2) + .9 * np.sin(x * .33 + 1) + .5 * np.sin(x * .9)
+
+
 def ellipse(e, x, y):
     """Abstand zum Rand in Einheiten, innen negativ."""
     return (np.hypot((x - e[0]) / e[2], (y - e[1]) / e[3]) - 1) * min(e[2], e[3])
 
 
 punktfeld = lambda orte: np.min([np.hypot(X - a, Y - b) for a, b in orte], axis=0)
-TEICHRAND = ellipse(TEICH, X, Y) + .25 * rausch(.8, .8, 6)
-DF = np.minimum(nahfeld(FL, X, Y), np.maximum(TEICHRAND + 1.2, 0))
+UFER = .3 * rausch(.8, .8, 6) + .12 * rausch(2.2, 2.2, 6)
+MEER = Y - kueste(X) + UFER                     # Abstand zum Wasser, im Wasser negativ
+DF = np.minimum(MEER, np.min([ellipse(e, X, Y) for e in SEEN], axis=0) + UFER) + 1.2
 DW = np.min([nahfeld(k, X, Y) for k in WG.values()], axis=0)
-KANTE = 18.8 + (X + 26) * .33 + .8 * np.array([noise.noise((x * .5, 1, 1)) for x in XS])[:, None]
+BERG = np.min([ellipse(b, X, Y) for b in BERGE], axis=0) + .7 * rausch(.35, .35, 1) + .25 * rausch(1.1, 1.1, 2)
 HOCH = (.5 * rausch(.14, .14, 3) + .1 * rausch(.7, .7, 7)) * weich(1.9, 3.4, punktfeld(FLACH)) * .55
-HOCH += 3.3 * weich(KANTE, KANTE + .8, Y) * weich(-13.4, -15.4, X) * (.95 + .12 * rausch(.4, .4, 1))
-HOCH += 1.4 * weich(20, 32, Y) * weich(-12, -4, X) * weich(2, 6, DF)
+GRAT = 1 - np.abs(rausch(.42, .42, 11)) * 1.5 - .5 * np.abs(rausch(1.1, 1.1, 12))     # scharfe Grate und Rinnen
+MASSIV = np.max([b[4] * weich(0, .85, 1 - np.hypot((X - b[0]) / b[2], (Y - b[1]) / b[3])) for b in BERGE], axis=0)
+MASSIV *= 1 - weich(-1.2, .2, BERG)
+HOCH += MASSIV * (.35 + .8 * GRAT)
 HOCH -= 1.15 * (1 - weich(.75, 1.9, DF))
 
 
@@ -111,6 +115,7 @@ def ablesen(feld, x, y):
 
 
 hoehe = lambda x, y: ablesen(HOCH, x, y)
+am_berg = lambda x, y: ablesen(BERG, x, y)
 
 
 def projektion(x, y, z=0):
@@ -128,7 +133,9 @@ def masse_schreiben():
     linie = lambda k: [auf((q[0], q[1])) for q in k[::4]]
     daten = {
         "breite": KB, "hoehe": KH, "dorfplatz": auf(S), "gerdaburg": auf((GERDABURG[0], GERDABURG[1] - 1.8)),
-        "bruecken": [[projektion(*p, .15) for p in b] for b in BRUECKEN],
+        "burg": auf(BURG), "gerda": auf(GERDABURG),
+        "gesperrt": [[*projektion(a, b), round(rx * EINHEIT), round(ry * EINHEIT * math.cos(math.radians(NEIGUNG)))] for a, b, rx, ry, *_ in SEEN + BERGE + WAELDER],
+        "kuestenschritt": 50, "kueste": [projektion(0, float(kueste((x - KB / 2) / EINHEIT)))[1] for x in range(0, KB + 1, 50)],
         "grenztuerme": {k: auf(p) for k, p in GRENZTUERME.items()},
         "plaetze": [{"id": k, "art": p[0], "ort": auf(p[1]), "weg": linie(weg(k))} for k, p in PLAETZE.items()],
         "haeuser": [auf(p) for p, _ in HAEUSER],
@@ -144,7 +151,7 @@ def bewuchs():
     vorne = [p for _, p, *_ in PLAETZE.values()] + [p for p, _ in HAEUSER] + list(GRENZTUERME.values())
 
     def frei(x, y, abstand, w=.8):
-        if min(math.hypot(x - a, y - b) for a, b in FLACH) < abstand or ablesen(DF, x, y) < 1.6 or ablesen(DW, x, y) < w:
+        if min(math.hypot(x - a, y - b) for a, b in FLACH) < abstand or ablesen(DF, x, y) < 2 or ablesen(DW, x, y) < w or am_berg(x, y) < .1:
             return False
         # Bäume direkt vor einem Bauplatz würden im Spiel hinter dem Gebäude verschwinden
         return not any(abs(x - a) < 2.1 and -4.2 < y - b < 0 for a, b in vorne)
@@ -152,9 +159,9 @@ def bewuchs():
     baeume, zellen = [], set()
     for _ in range(60000):
         x, y = zufall.uniform(-39, 39), zufall.uniform(-34, 36)
-        rand = max(abs(x) - 34, abs(y + .5) - 29)
+        rand = max(abs(x) - 34, abs(y + .5) - 30)
         d = min(float(ellipse(w, x, y)) for w in WAELDER) + .9 * noise.noise((x * .5, y * .5, 12))
-        if max(-d, rand) < zufall.uniform(-.15, .5) or abs(y - ablesen(KANTE, x, y)) < 1.6 and x < -13:
+        if max(-d, rand) < zufall.uniform(-.15, .5):
             continue
         zelle = (round(x / .72), round(y / .72))
         if zelle in zellen or not frei(x, y, 2.5):
@@ -165,19 +172,21 @@ def bewuchs():
     felsen = []
     for _ in range(9000):
         x, y = zufall.uniform(-38, 38), zufall.uniform(-33, 34)
-        am_hang = x < -13.5 and abs(y - ablesen(KANTE, x, y) - .3) < 1.1
+        am_hang = -.9 < am_berg(x, y) < .5
         gruppe = min(float(ellipse(f, x, y)) for f in FELSEN) < 0
         ufer = .9 < ablesen(DF, x, y) < 1.6 and ablesen(DW, x, y) > 1
         if ufer and zufall.random() < .5:
             felsen.append((x, y, zufall.uniform(.15, .45)))
-        elif (am_hang or gruppe) and frei(x, y, 1.9):
-            felsen.append((x, y, zufall.uniform(.3, 1.7 if gruppe else 1.5)))
+        elif am_hang and ablesen(DW, x, y) > 1 and min(math.hypot(x - a, y - b) for a, b in FLACH) > 1.9 and zufall.random() < .45:
+            felsen.append((x, y, zufall.uniform(.25, 1.1)))
+        elif gruppe and frei(x, y, 1.9):
+            felsen.append((x, y, zufall.uniform(.5, 1.7)))
     buesche = []
     for _ in range(900):               # nur am Waldrand
         x, y = zufall.uniform(-36, 36), zufall.uniform(-31, 32)
         if 0 < min(float(ellipse(w, x, y)) for w in WAELDER) < 1.3 and frei(x, y, 2.4):
             buesche.append((x, y, zufall.uniform(.22, .42)))
-    halme = [(x, y) for x, y in ((zufall.uniform(-37, 37), zufall.uniform(-32, 33)) for _ in range(20000)) if frei(x, y, 1.2, .5)]
+    halme = [(x, y) for x, y in ((zufall.uniform(-37, 37), zufall.uniform(-30, 33)) for _ in range(20000)) if frei(x, y, 1.2, .5)]
     return baeume, felsen, buesche, halme
 
 
@@ -187,18 +196,23 @@ def karte_rendern(ziel, breite, proben):
     auf = lambda x, y, d=0: (x, y, hoehe(x, y) + d)
     ton = lambda *c: [np.array(lin(h)[:3]) for h in c]
     if bau.winter:
-        gras1, gras2, gras3, erde, sand, felsf = ton("#c9d4de", "#e2e9ee", "#cfd3cf", "#8f8171", "#b3bfc6", "#7f8184")
+        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#c9d4de", "#e2e9ee", "#cfd3cf", "#8f8171", "#b9c3c8", "#77797c", "#55585d", "#20405a")
     else:
-        gras1, gras2, gras3, erde, sand, felsf = ton("#4a5e26", "#6f7f35", "#8a8a43", "#8a6b43", "#a48f62", "#8b887e")
+        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#4a5e26", "#6f7f35", "#8a8a43", "#8a6b43", "#b9a271", "#9c9582", "#5a5348", "#17414f")
     f = np.broadcast_to(gras1, (*X.shape, 3))
     misch = lambda f, c, t: f + (c - f) * np.clip(t, 0, 1)[..., None]
     f = misch(f, gras2, .5 + .5 * rausch(.5, .5, 0) + .3 * rausch(2.7, 2.7, 4))
     f = misch(f, gras3, rausch(.23, .23, 9))
-    f = misch(f, erde, .9 * (1 - weich(.2, .5, DW + .22 * rausch(1.9, 1.9, 2))))
+    f = misch(f, erde, .7 * (1 - weich(.12, .5, DW + .22 * rausch(1.9, 1.9, 2))))
     f = misch(f, erde, .65 * (1 - weich(1.2, 2.0, punktfeld(HOEFE) + .5 * rausch(1.3, 1.3, 5))))
-    f = misch(f, sand, 1 - weich(.95, 1.5, DF + .3 * rausch(1.4, 1.4, 8)))
+    f = misch(f, sand, 1 - weich(1.1, np.where(MEER < 4, 2.6, 1.8), DF + .3 * rausch(1.4, 1.4, 8)))
+    f = misch(f, tief, 1 - weich(-1.6, .7, DF))
     gx, gy = np.gradient(HOCH, SCHRITT)
-    f = misch(f, felsf, weich(.7, 1.3, np.abs(gx) + np.abs(gy)) * (Y > 13) * (X < -12))
+    steil = np.abs(gx) + np.abs(gy)
+    fels_t = misch(np.broadcast_to(felsf, f.shape), felsd, .15 + .75 * weich(.7, 2, steil) + .7 * rausch(.9, 2.6, 13))
+    if bau.winter:                  # Schnee bleibt nur auf flacheren Stellen liegen
+        fels_t = misch(fels_t, gras2, 1 - weich(.7, 1.5, steil + .5 * rausch(1.6, 1.6, 14)))
+    f = misch(f, fels_t, 1 - weich(-.7, -.1, BERG + .3 * rausch(1.6, 1.6, 15)))
     nx, ny = X.shape
     me = bpy.data.meshes.new("boden")
     k = np.arange(nx * ny).reshape(nx, ny)
@@ -208,7 +222,7 @@ def karte_rendern(ziel, breite, proben):
     me.color_attributes.new("ton", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.dstack([f, np.ones(X.shape)]).ravel().tolist())
     me.materials.append(material("boden", "#d2d2d2", "#ffffff", korn=9, bump=.4 if bau.winter else .9))
     setze(me, (0, 0, 0))
-    wasserflaeche([(X0, Y0, -.62), (X1, Y0, -.62), (X1, Y1, -.62), (X0, Y1, -.62)])
+    wasserflaeche([(X0, Y0, -.62), (X1, Y0, -.62), (X1, Y1, -.62), (X0, Y1, -.62)], .72)
 
     # Burgen und Gerdas Dorf
     def burg(ort, fahne, saat):
@@ -230,8 +244,6 @@ def karte_rendern(ziel, breite, proben):
     for i, ((x, y), w) in enumerate(GERDA):
         haus(f"gerda{i}", 2.2, 1.7, 1.05, 1.1, decks[i], saat=30 + i).objekt(auf(x, y), w)
     brunnen(auf(S[0] - .4, S[1] + 1.2))
-    for a, c in BRUECKEN:
-        bruecke(Vector((*a, .1)), Vector((*c, .1)))
 
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
     if bau.winter:

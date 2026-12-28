@@ -422,12 +422,13 @@ def gans(name="gans", phase=0.0):
 
 
 # ---------- Gelände und Kleinteile ----------
-def wasserflaeche(ecken):
+def wasserflaeche(ecken, durch=1):
     wasser = bpy.data.materials.new("wasser")
     wasser.use_nodes = True
     p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     p.inputs["Base Color"].default_value = lin("#2c4a5c" if winter else "#24505a")
     p.inputs["Roughness"].default_value = .12
+    p.inputs["Alpha"].default_value = durch
     wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
     wn.inputs["Scale"].default_value = 55
     wb.inputs["Strength"].default_value = .25

@@ -20,6 +20,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
 - `js/grenze.js`: Regeln für Gerda, Wachen und Schneeballschlacht, hier wird die Stärke des Gegners eingestellt; `js/grenzland.js` stellt sie dar
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
+- `js/gebiet.js`: wem welches Land gehört, Lage der Grenzsteine
 - `js/gebaeude.js`: Gebäude und Platzarten
 - `js/karte.js`, `js/bilder.js`: Maße, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
 - `js/speicher.js`: Speichern im Browser (localStorage)

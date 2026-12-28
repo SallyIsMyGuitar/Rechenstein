@@ -1,5 +1,5 @@
 // Gebäude des Spiels. platz: passende Art von Bauplatz, rauch: Schornsteine ab Bodenpunkt in CSS-Pixeln.
-export const PLATZARTEN = { wald: "Waldrand", fels: "Felswand", wiese: "Wiese", grenze: "Grenzufer" };
+export const PLATZARTEN = { wald: "Waldrand", fels: "Felswand", wiese: "Wiese", grenze: "Grenzland" };
 
 export const GEBAEUDE = {
   holzfaeller: { name: "Holzfäller", platz: "wald", tier: "biber", rauch: [[-33, -104]], text: "Biber fällen die Bäume am Waldrand und tragen das Holz ins Dorf." },

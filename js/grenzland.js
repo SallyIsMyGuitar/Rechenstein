@@ -4,11 +4,11 @@ import {
   schlachtBeginnen, schlachtSchritt, treffen, gewinner, schlachtBeenden,
 } from "./grenze.js";
 import { KARTE } from "./karte.js";
+import { gebiete, grenzlinie } from "./gebiet.js";
 import { figur } from "./figuren.js";
 
 const GERDABURG = KARTE.gerdaburg;
-const BRUECKE = KARTE.bruecken[0];
-const FLUSS = (BRUECKE[0][0] + BRUECKE[1][0]) / 2;
+const STEIN = { b: 88, h: 70.4, x: 35.2, y: 50.6 };
 const STELLEN = [[-30, 34], [6, 46], [40, 34], [-58, 14], [66, 14]];
 const FLUGZEIT = 0.9;
 const kopie = (p) => [...p];
@@ -34,7 +34,7 @@ export function grenzland(spiel, stand) {
   const blickrichtung = (f, meine) => () => f.schauen(meine ? 1 : -1, 0);
   function heimgehen(f, meine) {
     f.el.classList.remove("kaempft");
-    f.gehen(meine ? [...(f.x > FLUSS ? BRUECKE.toReversed().map(kopie) : []), spiel.dorfplatz] : [GERDABURG], () => f.entfernen());
+    f.gehen(meine ? [spiel.dorfplatz] : [GERDABURG], () => f.entfernen());
   }
   // Gleicht die sichtbaren Wachen eines Turms mit dem Stand ab.
   function aufstellen(id) {
@@ -66,6 +66,21 @@ export function grenzland(spiel, stand) {
     b.addEventListener("click", () => spiel.turmAntippen(k.id));
     ebene.append(b);
   }
+  // Grenzsteine: rot auf der eigenen, grün auf Gerdas Seite
+  let steine = [];
+  function grenzeZiehen() {
+    const meine = [], ihre = [];
+    for (const p of plaetze.values()) if (p.art === "grenze" && spiel.istMein(p.id)) meine.push(p.ort);
+    for (const k of GERDATUERME) (stand.erobert[k.id] ? meine : ihre).push(k.ort);
+    const land = gebiete(meine, ihre);
+    for (const s of steine) s.remove();
+    steine = grenzlinie(land).flatMap(([x, y]) => [
+      spiel.bild("grenzstein", [x + (land.meins(x - 16, y) ? -16 : 16), y], "", STEIN),
+      spiel.bild("grenzstein-gerda", [x + (land.meins(x - 16, y) ? 16 : -16), y], "", STEIN),
+    ]);
+  }
+  grenzeZiehen();
+
   function beschriften() {
     for (const k of GERDATUERME) {
       const n = stand.wachen[k.id];
@@ -132,8 +147,7 @@ export function grenzland(spiel, stand) {
       if (sieger === "ich") {
         wachen[s.ziel] = [];
         turmZeigen(GERDATUERME.find((k) => k.id === s.ziel), true);
-        const weg = s.von.startsWith("g") ? BRUECKE : [];
-        for (const f of ich.splice(0, stand.wachen[s.ziel])) einruecken(s.ziel, f, weg.map(kopie));
+        for (const f of ich.splice(0, stand.wachen[s.ziel])) einruecken(s.ziel, f, []);
         for (const f of ich) einruecken(s.von, f, []);
         melden(`Gewonnen. ${name} gehört jetzt dir.`);
       } else {
@@ -158,6 +172,7 @@ export function grenzland(spiel, stand) {
     }
     for (const id of Object.keys(TURMNAMEN)) aufstellen(id);
     beschriften();
+    grenzeZiehen();
     spiel.geaendert();
     if (stand.sieg) spiel.sieg();
   }
@@ -190,6 +205,7 @@ export function grenzland(spiel, stand) {
 
   return {
     beteiligt,
+    grenzeZiehen,
     ruhe: () => !schlacht,
     angriffVon: (ziel) => angriffVon(stand, ziel),
     angreifen(ziel) {
@@ -202,7 +218,7 @@ export function grenzland(spiel, stand) {
     neueWache(id) {
       stand.wachen[id] += 1;
       const zurGrenze = plaetze.get(id.startsWith("k") ? "g2" : id).weg;
-      einruecken(id, wache(true, zurGrenze[0]), [...zurGrenze.slice(1), ...(id.startsWith("k") ? BRUECKE : [])].map(kopie));
+      einruecken(id, wache(true, zurGrenze[0]), zurGrenze.slice(1).map(kopie));
       beschriften();
     },
     raeumen(id) {

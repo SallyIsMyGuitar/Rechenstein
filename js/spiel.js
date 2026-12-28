@@ -226,6 +226,7 @@ function bauen(platz, typ) {
     platz.imBau = false;
     gebaeudeZeigen(platz, typ, true);
     dorfBeleben(false);
+    if (typ === "turm") grenze.grenzeZiehen();
     aktualisieren();
     const ohne = typ === "baeckerei" && !versorgte(betriebe()).has(platz.id);
     melden(`${GEBAEUDE[typ].name} fertig. ${ohne ? `${mangel(betriebe())} noch.` : GEBAEUDE[typ].text}`);
@@ -262,6 +263,7 @@ function abreissen(platz) {
   for (const [r, n] of Object.entries(zurueck)) vorrat[r] += n;
   delete bauten[platz.id];
   delete ausbau[platz.id];
+  grenze.grenzeZiehen();
   fortschritt.delete(platz.id);
   sichern();
   platz.teile.splice(0).forEach((t) => t.remove());
@@ -314,7 +316,7 @@ const ausbildung = (id) => ({
   tun: () => wachenWunsch(id),
 });
 
-// Gerdas Türme und eroberte Türme am anderen Ufer
+// Gerdas Türme und eroberte Türme jenseits der Grenze
 function turmInfo(id) {
   infoPlatz = null;
   const n = stand.wachen[id];
@@ -330,7 +332,7 @@ function turmInfo(id) {
     el("info-ertrag").textContent = von ? `Dein Angriff: ${wachenText(stand.wachen[von])} von ${turmName(von)}.` : "";
     el("info-kosten").textContent = von ? "" : bauten[k.gegenueber] === "turm"
       ? `Bilde zuerst Wachen in deinem ${TURMNAMEN[k.gegenueber]} aus.`
-      : "Baue gegenüber am Grenzufer einen Turm und bilde dort Wachen aus.";
+      : "Baue gegenüber im Grenzland einen Turm und bilde dort Wachen aus.";
     hauptKnopf = { text: jahr.schlacht, geht: () => grenze.ruhe() && Boolean(grenze.angriffVon(id)), tun: () => grenze.angreifen(id) };
   }
   infoOeffnen(false);
@@ -546,7 +548,7 @@ if (partie?.wahl) {
   }, stand);
   // Der Grenzknopf springt zwischen Grenze und Dorf hin und her.
   el("grenzknopf").addEventListener("click", () => {
-    const [fx, fy] = KARTE.bruecken[0][0].map((v, i) => (v + KARTE.bruecken[0][1][i]) / 2);
+    const [fx, fy] = GERDATUERME[1].ort.map((v, i) => (v + plaetze.get("g2").ort[i]) / 2);
     if (blick.mitte()[0] < (fx + KARTE.dorfplatz[0]) / 2) blick.zentrieren(fx, fy, undefined, true);
     else blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, undefined, true);
   });

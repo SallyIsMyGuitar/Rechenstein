@@ -1,7 +1,7 @@
 import { KARTE } from "./karte.js";
 
 // Regeln an der Grenze, ohne Darstellung: Türme, Wachen, Schneeball- oder Wasserschlacht und Gerdas Züge.
-// g1 bis g3 sind die Bauplätze am eigenen Ufer, k1 bis k3 Gerdas Türme gegenüber.
+// g1 bis g3 sind die Bauplätze auf der eigenen Seite, k1 bis k3 Gerdas Türme gegenüber.
 export const GERDATUERME = ["k1", "k2", "k3"].map((id) => ({ id, ort: KARTE.grenztuerme[id], gegenueber: id.replace("k", "g") }));
 export const TURMNAMEN = { g1: "Turm Nord", g2: "Turm Mitte", g3: "Turm Süd", k1: "Gerdas Turm Nord", k2: "Gerdas Turm Mitte", k3: "Gerdas Turm Süd" };
 
