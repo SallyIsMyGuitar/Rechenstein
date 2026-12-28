@@ -1,0 +1,90 @@
+// Lernbereiche laut LehrplanPLUS Realschule Bayern, Mathematik.
+// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de
+// Muster: /fachlehrplan/realschule/{klasse}/mathematik/{wpfg1|wpfg2-3}
+// fertig: true macht ein Thema spielbar, alle anderen zeigt das Menü als "In Arbeit".
+
+export const KLASSEN = [7, 8, 9, 10];
+export const GRUPPEN = ["I", "II/III"];
+
+export const LEHRPLAN = {
+  7: {
+    "I": [
+      { nr: 1, titel: "Potenzen", stunden: 10, fertig: true },
+      { nr: 2, titel: "Parallelverschiebung", stunden: 23 },
+      { nr: 3, titel: "Dreiecke", stunden: 14 },
+      { nr: 4, titel: "Raumgeometrie", stunden: 10 },
+      { nr: 5, titel: "Geometrische Ortslinien und Ortsbereiche", stunden: 12 },
+      { nr: 6, titel: "Terme, Gleichungen und Ungleichungen", stunden: 22 },
+      { nr: 7, titel: "Proportionalitäten", stunden: 12 },
+      { nr: 8, titel: "Auswertung von Daten", stunden: 9 },
+    ],
+    "II/III": [
+      { nr: 1, titel: "Potenzen", stunden: 10, fertig: true },
+      { nr: 2, titel: "Parallelverschiebung", stunden: 21 },
+      { nr: 3, titel: "Geometrische Ortslinien und Ortsbereiche", stunden: 10 },
+      { nr: 4, titel: "Terme, Gleichungen und Ungleichungen", stunden: 22 },
+      { nr: 5, titel: "Proportionalitäten", stunden: 12 },
+      { nr: 6, titel: "Auswertung von Daten", stunden: 9 },
+    ],
+  },
+  8: {
+    "I": [
+      { nr: 1, titel: "Vierecke", stunden: 12 },
+      { nr: 2, titel: "Drehung", stunden: 6 },
+      { nr: 3, titel: "Raumgeometrie", stunden: 13 },
+      { nr: 4, titel: "Terme, Gleichungen und Ungleichungen", stunden: 40 },
+      { nr: 5, titel: "Bruchterme und Bruchgleichungen", stunden: 7 },
+      { nr: 6, titel: "Funktionen", stunden: 26 },
+      { nr: 7, titel: "Daten und Zufall", stunden: 8 },
+    ],
+    "II/III": [
+      { nr: 1, titel: "Dreiecke und Vierecke", stunden: 16 },
+      { nr: 2, titel: "Raumgeometrie", stunden: 7 },
+      { nr: 3, titel: "Terme und Gleichungen", stunden: 40 },
+      { nr: 4, titel: "Bruchterme und Bruchgleichungen", stunden: 5 },
+      { nr: 5, titel: "Funktionen", stunden: 8 },
+      { nr: 6, titel: "Daten und Zufall", stunden: 8 },
+    ],
+  },
+  9: {
+    "I": [
+      { nr: 1, titel: "Reelle Zahlen", stunden: 10 },
+      { nr: 2, titel: "Zentrische Streckung", stunden: 17 },
+      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20 },
+      { nr: 4, titel: "Kreis", stunden: 10 },
+      { nr: 5, titel: "Raumgeometrie", stunden: 20 },
+      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 12 },
+      { nr: 7, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 42 },
+      { nr: 8, titel: "Daten und Zufall", stunden: 9 },
+    ],
+    "II/III": [
+      { nr: 1, titel: "Reelle Zahlen", stunden: 7 },
+      { nr: 2, titel: "Zentrische Streckung", stunden: 13 },
+      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20 },
+      { nr: 4, titel: "Kreis", stunden: 10 },
+      { nr: 5, titel: "Lineare Funktionen", stunden: 15 },
+      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 10 },
+      { nr: 7, titel: "Daten und Zufall", stunden: 9 },
+    ],
+  },
+  10: {
+    "I": [
+      { nr: 1, titel: "Trigonometrie", stunden: 42 },
+      { nr: 2, titel: "Abbildungen", stunden: 30 },
+      { nr: 3, titel: "Potenzen und Potenzfunktionen", stunden: 16 },
+      { nr: 4, titel: "Exponentialfunktionen, Logarithmen und Logarithmusfunktionen", stunden: 22 },
+      { nr: 5, titel: "Daten und Zufall", stunden: 10 },
+    ],
+    "II/III": [
+      { nr: 1, titel: "Trigonometrie", stunden: 21 },
+      { nr: 2, titel: "Raumgeometrie", stunden: 20 },
+      { nr: 3, titel: "Exponentialfunktionen, Logarithmen", stunden: 10 },
+      { nr: 4, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 35 },
+      { nr: 5, titel: "Daten und Zufall", stunden: 10 },
+    ],
+  },
+};
+
+export function lernbereiche(klasse, gruppe) {
+  return LEHRPLAN[klasse][gruppe];
+}

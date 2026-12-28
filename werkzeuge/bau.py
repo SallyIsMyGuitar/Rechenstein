@@ -1,0 +1,596 @@
+"""Bausteine für die vorgerenderten Grafiken von Rechenstein (Blender als Python-Modul: pip install bpy)."""
+import math
+import random
+
+import bpy
+from mathutils import Matrix, Vector, noise
+
+
+def leeren():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+# ---------- Material ----------
+def lin(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c) + (1,)
+
+
+_mat = {}
+
+
+def material(name, a, b=None, rau=.85, metall=0, korn=8, bump=.25, streck=(1, 1, 1)):
+    """Zwei Farbtöne, über Rauschen gemischt; das Attribut "ton" hellt einzelne Bauteile auf oder ab."""
+    if name in _mat:
+        return _mat[name]
+    m = _mat[name] = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    p = next(x for x in n if x.type == "BSDF_PRINCIPLED")
+    p.inputs["Roughness"].default_value = rau
+    p.inputs["Metallic"].default_value = metall
+    ko = n.new("ShaderNodeTexCoord")
+    mp = n.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = streck
+    ns = n.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = korn
+    ns.inputs["Detail"].default_value = 6
+    rp = n.new("ShaderNodeValToRGB")
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .32, .68
+    rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = lin(a), lin(b or a)
+    at = n.new("ShaderNodeAttribute")
+    at.attribute_name = "ton"
+    mx = n.new("ShaderNodeMix")
+    mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
+    mx.inputs[0].default_value = 1
+    bp = n.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Distance"].default_value = .05
+    l.new(ko.outputs["Object"], mp.inputs[0])
+    l.new(mp.outputs[0], ns.inputs["Vector"])
+    l.new(ns.outputs[0], rp.inputs[0])
+    l.new(rp.outputs[0], mx.inputs[6])
+    l.new(at.outputs["Color"], mx.inputs[7])
+    l.new(mx.outputs[2], p.inputs["Base Color"])
+    l.new(ns.outputs[0], bp.inputs["Height"])
+    l.new(bp.outputs[0], p.inputs["Normal"])
+    return m
+
+
+def putz(): return material("putz", "#c9b48c", "#ddcba6", korn=3)
+def balken(): return material("balken", "#3b2615", "#5a3b22", korn=5, streck=(1, 1, 6))
+def brett(): return material("brett", "#6d4a2b", "#8f6740", korn=5, streck=(1, 1, 5))
+def stein(): return material("stein", "#77756c", "#a5a091", korn=4, bump=.5)
+def ziegel(): return material("ziegel", "#6e3a2a", "#8f5640", korn=5)
+def schiefer(): return material("schiefer", "#3f4a55", "#5d6a74", korn=5)
+def stroh(): return material("stroh", "#80683a", "#a68d5c", korn=14, streck=(1, 1, 3))
+def eisen(): return material("eisen", "#26282a", "#44474a", rau=.45, metall=.8, korn=12)
+def gold(): return material("gold", "#a8741c", "#e0ad45", rau=.33, metall=.9, korn=6, bump=.12)
+def dunkel(): return material("dunkel", "#14100c", "#1c1611")
+
+
+def glut():
+    m = material("glut", "#ffb347")
+    p = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    p.inputs["Emission Color"].default_value = lin("#ff9a35")
+    p.inputs["Emission Strength"].default_value = 1.6
+    return m
+
+
+# ---------- Netze ----------
+class Bau:
+    """Sammelt viele kleine Teile in einem Objekt. Jedes Teil bekommt einen eigenen Helligkeitston."""
+
+    def __init__(self, name, saat=1):
+        self.name, self.r = name, random.Random(saat)
+        self.v, self.f, self.mi, self.ton, self.mats = [], [], [], [], []
+
+    def teil(self, punkte, flaechen, mat, streu=.12):
+        if mat not in self.mats:
+            self.mats.append(mat)
+        o, t = len(self.v), 1 + self.r.uniform(-streu, streu)
+        self.v += [tuple(p) for p in punkte]
+        self.ton += [t] * len(punkte)
+        for f in flaechen:
+            self.f.append([o + i for i in f])
+            self.mi.append(self.mats.index(mat))
+
+    def kasten(self, mitte, mass, mat, dreh=None, streu=.12, oben=1.0):
+        x, y, z = (s / 2 for s in mass)
+        p = [Vector((sx * x * (oben if sz > 0 else 1), sy * y * (oben if sz > 0 else 1), sz * z))
+             for sz in (-1, 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if dreh:
+            p = [dreh @ q for q in p]
+        self.teil([q + Vector(mitte) for q in p],
+                  [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, streu)
+
+    def balken(self, a, b, dick, mat):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        self.kasten((a + b) / 2, (dick, dick, d.length), mat, d.to_track_quat("Z", "Y").to_matrix())
+
+    def rohr(self, a, b, r1, r2, mat, n=16, streu=.1):
+        a, b = Vector(a), Vector(b)
+        q = (b - a).to_track_quat("Z", "Y").to_matrix()
+        kr = [(math.cos(i * math.tau / n), math.sin(i * math.tau / n)) for i in range(n)]
+        p = [a + q @ Vector((c * r1, s * r1, 0)) for c, s in kr] + [b + q @ Vector((c * r2, s * r2, 0)) for c, s in kr]
+        self.teil(p, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+                  + [tuple(range(n))[::-1], tuple(range(n, 2 * n))], mat, streu)
+
+    def kugel(self, m, r, mat, n=12, rausch=0, saat=0):
+        p, f = [], []
+        for i in range(n + 1):
+            for j in range(2 * n):
+                t, a = math.pi * i / n, math.pi * j / n
+                d = Vector((math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t)))
+                k = 1 + rausch * noise.noise(d * 2.3 + Vector((saat, saat, saat)))
+                p.append(Vector(m) + Vector((d.x * r[0], d.y * r[1], d.z * r[2])) * k)
+        for i in range(n):
+            for j in range(2 * n):
+                f.append((i * 2 * n + j, (i + 1) * 2 * n + j, (i + 1) * 2 * n + (j + 1) % (2 * n), i * 2 * n + (j + 1) % (2 * n)))
+        self.teil(p, f, mat, .05)
+
+    def netz(self, fase=0.0, glatt=False):
+        me = bpy.data.meshes.new(self.name)
+        me.from_pydata(self.v, [], self.f)
+        for m in self.mats:
+            me.materials.append(m)
+        me.polygons.foreach_set("material_index", self.mi)
+        if glatt:
+            me.polygons.foreach_set("use_smooth", [True] * len(self.f))
+        at = me.color_attributes.new("ton", "FLOAT_COLOR", "POINT")
+        at.data.foreach_set("color", [x for t in self.ton for x in (t, t, t, 1)])
+        me.update()
+        self.fase = fase
+        return me
+
+    def objekt(self, ort=(0, 0, 0), dreh=0, skal=1, fase=0.0, glatt=False):
+        return setze(self.netz(fase, glatt), ort, dreh, skal, fase)
+
+
+def setze(me, ort, dreh=0, skal=1, fase=0.0):
+    o = bpy.data.objects.new(me.name, me)
+    o.location, o.rotation_euler, o.scale = ort, (0, 0, dreh), (skal,) * 3
+    bpy.context.collection.objects.link(o)
+    if fase:
+        b = o.modifiers.new("fase", "BEVEL")
+        b.width, b.segments, b.limit_method = fase, 2, "ANGLE"
+    return o
+
+
+# ---------- Gebäude ----------
+def dach(b, w, d, h0, hoch, mat, reihen=9, spalten=16, ueber=.22):
+    """Satteldach aus einzelnen Schindeln, First entlang x."""
+    lang = math.hypot(d / 2 + ueber, hoch * (1 + ueber / (d / 2)))
+    win = math.atan2(hoch, d / 2)
+    for s in (-1, 1):
+        rot = Matrix.Rotation(-s * win, 3, "X")
+        for i in range(reihen):
+            t = (i + .5) / reihen * lang
+            for j in range(spalten):
+                x = (j + .5 + (.5 if i % 2 else 0) - .25) / spalten * (w + 2 * ueber) - w / 2 - ueber
+                y, z = s * (t * math.cos(win)), h0 + hoch - t * math.sin(win)
+                b.kasten((x, y, z + .05), ((w + 2 * ueber) / spalten * .97, lang / reihen * 1.35, .05), mat,
+                         rot @ Matrix.Rotation(s * .09 + b.r.uniform(-.03, .03), 3, "X"), .2)
+    b.balken((-w / 2 - ueber, 0, h0 + hoch + .07), (w / 2 + ueber, 0, h0 + hoch + .07), .12, mat)
+
+
+def haus(name, w=2.4, d=1.8, h=1.15, hoch=1.15, deck=None, schlot=True, saat=1, tor=False):
+    b = Bau(name, saat)
+    pu, ba, st = putz(), balken(), stein()
+    n = int(w / .3)
+    for y in (-d / 2, d / 2):
+        for i in range(n):
+            b.kasten((-w / 2 + (i + .5) * w / n, y, .1), (w / n * .95, .16, .36 + b.r.uniform(-.04, .04)), st, streu=.2)
+    for x in (-w / 2, w / 2):
+        for i in range(int(d / .3)):
+            b.kasten((x, -d / 2 + (i + .5) * .3, .1), (.16, .28, .36 + b.r.uniform(-.04, .04)), st, streu=.2)
+    b.kasten((0, 0, h / 2 + .1), (w, d, h), pu, streu=.03)
+    top = h + .1
+    b.teil([(-w / 2, -d / 2, top), (-w / 2, d / 2, top), (-w / 2, 0, top + hoch), (w / 2, -d / 2, top), (w / 2, d / 2, top), (w / 2, 0, top + hoch)],
+           [(0, 2, 1), (3, 4, 5), (0, 3, 5, 2), (1, 2, 5, 4)], pu, .03)
+    k = .1
+    for sy in (-1, 1):
+        y = sy * d / 2
+        for z in (.3, top * .62, top):
+            b.balken((-w / 2, y, z), (w / 2, y, z), k, ba)
+        for i in range(5):
+            x = -w / 2 + i * w / 4
+            b.balken((x, y, .25), (x, y, top), k, ba)
+        b.balken((-w / 2, y, .3), (-w / 4, y, top * .62), k * .8, ba)
+        b.balken((w / 2, y, .3), (w / 4, y, top * .62), k * .8, ba)
+    for sx in (-1, 1):
+        x = sx * w / 2
+        for z in (.3, top * .62, top):
+            b.balken((x, -d / 2, z), (x, d / 2, z), k, ba)
+        for i in range(4):
+            y = -d / 2 + i * d / 3
+            b.balken((x, y, .25), (x, y, top + hoch * (1 - abs(y) / (d / 2))), k, ba)
+        for s in (-1, 1):
+            b.balken((x, s * d / 2, top), (x, 0, top + hoch), k, ba)
+            b.balken((x, s * d / 2, .3), (x, s * d / 6, top * .62), k * .8, ba)
+            b.balken((x, s * d / 4, top + hoch / 2), (x, -s * .05, top + .05), k * .7, ba)
+    # Tür und Fenster an der Vorderseite (-y) und am Giebel (+x)
+    b.kasten((w * .125, -d / 2 - .05, .52), (.75 if tor else .42, .08, .8), brett())
+    b.kasten((w * .125, -d / 2 - .1, .95), (.9 if tor else .56, .06, .09), ba)
+    b.kasten((w * .125, -d / 2 - .16, .1), (.6, .3, .14), st)
+    for x in (-w * .13, w * .375):
+        b.kasten((x, -d / 2 - .03, .86), (.26, .06, .28), glut())
+        b.kasten((x, -d / 2 - .07, .86), (.03, .03, .3), ba)
+        for s in (-1, 1):
+            b.kasten((x + s * .21, -d / 2 - .06, .86), (.13, .04, .32), brett())
+    for y in (-d / 6 - .12, d / 6 + .1):
+        b.kasten((w / 2 + .03, y, .9), (.06, .24, .26), glut())
+    b.kasten((w / 2 + .03, 0, top + hoch * .36), (.06, .2, .24), dunkel())
+    dach(b, w, d, top, hoch, deck or ziegel())
+    if schlot:
+        for i in range(9):
+            for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                b.kasten((-w * .27 + sx * .1, .36 + sy * .1, top + hoch * .3 + i * .13), (.19, .19, .12), st, streu=.25)
+    return b
+
+
+def mauerring(b, r1, r2, z0, z1, mat, lagen, steine, x=0, y=0):
+    for i in range(lagen):
+        t = (i + .5) / lagen
+        r, z = r1 + (r2 - r1) * t, z0 + (z1 - z0) * t
+        for j in range(steine):
+            a = (j + (i % 2) * .5) * math.tau / steine
+            b.kasten((x + math.cos(a) * r, y + math.sin(a) * r, z), (.2, r * math.tau / steine * .96, (z1 - z0) / lagen * .95),
+                     mat, Matrix.Rotation(a, 3, "Z"), .22)
+
+
+def turm(name, hoehe=3.4, r=.85, fahne="#8e2a1f", saat=2, dachform=False):
+    b = Bau(name, saat)
+    st = stein()
+    b.rohr((0, 0, 0), (0, 0, hoehe), r * 1.05, r * .92, dunkel(), 20)
+    mauerring(b, r * 1.12, r * .96, 0, hoehe, st, int(hoehe / .2), 20)
+    mauerring(b, r * 1.14, r * 1.14, hoehe - .05, hoehe + .25, st, 2, 20)
+    b.rohr((0, 0, hoehe), (0, 0, hoehe + .12), r, r, brett(), 20)
+    for j in range(10):
+        a = j * math.tau / 10
+        b.kasten((math.cos(a) * r * 1.14, math.sin(a) * r * 1.14, hoehe + .42), (.2, .4, .36), st, Matrix.Rotation(a, 3, "Z"), .2)
+    for a, z in ((-1.9, 1.3), (-.9, 2.1), (-1.6, 2.7), (.1, 1.5)):
+        if z < hoehe:
+            b.kasten((math.cos(a) * r * 1.09, math.sin(a) * r * 1.09, z), (.16, .13, .42), dunkel(), Matrix.Rotation(a, 3, "Z"))
+    b.kasten((0, -r * 1.1, .42), (.5, .22, .86), brett())
+    b.kasten((0, -r * 1.13, .9), (.66, .26, .12), st)
+    if dachform:
+        for i in range(10):
+            z, q = hoehe + .75 + i * .16, r * 1.3 * (1 - i / 10)
+            for j in range(max(6, 22 - 2 * i)):
+                a = (j + (i % 2) * .5) * math.tau / max(6, 22 - 2 * i)
+                b.kasten((math.cos(a) * q, math.sin(a) * q, z), (.3, q * math.tau / max(6, 22 - 2 * i), .05), schiefer(),
+                         Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(.9, 3, "Y"), .2)
+        for j in range(6):
+            a = j * math.tau / 6
+            b.balken((math.cos(a) * r * .95, math.sin(a) * r * .95, hoehe), (math.cos(a) * r * .95, math.sin(a) * r * .95, hoehe + .85), .1, balken())
+        spitze = hoehe + 2.3
+    else:
+        spitze = hoehe
+    b.balken((0, 0, spitze), (0, 0, spitze + 1.3), .05, balken())
+    tuch = material("tuch" + fahne, fahne, fahne, korn=3)
+    p, f = [], []
+    for i in range(13):
+        x = i / 12
+        y = .1 * math.sin(x * 7) * x
+        p += [(.03 + x * .95, y, spitze + 1.27 - .05 * x), (.03 + x * .95, y, spitze + .77 + .05 * x)]
+        if i:
+            f.append((2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i))
+    b.teil(p, f, tuch, 0)
+    return b
+
+
+def muehle(name="muehle", winkel=.42):
+    b = Bau(name, 5)
+    mauerring(b, .95, .82, 0, 1.0, stein(), 5, 18)
+    b.rohr((0, 0, 0), (0, 0, 2.6), .92, .62, putz(), 8, .02)
+    for i in range(8):
+        a = (i + .0) * math.tau / 8
+        b.balken((math.cos(a) * .86, math.sin(a) * .86, 1), (math.cos(a) * .63, math.sin(a) * .63, 2.6), .07, balken())
+    for i in range(8):
+        z, q = 2.6 + i * .13, .86 * (1 - i / 8.5)
+        for j in range(16 - i):
+            a = (j + (i % 2) * .5) * math.tau / (16 - i)
+            b.kasten((math.cos(a) * q, math.sin(a) * q, z), (.28, q * math.tau / (16 - i), .05), schiefer(),
+                     Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(.85, 3, "Y"), .2)
+    b.kasten((0, -.93, .42), (.44, .16, .84), brett())
+    b.kasten((.3, -.72, 1.7), (.22, .12, .26), glut())
+    nabe = Vector((0, -1.05, 2.5))
+    b.rohr((0, -.4, 2.5), nabe, .1, .1, balken(), 8)
+    tuch = material("segel", "#b9a47c", "#d6c6a2", korn=5)
+    for i in range(4):
+        rot = Matrix.Rotation(i * math.pi / 2 + winkel, 3, "Y")
+        b.balken(nabe, nabe + rot @ Vector((0, 0, 1.85)), .08, balken())
+        for k in range(8):
+            z = .45 + k * .19
+            b.balken(nabe + rot @ Vector((0, 0, z)), nabe + rot @ Vector((.42, 0, z)), .035, brett())
+        b.balken(nabe + rot @ Vector((.42, 0, .45)), nabe + rot @ Vector((.42, 0, 1.8)), .035, brett())
+        b.kasten(nabe + rot @ Vector((.21, .03, 1.12)), (.4, .015, 1.33), tuch, rot)
+    return b
+
+
+# ---------- Natur ----------
+def tanne(name, saat):
+    b = Bau(name, saat)
+    b.rohr((0, 0, 0), (0, 0, .5), .09, .07, balken(), 7)
+    nadel = material("nadel", "#16301c", "#2b4d2a", korn=7, bump=.6)
+    for i in range(9):
+        z, q = .35 + i * .22, .66 * (1 - i / 9.6)
+        n = 13 - i
+        for j in range(n):
+            a = (j + b.r.random() * .5) * math.tau / n
+            q2 = q * b.r.uniform(.8, 1.12)
+            c, s = math.cos(a), math.sin(a)
+            sp = q * 2.4 / n
+            b.teil([(0, 0, z + .32), (c * q2 - s * sp, s * q2 + c * sp, z - .05), (c * q2 * 1.15, s * q2 * 1.15, z - .13), (c * q2 + s * sp, s * q2 - c * sp, z - .05)],
+                   [(0, 1, 2), (0, 2, 3)], nadel, .3)
+    return b
+
+
+def laubbaum(name, saat, a="#2f4d1c", c="#5a7a2c"):
+    b = Bau(name, saat)
+    b.rohr((0, 0, 0), (.05, 0, .85), .12, .07, balken(), 8)
+    laub = material("laub" + a, a, c, korn=9, bump=.9)
+    kerne = [(b.r.uniform(-.38, .38), b.r.uniform(-.38, .38), b.r.uniform(.95, 1.55), b.r.uniform(.3, .46)) for _ in range(9)]
+    for x, y, z, q in kerne:
+        b.kugel((x, y, z), (q * .8, q * .8, q * .7), laub, 6, .5, b.r.random() * 9)
+        for _ in range(95):
+            d = Vector((b.r.gauss(0, 1), b.r.gauss(0, 1), b.r.gauss(.25, 1))).normalized()
+            m = Vector((x, y, z)) + Vector((d.x, d.y, d.z * .85)) * q * b.r.uniform(.82, 1.08)
+            t = d.orthogonal().normalized()
+            t.rotate(Matrix.Rotation(b.r.uniform(0, 6.3), 3, d))
+            u = d.cross(t)
+            g = .085
+            m2 = m + d * .03
+            b.teil([m - t * g, m - u * g * .7, m2 + t * g, m + u * g * .7], [(0, 1, 2, 3)], laub, .35)
+    return b
+
+
+def fels(name, saat):
+    b = Bau(name, saat)
+    b.kugel((0, 0, .1), (.5, .42, .4), stein(), 7, 1.1, saat * 3.7)
+    return b
+
+
+def gans(name="gans", phase=0.0):
+    b = Bau(name, 3)
+    fe = material("feder", "#cfcbc0", "#efece4", korn=9)
+    sn = material("schnabel", "#b8651a", "#cf7d25", korn=5)
+    b.kugel((0, 0, .34), (.27, .16, .16), fe, 12)
+    b.kugel((-.24, 0, .4), (.13, .07, .05), fe, 8)
+    b.kugel((.01, -.12, .36), (.2, .05, .11), fe, 8)
+    b.kugel((.01, .12, .36), (.2, .05, .11), fe, 8)
+    n = .02 * math.sin(phase * 2)
+    hals = [(.19, 0, .38), (.25 + n, 0, .5), (.25 + n, 0, .62), (.29 + n, 0, .7)]
+    for p, q in zip(hals, hals[1:]):
+        b.rohr(p, q, .062, .055, fe, 10, .01)
+        b.kugel(q, (.056,) * 3, fe, 6)
+    b.kugel((.31 + n, 0, .71), (.075, .055, .055), fe, 8)
+    b.rohr((.36 + n, 0, .7), (.46 + n, 0, .68), .032, .012, sn, 8)
+    for s in (-1, 1):
+        y, v = s * .06, .07 * math.sin(phase + (0 if s > 0 else math.pi))
+        h = max(0, .04 * math.cos(phase + (0 if s > 0 else math.pi)))
+        b.kugel((.335 + n, y * .8, .73), (.011,) * 3, dunkel(), 5)
+        b.rohr((.02, y, .22), (.03 + v, y, .02 + h), .016, .016, sn, 6)
+        b.kasten((.07 + v, y, .01 + h), (.13, .08, .02), sn)
+    return b
+
+
+# ---------- Gelände und Kleinteile ----------
+def wasserflaeche(ecken):
+    wasser = bpy.data.materials.new("wasser")
+    wasser.use_nodes = True
+    p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    p.inputs["Base Color"].default_value = lin("#24505a")
+    p.inputs["Roughness"].default_value = .12
+    wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
+    wn.inputs["Scale"].default_value = 55
+    wb.inputs["Strength"].default_value = .25
+    wasser.node_tree.links.new(wn.outputs[0], wb.inputs["Height"])
+    wasser.node_tree.links.new(wb.outputs[0], p.inputs["Normal"])
+    b = Bau("wasser")
+    b.teil(ecken, [(0, 1, 2, 3)], wasser)
+    b.objekt()
+
+
+def bruecke(a, c):
+    b = Bau("bruecke", 6)
+    q = (c - a).normalized().cross(Vector((0, 0, 1)))
+    for i in range(19):
+        m = a.lerp(c, i / 18) + Vector((0, 0, .28 * math.sin(math.pi * i / 18)))
+        b.balken(m - q * .55, m + q * .55, .15, brett())
+        if i % 3 == 0:
+            for s in (-1, 1):
+                b.balken(m + q * s * .5 - Vector((0, 0, .9)), m + q * s * .5 + Vector((0, 0, .5)), .09, balken())
+                if i < 18:
+                    m2 = a.lerp(c, (i + 3) / 18) + Vector((0, 0, .28 * math.sin(math.pi * (i + 3) / 18)))
+                    b.balken(m + q * s * .5 + Vector((0, 0, .45)), m2 + q * s * .5 + Vector((0, 0, .45)), .06, balken())
+    b.objekt()
+
+
+def brunnen(ort):
+    b = Bau("brunnen", 13)
+    mauerring(b, .36, .36, 0, .42, stein(), 3, 12)
+    b.rohr((0, 0, .02), (0, 0, .2), .3, .3, dunkel(), 14)
+    for s in (-1, 1):
+        b.balken((s * .34, 0, .2), (s * .34, 0, 1.0), .07, balken())
+    b.balken((-.4, 0, .85), (.4, 0, .85), .07, balken())
+    dach(b, .8, .6, .95, .3, brett(), 3, 6, .08)
+    b.objekt(ort, .3)
+
+
+def grasbueschel():
+    halm = Bau("gras", 15)
+    gm = material("halm", "#4b6126", "#7b8a3c", korn=3)
+    for _ in range(16):
+        x, y, a, h = halm.r.gauss(0, .06), halm.r.gauss(0, .06), halm.r.uniform(0, 6.3), halm.r.uniform(.08, .2)
+        halm.teil([(x, y, 0), (x + .02 * math.cos(a), y + .02 * math.sin(a), 0), (x + .06 * math.sin(a), y + .06 * math.cos(a), h)], [(0, 1, 2)], gm, .3)
+    return halm.netz()
+
+
+# ---------- Tiere, Blick nach +x, phase = Schritt im Laufzyklus ----------
+def vierbeiner(name, fell, bauch, phase, gross=(.36, .2, .2), z=.27, kopf=(.36, 0, .36), kr=.15, pfote=None):
+    b = Bau(name, 3)
+    b.kugel((0, 0, z), gross, fell, 12, .08, 2)
+    b.kugel((.04, 0, z - .06), (gross[0] * .8, gross[1] * .85, gross[2] * .75), bauch, 10)
+    b.kugel(kopf, (kr * 1.15, kr, kr * .95), fell, 10, .06, 4)
+    for i, (x, y) in enumerate(((.2, .13), (.2, -.13), (-.2, -.14), (-.2, .14))):
+        p = phase + (0 if i % 2 == 0 else math.pi)
+        v, h = .08 * math.sin(p), max(0, .06 * math.cos(p))
+        b.rohr((x, y, z - .04), (x + v, y, .05 + h), .06, .045, fell, 8, .02)
+        b.kugel((x + v + .03, y, .035 + h), (.065, .045, .035), pfote or fell, 6)
+    for s in (-1, 1):
+        b.kugel((kopf[0] + kr * .72, s * kr * .62, kopf[2] + kr * .32), (.022,) * 3, dunkel(), 6)
+    return b
+
+
+def biber(phase):
+    f = material("biberfell", "#4a2f1a", "#6e4a2a", korn=16, bump=.7)
+    b = vierbeiner("biber", f, material("biberbauch", "#7d5a38", "#8f6b45", korn=16), phase)
+    b.kugel((.5, 0, .32), (.07, .09, .06), material("biberbauch", ""), 8)
+    b.kugel((.57, 0, .345), (.025, .035, .022), dunkel(), 6)
+    b.kasten((.55, 0, .27), (.02, .05, .06), material("zahn", "#d8c08a"))
+    for s in (-1, 1):
+        b.kugel((.31, s * .12, .47), (.035, .03, .04), f, 6)
+    b.kugel((-.52, .03 * math.sin(phase), .15), (.24, .14, .03), material("schwanz", "#2c211a", "#40322a", korn=30, bump=.9), 10)
+    b.rohr((-.28, -.02, .55), (.24, .02, .55), .085, .085, balken(), 10)
+    for x in (-.285, .235):
+        b.rohr((x, 0, .55), (x + .012, 0, .55), .07, .07, material("hirnholz", "#a97f4d", "#c79c66", korn=9), 10)
+    return b
+
+
+def maulwurf(phase):
+    f = material("maulwurffell", "#23232b", "#3a3a45", korn=18, bump=.6)
+    rosa = material("rosa", "#b07a6c", "#c99486", korn=8)
+    b = vierbeiner("maulwurf", f, f, phase, (.34, .22, .2), .24, (.34, 0, .27), .14, rosa)
+    b.rohr((.44, 0, .27), (.55, 0, .25), .05, .025, rosa, 8)
+    for s in (-1, 1):
+        v = .09 * math.sin(phase + (0 if s > 0 else math.pi))
+        b.kugel((.3 + v, s * .24, .06), (.11, .08, .035), rosa, 8)
+    b.kasten((-.06, 0, .52), (.34, .28, .2), stein(), Matrix.Rotation(.2, 3, "Z"), .1)
+    return b
+
+
+def hamster(phase):
+    f = material("hamsterfell", "#8a5a26", "#b27c3c", korn=16, bump=.6)
+    w = material("hamsterbauch", "#cdb892", "#e2d2b0", korn=16)
+    b = vierbeiner("hamster", f, w, phase, (.32, .22, .21), .27, (.31, 0, .36), .16, w)
+    for s in (-1, 1):
+        b.kugel((.36, s * .11, .31), (.09, .07, .07), w, 8)
+        b.kugel((.26, s * .12, .49), (.03, .045, .05), material("rosa", "#b07a6c", "#c99486", korn=8), 6)
+    b.kugel((.5, 0, .36), (.022, .03, .02), material("rosa", ""), 6)
+    sack = material("sack", "#b39a6a", "#cdb789", korn=14)
+    b.kugel((-.08, 0, .56), (.23, .17, .14), sack, 10, .25, 3)
+    b.kugel((.14, 0, .6), (.06, .06, .05), sack, 6)
+    return b
+
+
+def wache(phase, farbe="#8e2a1f"):
+    """Dachs auf zwei Beinen mit Topfhelm und umgebundenem Kissen, farbe kennzeichnet das Dorf."""
+    f = material("dachsfell", "#4a4a4c", "#6c6b69", korn=16, bump=.6)
+    hell, schwarz = material("dachshell", "#cfc9bb", "#e6e1d4", korn=14), material("dachsschwarz", "#1d1c1e", "#2b2a2c", korn=14)
+    tuch, kissen = material("wachtuch" + farbe, farbe, farbe, korn=8), material("kissen", "#d9ccab", "#ece2c8", korn=7, bump=.3)
+    topf = material("topf", "#74797c", "#9ba0a2", rau=.4, metall=.5, korn=10)
+    b = Bau("wache", 3)
+    b.kugel((0, 0, .4), (.18, .2, .25), f, 12, .06, 2)
+    for s in (-1, 1):
+        p = phase + (0 if s > 0 else math.pi)
+        v, h = .1 * math.sin(p), max(0, .07 * math.cos(p))
+        b.rohr((0, s * .09, .24), (v, s * .1, .05 + h), .07, .055, schwarz, 8, .01)
+        b.kugel((v + .04, s * .1, .035 + h), (.09, .055, .035), schwarz, 6)
+        b.rohr((.02, s * .19, .52), (.12 - v * .8, s * .27, .36 + .04 * s), .055, .045, schwarz, 8, .01)
+    b.kugel((.13, .275, .43), (.075,) * 3, material("schnee", "#d5dde2", "#f2f5f6", korn=9), 8)
+    b.kugel((.17, 0, .39), (.1, .21, .19), kissen, 12)          # Kissen vor dem Bauch
+    for z in (.31, .47):
+        b.rohr((.0, 0, z), (.0, 0, z + .035), .225, .225, tuch, 16)
+    b.kasten((.262, 0, .39), (.02, .13, .13), tuch, Matrix.Rotation(math.pi / 4, 3, "X"))
+    b.kugel((.05, 0, .73), (.17, .15, .15), hell, 12)
+    b.kugel((.2, 0, .69), (.11, .065, .06), hell, 8)
+    b.kugel((.305, 0, .7), (.028, .032, .025), schwarz, 6)
+    for s in (-1, 1):
+        b.kugel((.1, s * .085, .735), (.135, .04, .085), schwarz, 8)
+        b.kugel((.0, s * .15, .8), (.03, .035, .045), schwarz, 6)
+        b.kugel((.215, s * .088, .75), (.014,) * 3, hell, 5)
+    b.rohr((.02, 0, .8), (.02, 0, 1.0), .178, .168, topf, 18)     # Kochtopf als Helm
+    b.rohr((.02, 0, .8), (.02, 0, .83), .195, .195, topf, 18)
+    for s in (-1, 1):
+        b.kasten((.02, s * .215, .92), (.13, .07, .04), topf)
+    return b
+
+
+def eule(phase):
+    f = material("eulenfeder", "#5b4630", "#86694a", korn=14, bump=.7)
+    h = material("eulenbauch", "#b39c78", "#d3c09c", korn=18)
+    b = Bau("eule", 3)
+    b.kugel((0, 0, .5), (.24, .15, .15), f, 10)
+    b.kugel((.05, 0, .46), (.19, .13, .12), h, 8)
+    b.kugel((.25, 0, .58), (.13, .14, .13), f, 10)
+    b.kasten((-.3, 0, .5), (.22, .2, .03), f)
+    for s in (-1, 1):
+        b.kugel((.35, s * .055, .6), (.03, .06, .06), h, 8)
+        b.kugel((.375, s * .055, .605), (.016, .024, .024), dunkel(), 6)
+        w = .75 * math.sin(phase)
+        for i in range(7):
+            q = .13 + i * .085
+            b.kasten((.03 - i * .022, s * (.1 + q * math.cos(w)), .55 + q * math.sin(w)), (.3 - i * .025, .1, .025), f,
+                     Matrix.Rotation(s * w, 3, "X"), .2)
+    b.rohr((.38, 0, .575), (.41, 0, .545), .022, .006, material("schnabel", "#b8651a", "#cf7d25", korn=5), 6)
+    return b
+
+
+# ---------- Kurven ----------
+def glatt(p):
+    q = []
+    for i in range(len(p) - 1):
+        a, b, c, d = (Vector(p[max(0, min(len(p) - 1, i + k))]) for k in (-1, 0, 1, 2))
+        for s in range(12):
+            t = s / 12
+            q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return q + [Vector(p[-1])]
+
+
+def nah(kurve, x, y):
+    best = 1e9
+    for a, b in zip(kurve, kurve[1:]):
+        dx, dy = b.x - a.x, b.y - a.y
+        t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy + 1e-9)))
+        best = min(best, math.hypot(x - a.x - t * dx, y - a.y - t * dy))
+    return best
+
+
+def stufe(a, b, x):
+    t = max(0, min(1, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+# ---------- Rendern ----------
+def licht(sonne=3.6, winkel=(50, 0, -38), himmel=("#9db4c9", .75), weich=2.5):
+    s = bpy.data.objects.new("sonne", bpy.data.lights.new("sonne", "SUN"))
+    s.data.energy, s.data.color, s.data.angle = sonne, (1, .87, .68), math.radians(weich)
+    s.rotation_euler = [math.radians(x) for x in winkel]
+    bpy.context.collection.objects.link(s)
+    w = bpy.context.scene.world = bpy.data.worlds.new("himmel")
+    w.use_nodes = True
+    bg = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND")
+    bg.inputs[0].default_value, bg.inputs[1].default_value = lin(himmel[0]), himmel[1]
+
+
+def rendern(pfad, breite, hoehe, massstab, blick=(0, 0, 0), neigung=52, drehung=0, proben=48, frei=False, ansicht="AgX", schauen="AgX - Medium High Contrast"):
+    sc = bpy.context.scene
+    k = bpy.data.objects.new("kamera", bpy.data.cameras.new("kamera"))
+    k.data.type, k.data.ortho_scale, k.data.clip_end = "ORTHO", massstab, 300
+    k.rotation_euler = (math.radians(neigung), 0, math.radians(drehung))
+    k.location = Vector(blick) + k.rotation_euler.to_matrix() @ Vector((0, 0, 80))
+    bpy.context.collection.objects.link(k)
+    sc.camera = k
+    sc.render.engine = "CYCLES"
+    c = sc.cycles
+    c.samples, c.use_denoising, c.max_bounces, c.use_adaptive_sampling = proben, True, 4, True
+    sc.render.resolution_x, sc.render.resolution_y = breite, hoehe
+    sc.render.film_transparent = frei
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA" if frei else "RGB"
+    sc.view_settings.view_transform, sc.view_settings.look = ansicht, schauen
+    sc.render.filepath = pfad
+    bpy.ops.render.render(write_still=True)

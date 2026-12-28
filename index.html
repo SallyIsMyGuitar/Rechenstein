@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rechenstein</title>
+  <meta name="description" content="Aufbauspiel zum Mathelernen für die Realschule in Bayern">
+  <meta name="theme-color" content="#1c140c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rechenstein">
+  <link rel="icon" href="grafik/symbol-180.png" type="image/png">
+  <link rel="apple-touch-icon" href="grafik/symbol-180.png">
+  <link rel="stylesheet" href="css/basis.css">
+  <link rel="stylesheet" href="css/menue.css">
+  <script type="module" src="js/menue.js"></script>
+</head>
+<body>
+  <img class="tal" src="grafik/tal.jpg" alt="">
+
+  <main class="menue">
+    <section class="brett tafel" aria-label="Thema wählen">
+      <fieldset class="klassen">
+        <legend class="nur-vorlesen">Klasse</legend>
+        <div id="klassen" class="wappenreihe"></div>
+      </fieldset>
+      <div class="tafel-innen">
+        <fieldset>
+          <legend class="nur-vorlesen">Wahlpflichtfächergruppe</legend>
+          <div id="gruppen" class="gruppen"></div>
+        </fieldset>
+        <fieldset class="themen-feld">
+          <legend id="themen-titel"></legend>
+          <div id="themen" class="themen"></div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="rechts" aria-label="Partie einstellen">
+      <h1><img src="grafik/titel.webp" alt="Rechenstein" width="1300" height="300"></h1>
+      <p id="nachricht" class="nachricht" aria-live="polite"></p>
+      <div class="partie tafel">
+        <fieldset>
+          <legend>Schwierigkeit</legend>
+          <div id="stufen" class="reihe"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Nachbardorf</legend>
+          <div id="gegner" class="reihe"></div>
+        </fieldset>
+        <button id="start" class="start" type="button">Partie starten</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="weiter" aria-labelledby="weiter-titel">
+    <h2 id="weiter-titel">Angefangene Partie</h2>
+    <p id="weiter-text"></p>
+    <div class="dialog-knoepfe">
+      <button id="weiter-neu" class="start zweitrangig" type="button">Neu beginnen</button>
+      <button id="weiter-ja" class="start" type="button">Fortsetzen</button>
+    </div>
+  </dialog>
+
+  <div class="drehen">
+    <p>Dreh dein iPad ins Querformat. Rechenstein braucht die ganze Breite.</p>
+  </div>
+  <noscript>Rechenstein braucht JavaScript. Bitte schalte es im Browser ein.</noscript>
+</body>
+</html>
