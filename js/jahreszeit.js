@@ -6,12 +6,12 @@ export const JAHRESZEITEN = {
     vertrieben: "ist klatschnass und trocknet sich zu Hause ab",
   },
   winter: {
+    // Im Menü ausgegraut: Felder, Mühle und Brot passen nicht zum Schnee. Angefangene Winterpartien laufen weiter.
+    gesperrt: true,
     name: "Winter", schlacht: "Schneeballschlacht", geschosse: "Schneebälle",
     verloren: "Die gegnerische Truppe war stärker. Deine wärmt sich zu Hause auf.",
     vertrieben: "ist eingeschneit und wärmt sich zu Hause auf",
   },
 };
 
-// Dezember bis Februar ist Winter, der Rest des Jahres zeigt die Sommerkarte.
-export const jahreszeitHeute = (datum = new Date()) => ([11, 0, 1].includes(datum.getMonth()) ? "winter" : "sommer");
-export const jahreszeitLesen = (wert) => (Object.hasOwn(JAHRESZEITEN, wert ?? "") ? wert : jahreszeitHeute());
+export const jahreszeitLesen = (wert) => (Object.hasOwn(JAHRESZEITEN, wert ?? "") ? wert : "sommer");

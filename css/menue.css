@@ -80,6 +80,8 @@ input:focus-visible + .flaeche { outline: 3px solid var(--hell); outline-offset:
 .stufe input:not(:checked) + .flaeche { filter: brightness(.92); }
 .gruppe input:active + .flaeche,
 .stufe input:active + .flaeche { transform: translateY(2px); }
+.stufe input:disabled { cursor: default; }
+.stufe input:disabled + .flaeche { border-image-source: url("../grafik/knopf-grau.webp"); filter: none; opacity: .55; transform: none; }
 
 .gruppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gruppe .flaeche { justify-content: center; min-height: 50px; font-weight: 800; }
