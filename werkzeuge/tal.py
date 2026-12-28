@@ -20,32 +20,8 @@ WEGE = [[(-5.5, -24), (-3.6, -14), (-3.0, -8), (-1.6, -4.8), (-.6, -1.6), (.2, .
         [(-34, 3.5), (-22, 1.0), (-12, 1.4), (-6, 1.2), (-2.6, .2), (.1, .1), (3.2, .3), (4.6, 1.6)]]
 
 
-def glatt(p):
-    q = []
-    for i in range(len(p) - 1):
-        a, b, c, d = (Vector(p[max(0, min(len(p) - 1, i + k))]) for k in (-1, 0, 1, 2))
-        for s in range(12):
-            t = s / 12
-            q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-    return q + [Vector(p[-1])]
-
-
 FL, WG = glatt(FLUSS), [glatt(w) for w in WEGE]
 PLAETZE = [(-2.6, 2.3), (1.9, -1.7), (4.4, .1), (-4.6, -1.1), (2.4, 6.2), (-.4, 4.4)]
-
-
-def nah(kurve, x, y):
-    best = 1e9
-    for a, b in zip(kurve, kurve[1:]):
-        dx, dy = b.x - a.x, b.y - a.y
-        t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy + 1e-9)))
-        best = min(best, math.hypot(x - a.x - t * dx, y - a.y - t * dy))
-    return best
-
-
-def stufe(a, b, x):
-    t = max(0, min(1, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
 
 
 def hoehe(x, y, df=None):
@@ -87,19 +63,7 @@ me.color_attributes.new("ton", "FLOAT_COLOR", "POINT").data.foreach_set("color",
 me.materials.append(material("boden", "#d2d2d2", "#ffffff", korn=9, bump=.9))
 setze(me, (0, 0, 0))
 
-wasser = bpy.data.materials.new("wasser")
-wasser.use_nodes = True
-p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
-p.inputs["Base Color"].default_value = lin("#24505a")
-p.inputs["Roughness"].default_value = .12
-wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
-wn.inputs["Scale"].default_value = 55
-wb.inputs["Strength"].default_value = .25
-wasser.node_tree.links.new(wn.outputs[0], wb.inputs["Height"])
-wasser.node_tree.links.new(wb.outputs[0], p.inputs["Normal"])
-b = Bau("wasser")
-b.teil([(-G - 6, -G + 3, -.62), (G - 6, -G + 3, -.62), (G - 6, G + 3, -.62), (-G - 6, G + 3, -.62)], [(0, 1, 2, 3)], wasser)
-b.objekt()
+wasserflaeche([(-G - 6, -G + 3, -.62), (G - 6, -G + 3, -.62), (G - 6, G + 3, -.62), (-G - 6, G + 3, -.62)])
 
 # ---------- Dorf ----------
 auf = lambda x, y, d=0: (x, y, hoehe(x, y) + d)
@@ -126,20 +90,7 @@ for a, c in (((3.3, 6.2), (6.6, 6.6)), ((1.5, 6.3), (-1.6, 7.2))):
             b.kasten((q.x, q.y - .1, z + 1.32), (.3, .2, .24), stein(), Matrix.Rotation(w, 3, "Z"), .2)
 b.objekt()
 
-# Brücke
-b = Bau("bruecke", 6)
-a, c = Vector((-2.55, -6.5, .1)), Vector((-1.2, -3.55, .1))
-q = (c - a).normalized().cross(Vector((0, 0, 1)))
-for i in range(19):
-    m = a.lerp(c, i / 18) + Vector((0, 0, .28 * math.sin(math.pi * i / 18)))
-    b.balken(m - q * .55, m + q * .55, .15, brett())
-    if i % 3 == 0:
-        for s in (-1, 1):
-            b.balken(m + q * s * .5 - Vector((0, 0, .9)), m + q * s * .5 + Vector((0, 0, .5)), .09, balken())
-            if i < 18:
-                m2 = a.lerp(c, (i + 3) / 18) + Vector((0, 0, .28 * math.sin(math.pi * (i + 3) / 18)))
-                b.balken(m + q * s * .5 + Vector((0, 0, .45)), m2 + q * s * .5 + Vector((0, 0, .45)), .06, balken())
-b.objekt()
+bruecke(Vector((-2.55, -6.5, .1)), Vector((-1.2, -3.55, .1)))
 
 # Kornfeld mit Zaun
 b = Bau("feld", 9)
@@ -182,15 +133,7 @@ for zug in (((-4.6, 3.6), (-4.2, 1.5)), ((-1.0, -2.9), (-3.7, -2.4)), ((-6.1, .2
                 b.balken((q.x, q.y, z + h), (q2.x, q2.y, hoehe(q2.x, q2.y) + h), .045, brett())
 b.objekt()
 
-# Brunnen auf dem Platz
-b = Bau("brunnen", 13)
-mauerring(b, .36, .36, 0, .42, stein(), 3, 12)
-b.rohr((0, 0, .02), (0, 0, .2), .3, .3, dunkel(), 14)
-for s in (-1, 1):
-    b.balken((s * .34, 0, .2), (s * .34, 0, 1.0), .07, balken())
-b.balken((-.4, 0, .85), (.4, 0, .85), .07, balken())
-dach(b, .8, .6, .95, .3, brett(), 3, 6, .08)
-b.objekt(auf(.15, .85), .3)
+brunnen(auf(.15, .85))
 
 # ---------- Wald, Felsen, Gras ----------
 tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
@@ -222,12 +165,7 @@ for _ in range(330):
     d = nah(FL, x, y)
     if .8 < d < 1.6 or (y > 5 and frei(x, y, 1.6) and zufall.random() < .3):
         setze(zufall.choice(steine), auf(x, y, -.05), zufall.uniform(0, 6), zufall.uniform(.12, .5))
-halm = Bau("gras", 15)
-gm = material("halm", "#4b6126", "#7b8a3c", korn=3)
-for _ in range(16):
-    x, y, a, h = halm.r.gauss(0, .06), halm.r.gauss(0, .06), halm.r.uniform(0, 6.3), halm.r.uniform(.08, .2)
-    halm.teil([(x, y, 0), (x + .02 * math.cos(a), y + .02 * math.sin(a), 0), (x + .06 * math.sin(a), y + .06 * math.cos(a), h)], [(0, 1, 2)], gm, .3)
-halm = halm.netz()
+halm = grasbueschel()
 for _ in range(5200):
     x, y = zufall.uniform(-16, 15), zufall.uniform(-10, 13)
     if frei(x, y, 1.3):

@@ -1,0 +1,135 @@
+.ansicht { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.ansicht:active { cursor: grabbing; }
+.welt { position: absolute; transform-origin: 0 0; will-change: transform; }
+.welt > img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+#objekte { position: absolute; inset: 0; }
+
+.objekt { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
+.objekt[hidden] { display: none; }
+.dreht { background-size: 800% 100%; animation: drehen 1.5s steps(8) infinite; }
+@keyframes drehen { to { background-position-x: 114.2857%; } }
+.waechst { animation: wachsen 1.3s ease-out; }
+.dreht.waechst { animation: drehen 1.5s steps(8) infinite, wachsen 1.3s ease-out; }
+@keyframes wachsen { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+
+.figur {
+  position: absolute;
+  width: 88px;
+  height: 70.4px;
+  background-size: 704px 281.6px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rauch { position: absolute; pointer-events: none; }
+.rauch span {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(222 216 204 / .55), rgb(222 216 204 / 0) 70%);
+  opacity: 0;
+  animation: rauch 4.4s linear infinite;
+}
+@keyframes rauch {
+  15% { opacity: 1; }
+  100% { transform: translate(26px, -58px) scale(3.2); opacity: 0; }
+}
+
+.platz {
+  position: absolute;
+  width: 128px;
+  height: 92px;
+  margin: -46px 0 0 -64px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.platz.belegt { height: 130px; margin-top: -100px; border-radius: 12px; }
+.platz.passt, .platz.gewaehlt {
+  background: radial-gradient(closest-side, rgb(255 214 110 / .5), rgb(255 200 80 / .22) 70%, transparent);
+  box-shadow: 0 0 0 3px #ffd673, 0 0 18px 5px rgb(255 200 80 / .65);
+  animation: leuchten 1.4s ease-in-out infinite alternate;
+}
+@keyframes leuchten { from { opacity: .65; } }
+
+.kopf {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.schild, .menueknopf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 16px;
+  border-radius: 3px;
+  background: rgb(24 15 7 / .86);
+  box-shadow: inset 0 0 0 1px rgb(227 182 85 / .55), 0 3px 8px rgb(0 0 0 / .5);
+}
+.schild strong { color: var(--gold); font-weight: 800; }
+.schild span { font-size: 16px; }
+.meldung { flex: 0 1 auto; margin-left: auto; font-weight: 700; text-wrap: balance; }
+.menueknopf {
+  padding: 2px 16px;
+  border: 11px solid transparent;
+  border-image: url("../grafik/knopf-stein.webp") 34 fill / 13px;
+  background: none;
+  box-shadow: none;
+  color: var(--tinte);
+  font-weight: 800;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.menueknopf { min-height: 50px; padding: 0 10px; margin-top: -2px; }
+
+.leiste {
+  position: fixed;
+  left: 50%;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  width: min(1040px, 100vw - 16px);
+  padding: 0;
+  border-width: 20px;
+  border-image-width: 26px;
+  transform: translateX(-50%);
+}
+.karte {
+  display: grid;
+  grid-template-rows: 74px auto auto;
+  justify-items: center;
+  align-items: end;
+  padding: 2px 4px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: rgb(0 0 0 / .3);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / .65), 0 1px rgb(255 220 160 / .14);
+  color: var(--hell);
+  cursor: pointer;
+}
+.karte-bild { background-repeat: no-repeat; }
+.karte-name { font-weight: 800; line-height: 1.15; }
+.karte-platz { color: #cdb07a; font-size: 15px; line-height: 1.1; }
+.karte[aria-pressed="true"] { background: linear-gradient(#6a4520, #432a12); box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgb(0 0 0 / .5); }
+.karte.unpassend { opacity: .45; }
+.karte:active { transform: translateY(2px); }
+
+@media (max-width: 1100px) {
+  .schild span { display: none; }
+  .karte { grid-template-rows: 64px auto auto; }
+  .karte-bild { transform: scale(.82); transform-origin: 50% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dreht, .waechst, .dreht.waechst, .platz.passt, .platz.gewaehlt { animation: none; }
+  .rauch { display: none; }
+}

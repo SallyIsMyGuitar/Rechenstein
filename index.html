@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Rechenstein">
   <link rel="icon" href="grafik/symbol-180.png" type="image/png">
   <link rel="apple-touch-icon" href="grafik/symbol-180.png">
+  <link rel="stylesheet" href="css/basis.css">
   <link rel="stylesheet" href="css/menue.css">
   <script type="module" src="js/menue.js"></script>
 </head>
@@ -17,7 +18,7 @@
   <img class="tal" src="grafik/tal.jpg" alt="">
 
   <main class="menue">
-    <section class="brett" aria-label="Thema wählen">
+    <section class="brett tafel" aria-label="Thema wählen">
       <fieldset class="klassen">
         <legend class="nur-vorlesen">Klasse</legend>
         <div id="klassen" class="wappenreihe"></div>
@@ -37,7 +38,7 @@
     <section class="rechts" aria-label="Partie einstellen">
       <h1><img src="grafik/titel.webp" alt="Rechenstein" width="1300" height="300"></h1>
       <p id="nachricht" class="nachricht" aria-live="polite"></p>
-      <div class="partie">
+      <div class="partie tafel">
         <fieldset>
           <legend>Schwierigkeit</legend>
           <div id="stufen" class="reihe"></div>
@@ -51,11 +52,13 @@
     </section>
   </main>
 
-  <dialog id="start-hinweis" aria-labelledby="start-titel">
-    <h2 id="start-titel">Die Karte ist noch in Arbeit</h2>
-    <p id="start-wahl" class="start-wahl"></p>
-    <p>Deine Auswahl ist gespeichert. Karte und Gebäude kommen als Nächstes.</p>
-    <button id="start-zurueck" class="start" type="button">Zurück zum Menü</button>
+  <dialog id="weiter" aria-labelledby="weiter-titel">
+    <h2 id="weiter-titel">Angefangene Partie</h2>
+    <p id="weiter-text"></p>
+    <div class="dialog-knoepfe">
+      <button id="weiter-neu" class="start zweitrangig" type="button">Neu beginnen</button>
+      <button id="weiter-ja" class="start" type="button">Fortsetzen</button>
+    </div>
   </dialog>
 
   <div class="drehen">

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rechenstein</title>
+  <meta name="theme-color" content="#1c140c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="grafik/symbol-180.png" type="image/png">
+  <link rel="apple-touch-icon" href="grafik/symbol-180.png">
+  <link rel="stylesheet" href="css/basis.css">
+  <link rel="stylesheet" href="css/spiel.css">
+  <script type="module" src="js/spiel.js"></script>
+</head>
+<body>
+  <main class="spiel">
+    <div id="ansicht" class="ansicht">
+      <div id="welt" class="welt">
+        <img src="grafik/karte.jpg" alt="" draggable="false">
+        <div id="objekte"></div>
+      </div>
+    </div>
+
+    <header class="kopf">
+      <a class="menueknopf" href="index.html">Menü</a>
+      <p class="schild"><strong id="thema"></strong> <span>Aufgaben und Gegner in Arbeit</span></p>
+      <p id="meldung" class="schild meldung" aria-live="polite">Wähle ein Gebäude oder tippe auf einen Bauplatz.</p>
+    </header>
+
+    <nav id="leiste" class="leiste tafel" aria-label="Gebäude bauen"></nav>
+  </main>
+
+  <dialog id="info" aria-labelledby="info-titel">
+    <h2 id="info-titel"></h2>
+    <p id="info-text"></p>
+    <div class="dialog-knoepfe">
+      <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
+      <button id="info-zu" class="start" type="button" autofocus>Schließen</button>
+    </div>
+  </dialog>
+
+  <div class="drehen">
+    <p>Dreh dein iPad ins Querformat. Rechenstein braucht die ganze Breite.</p>
+  </div>
+  <noscript>Rechenstein braucht JavaScript. Bitte schalte es im Browser ein.</noscript>
+</body>
+</html>

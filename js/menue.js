@@ -31,7 +31,6 @@ function pruefen(roh) {
 
 const thema = () => lernbereiche(wahl.klasse, wahl.gruppe).find((t) => t.nr === wahl.thema);
 const gegner = () => GEGNER.find((g) => g.id === wahl.gegner);
-const stufe = () => STUFEN.find((s) => s.id === wahl.stufe);
 
 function element(tag, klasse, text) {
   const e = document.createElement(tag);
@@ -136,12 +135,26 @@ document.addEventListener("change", (e) => {
   aktualisieren();
 });
 
+const beschreibung = (w) => {
+  const t = lernbereiche(w.klasse, w.gruppe).find((x) => x.nr === w.thema);
+  return `Klasse ${w.klasse}, WPFG ${w.gruppe}: ${t.titel}, ${STUFEN[w.stufe - 1].name}`;
+};
+
+function neuePartie() {
+  speichern("partie", { wahl: { ...wahl }, bauten: {} });
+  location.href = "spiel.html";
+}
+
 el("start").addEventListener("click", () => {
-  el("start-wahl").textContent =
-    `Klasse ${wahl.klasse}, WPFG ${wahl.gruppe}: ${thema().titel}, ${stufe().name}, gegen ${gegner().name}`;
-  el("start-hinweis").showModal();
+  const alt = laden("partie", null);
+  const anzahl = Object.keys(alt?.bauten ?? {}).length;
+  if (!anzahl) return neuePartie();
+  el("weiter-text").textContent =
+    `${beschreibung(pruefen(alt.wahl))}, ${anzahl} Gebäude. Beim Neubeginn geht dieses Dorf verloren.`;
+  el("weiter").showModal();
 });
-el("start-zurueck").addEventListener("click", () => el("start-hinweis").close());
+el("weiter-neu").addEventListener("click", neuePartie);
+el("weiter-ja").addEventListener("click", () => { location.href = "spiel.html"; });
 
 zeichneFest();
 zeichneThemen();

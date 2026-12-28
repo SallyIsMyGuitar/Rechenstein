@@ -281,7 +281,7 @@ def turm(name, hoehe=3.4, r=.85, fahne="#8e2a1f", saat=2, dachform=False):
     return b
 
 
-def muehle(name="muehle"):
+def muehle(name="muehle", winkel=.42):
     b = Bau(name, 5)
     mauerring(b, .95, .82, 0, 1.0, stein(), 5, 18)
     b.rohr((0, 0, 0), (0, 0, 2.6), .92, .62, putz(), 8, .02)
@@ -300,7 +300,7 @@ def muehle(name="muehle"):
     b.rohr((0, -.4, 2.5), nabe, .1, .1, balken(), 8)
     tuch = material("segel", "#b9a47c", "#d6c6a2", korn=5)
     for i in range(4):
-        rot = Matrix.Rotation(i * math.pi / 2 + .42, 3, "Y")
+        rot = Matrix.Rotation(i * math.pi / 2 + winkel, 3, "Y")
         b.balken(nabe, nabe + rot @ Vector((0, 0, 1.85)), .08, balken())
         for k in range(8):
             z = .45 + k * .19
@@ -353,7 +353,7 @@ def fels(name, saat):
     return b
 
 
-def gans(name="gans"):
+def gans(name="gans", phase=0.0):
     b = Bau(name, 3)
     fe = material("feder", "#cfcbc0", "#efece4", korn=9)
     sn = material("schnabel", "#b8651a", "#cf7d25", korn=5)
@@ -361,17 +361,174 @@ def gans(name="gans"):
     b.kugel((-.24, 0, .4), (.13, .07, .05), fe, 8)
     b.kugel((.01, -.12, .36), (.2, .05, .11), fe, 8)
     b.kugel((.01, .12, .36), (.2, .05, .11), fe, 8)
-    hals = [(.19, 0, .38), (.25, 0, .5), (.25, 0, .62), (.29, 0, .7)]
+    n = .02 * math.sin(phase * 2)
+    hals = [(.19, 0, .38), (.25 + n, 0, .5), (.25 + n, 0, .62), (.29 + n, 0, .7)]
     for p, q in zip(hals, hals[1:]):
         b.rohr(p, q, .062, .055, fe, 10, .01)
         b.kugel(q, (.056,) * 3, fe, 6)
-    b.kugel((.31, 0, .71), (.075, .055, .055), fe, 8)
-    b.rohr((.36, 0, .7), (.46, 0, .68), .032, .012, sn, 8)
-    for y in (-.06, .06):
-        b.kugel((.335, y * .8, .73), (.011,) * 3, dunkel(), 5)
-        b.rohr((.02, y, .22), (.03, y, .02), .016, .016, sn, 6)
-        b.kasten((.07, y, .01), (.13, .08, .02), sn)
+    b.kugel((.31 + n, 0, .71), (.075, .055, .055), fe, 8)
+    b.rohr((.36 + n, 0, .7), (.46 + n, 0, .68), .032, .012, sn, 8)
+    for s in (-1, 1):
+        y, v = s * .06, .07 * math.sin(phase + (0 if s > 0 else math.pi))
+        h = max(0, .04 * math.cos(phase + (0 if s > 0 else math.pi)))
+        b.kugel((.335 + n, y * .8, .73), (.011,) * 3, dunkel(), 5)
+        b.rohr((.02, y, .22), (.03 + v, y, .02 + h), .016, .016, sn, 6)
+        b.kasten((.07 + v, y, .01 + h), (.13, .08, .02), sn)
     return b
+
+
+# ---------- Gelände und Kleinteile ----------
+def wasserflaeche(ecken):
+    wasser = bpy.data.materials.new("wasser")
+    wasser.use_nodes = True
+    p = next(x for x in wasser.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+    p.inputs["Base Color"].default_value = lin("#24505a")
+    p.inputs["Roughness"].default_value = .12
+    wn, wb = wasser.node_tree.nodes.new("ShaderNodeTexNoise"), wasser.node_tree.nodes.new("ShaderNodeBump")
+    wn.inputs["Scale"].default_value = 55
+    wb.inputs["Strength"].default_value = .25
+    wasser.node_tree.links.new(wn.outputs[0], wb.inputs["Height"])
+    wasser.node_tree.links.new(wb.outputs[0], p.inputs["Normal"])
+    b = Bau("wasser")
+    b.teil(ecken, [(0, 1, 2, 3)], wasser)
+    b.objekt()
+
+
+def bruecke(a, c):
+    b = Bau("bruecke", 6)
+    q = (c - a).normalized().cross(Vector((0, 0, 1)))
+    for i in range(19):
+        m = a.lerp(c, i / 18) + Vector((0, 0, .28 * math.sin(math.pi * i / 18)))
+        b.balken(m - q * .55, m + q * .55, .15, brett())
+        if i % 3 == 0:
+            for s in (-1, 1):
+                b.balken(m + q * s * .5 - Vector((0, 0, .9)), m + q * s * .5 + Vector((0, 0, .5)), .09, balken())
+                if i < 18:
+                    m2 = a.lerp(c, (i + 3) / 18) + Vector((0, 0, .28 * math.sin(math.pi * (i + 3) / 18)))
+                    b.balken(m + q * s * .5 + Vector((0, 0, .45)), m2 + q * s * .5 + Vector((0, 0, .45)), .06, balken())
+    b.objekt()
+
+
+def brunnen(ort):
+    b = Bau("brunnen", 13)
+    mauerring(b, .36, .36, 0, .42, stein(), 3, 12)
+    b.rohr((0, 0, .02), (0, 0, .2), .3, .3, dunkel(), 14)
+    for s in (-1, 1):
+        b.balken((s * .34, 0, .2), (s * .34, 0, 1.0), .07, balken())
+    b.balken((-.4, 0, .85), (.4, 0, .85), .07, balken())
+    dach(b, .8, .6, .95, .3, brett(), 3, 6, .08)
+    b.objekt(ort, .3)
+
+
+def grasbueschel():
+    halm = Bau("gras", 15)
+    gm = material("halm", "#4b6126", "#7b8a3c", korn=3)
+    for _ in range(16):
+        x, y, a, h = halm.r.gauss(0, .06), halm.r.gauss(0, .06), halm.r.uniform(0, 6.3), halm.r.uniform(.08, .2)
+        halm.teil([(x, y, 0), (x + .02 * math.cos(a), y + .02 * math.sin(a), 0), (x + .06 * math.sin(a), y + .06 * math.cos(a), h)], [(0, 1, 2)], gm, .3)
+    return halm.netz()
+
+
+# ---------- Tiere, Blick nach +x, phase = Schritt im Laufzyklus ----------
+def vierbeiner(name, fell, bauch, phase, gross=(.36, .2, .2), z=.27, kopf=(.36, 0, .36), kr=.15, pfote=None):
+    b = Bau(name, 3)
+    b.kugel((0, 0, z), gross, fell, 12, .08, 2)
+    b.kugel((.04, 0, z - .06), (gross[0] * .8, gross[1] * .85, gross[2] * .75), bauch, 10)
+    b.kugel(kopf, (kr * 1.15, kr, kr * .95), fell, 10, .06, 4)
+    for i, (x, y) in enumerate(((.2, .13), (.2, -.13), (-.2, -.14), (-.2, .14))):
+        p = phase + (0 if i % 2 == 0 else math.pi)
+        v, h = .08 * math.sin(p), max(0, .06 * math.cos(p))
+        b.rohr((x, y, z - .04), (x + v, y, .05 + h), .06, .045, fell, 8, .02)
+        b.kugel((x + v + .03, y, .035 + h), (.065, .045, .035), pfote or fell, 6)
+    for s in (-1, 1):
+        b.kugel((kopf[0] + kr * .72, s * kr * .62, kopf[2] + kr * .32), (.022,) * 3, dunkel(), 6)
+    return b
+
+
+def biber(phase):
+    f = material("biberfell", "#4a2f1a", "#6e4a2a", korn=16, bump=.7)
+    b = vierbeiner("biber", f, material("biberbauch", "#7d5a38", "#8f6b45", korn=16), phase)
+    b.kugel((.5, 0, .32), (.07, .09, .06), material("biberbauch", ""), 8)
+    b.kugel((.57, 0, .345), (.025, .035, .022), dunkel(), 6)
+    b.kasten((.55, 0, .27), (.02, .05, .06), material("zahn", "#d8c08a"))
+    for s in (-1, 1):
+        b.kugel((.31, s * .12, .47), (.035, .03, .04), f, 6)
+    b.kugel((-.52, .03 * math.sin(phase), .15), (.24, .14, .03), material("schwanz", "#2c211a", "#40322a", korn=30, bump=.9), 10)
+    b.rohr((-.28, -.02, .55), (.24, .02, .55), .085, .085, balken(), 10)
+    for x in (-.285, .235):
+        b.rohr((x, 0, .55), (x + .012, 0, .55), .07, .07, material("hirnholz", "#a97f4d", "#c79c66", korn=9), 10)
+    return b
+
+
+def maulwurf(phase):
+    f = material("maulwurffell", "#23232b", "#3a3a45", korn=18, bump=.6)
+    rosa = material("rosa", "#b07a6c", "#c99486", korn=8)
+    b = vierbeiner("maulwurf", f, f, phase, (.34, .22, .2), .24, (.34, 0, .27), .14, rosa)
+    b.rohr((.44, 0, .27), (.55, 0, .25), .05, .025, rosa, 8)
+    for s in (-1, 1):
+        v = .09 * math.sin(phase + (0 if s > 0 else math.pi))
+        b.kugel((.3 + v, s * .24, .06), (.11, .08, .035), rosa, 8)
+    b.kasten((-.06, 0, .52), (.34, .28, .2), stein(), Matrix.Rotation(.2, 3, "Z"), .1)
+    return b
+
+
+def hamster(phase):
+    f = material("hamsterfell", "#8a5a26", "#b27c3c", korn=16, bump=.6)
+    w = material("hamsterbauch", "#cdb892", "#e2d2b0", korn=16)
+    b = vierbeiner("hamster", f, w, phase, (.32, .22, .21), .27, (.31, 0, .36), .16, w)
+    for s in (-1, 1):
+        b.kugel((.36, s * .11, .31), (.09, .07, .07), w, 8)
+        b.kugel((.26, s * .12, .49), (.03, .045, .05), material("rosa", "#b07a6c", "#c99486", korn=8), 6)
+    b.kugel((.5, 0, .36), (.022, .03, .02), material("rosa", ""), 6)
+    sack = material("sack", "#b39a6a", "#cdb789", korn=14)
+    b.kugel((-.08, 0, .56), (.23, .17, .14), sack, 10, .25, 3)
+    b.kugel((.14, 0, .6), (.06, .06, .05), sack, 6)
+    return b
+
+
+def eule(phase):
+    f = material("eulenfeder", "#5b4630", "#86694a", korn=14, bump=.7)
+    h = material("eulenbauch", "#b39c78", "#d3c09c", korn=18)
+    b = Bau("eule", 3)
+    b.kugel((0, 0, .5), (.24, .15, .15), f, 10)
+    b.kugel((.05, 0, .46), (.19, .13, .12), h, 8)
+    b.kugel((.25, 0, .58), (.13, .14, .13), f, 10)
+    b.kasten((-.3, 0, .5), (.22, .2, .03), f)
+    for s in (-1, 1):
+        b.kugel((.35, s * .055, .6), (.03, .06, .06), h, 8)
+        b.kugel((.375, s * .055, .605), (.016, .024, .024), dunkel(), 6)
+        w = .75 * math.sin(phase)
+        for i in range(7):
+            q = .13 + i * .085
+            b.kasten((.03 - i * .022, s * (.1 + q * math.cos(w)), .55 + q * math.sin(w)), (.3 - i * .025, .1, .025), f,
+                     Matrix.Rotation(s * w, 3, "X"), .2)
+    b.rohr((.38, 0, .575), (.41, 0, .545), .022, .006, material("schnabel", "#b8651a", "#cf7d25", korn=5), 6)
+    return b
+
+
+# ---------- Kurven ----------
+def glatt(p):
+    q = []
+    for i in range(len(p) - 1):
+        a, b, c, d = (Vector(p[max(0, min(len(p) - 1, i + k))]) for k in (-1, 0, 1, 2))
+        for s in range(12):
+            t = s / 12
+            q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return q + [Vector(p[-1])]
+
+
+def nah(kurve, x, y):
+    best = 1e9
+    for a, b in zip(kurve, kurve[1:]):
+        dx, dy = b.x - a.x, b.y - a.y
+        t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy + 1e-9)))
+        best = min(best, math.hypot(x - a.x - t * dx, y - a.y - t * dy))
+    return best
+
+
+def stufe(a, b, x):
+    t = max(0, min(1, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
 
 
 # ---------- Rendern ----------
