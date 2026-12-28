@@ -116,7 +116,27 @@
 .grenzknopf:active { background: rgb(70 45 20 / .9); }
 
 .schild[hidden] { display: none; }
-.schild.warnung { background: rgb(135 40 28 / .94); font-weight: 700; }
+/* Warnungen und wichtige Ereignisse stehen mittig unter der Kopfzeile */
+.lage {
+  position: fixed;
+  z-index: 1;
+  top: calc(max(12px, env(safe-area-inset-top)) + 112px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 80vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.lage .schild { margin: 0; }
+.schild.warnung { background: rgb(135 40 28 / .94); font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.schild.ereignis { background: rgb(96 44 20 / .95); font-weight: 700; }
+.schild.ereignis.gut { background: rgb(52 78 34 / .95); }
+.bonusknopf { font-variant-numeric: tabular-nums; }
+.bonusknopf:not(:disabled) { background: linear-gradient(#8a5a1e, #5d3a12); box-shadow: inset 0 0 0 2px var(--gold), 0 3px 8px rgb(0 0 0 / .5); color: #fff0c4; }
+.bonusknopf:disabled { opacity: .85; cursor: default; }
 
 /* ---------- Truppen ---------- */
 .einheit.kaempft::after {
@@ -196,8 +216,12 @@
 }
 .geschoss.zerplatzt { background: radial-gradient(circle, #fff 12%, rgb(255 255 255 / .55) 38%, transparent 68%); box-shadow: none; width: 44px; height: 44px; margin: -22px; opacity: 0; transition: opacity .35s; }
 
-#sieg { width: min(680px, 92vw); }
+#sieg { width: min(840px, 94vw); }
 #sieg .blatt { margin-top: 14px; padding: 12px 18px; }
+#sieg .blatt { max-height: calc(100dvh - 292px); }
+.kennzahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 22px; margin: 0 0 12px; }
+.kennzahlen div { display: flex; justify-content: space-between; gap: 8px; }
+.kennzahlen dd { margin: 0; font-weight: 800; }
 .auswertung { width: 100%; border-collapse: collapse; }
 .auswertung th { padding: 2px 0 6px; font-size: 17px; text-align: left; }
 .auswertung td { padding: 4px 0; border-top: 1px solid rgb(80 50 18 / .35); }
@@ -359,6 +383,7 @@
 .aufgabe-seite { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .aufgabe-seite .start { margin: 0; min-height: 58px; }
 .tasten { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 7px; min-height: 0; }
+.aufgabe-lohn { display: grid; flex: 1; align-content: center; gap: 12px; }
 .tasten[inert] { opacity: .4; }
 .tasten button {
   min-height: 46px;

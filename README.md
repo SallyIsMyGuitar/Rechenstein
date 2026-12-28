@@ -29,6 +29,13 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `css/basis.css` (gemeinsam), `css/menue.css`, `css/spiel.css`, `grafik/` (Karte, Gebäude und Wachen je Jahreszeit in `sommer/` und `winter/`), `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
 - `werkzeuge/`: Python-Skripte für die 3D-Grafiken (Blender-Modul `bpy`), für den Betrieb nicht nötig
 
+## Regeln zum Lernen
+
+- Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei (Meisterbrief). Bei Truppen folgt nach je drei freien Einheiten eine Wiederholung, während eines Kampfes spätestens nach fünf (`js/spiel.js`).
+- Bonusaufgaben bringen 5 Holz, 4 Stein oder 3 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`).
+- Mit der Eroberung von Gerdas Burg endet die Partie. Der Spielstand wird dabei gelöscht.
+- Richtwerte für „Mittel“: 12 bis 18 Minuten, 20 bis 25 Aufgaben bei etwa 30 Sekunden je Aufgabe.
+
 Kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
 
 ## Veröffentlichen

@@ -25,10 +25,15 @@
       <a class="menueknopf" href="index.html">Menü</a>
       <p class="schild"><strong id="thema"></strong></p>
       <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
-      <p id="warnung" class="schild warnung" role="alert" hidden></p>
+      <button id="bonusknopf" class="schild grenzknopf bonusknopf" type="button">Bonusaufgabe</button>
       <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
       <p id="meldung" class="schild meldung" aria-live="polite">Wähle unten ein Gebäude und tippe auf die Karte.</p>
     </header>
+
+    <div class="lage">
+      <p id="warnung" class="schild warnung" hidden></p>
+      <p id="ereignis" class="schild ereignis" role="alert" hidden></p>
+    </div>
 
     <div id="bautafel" class="schild bautafel" hidden>
       <p id="bautafel-text" aria-live="polite"></p>
@@ -65,14 +70,11 @@
   <dialog id="sieg" aria-labelledby="sieg-titel">
     <h2 id="sieg-titel">Gerdas Burg gehört dir</h2>
     <p id="sieg-text"></p>
-    <div class="blatt"><table class="auswertung">
+    <div class="blatt"><dl id="sieg-zahlen" class="kennzahlen"></dl><table class="auswertung">
       <thead><tr><th>Aufgaben</th><th>gelöst</th><th>höchstens Tipp 1</th></tr></thead>
       <tbody id="sieg-tabelle"></tbody>
     </table></div>
-    <div class="dialog-knoepfe">
-      <button id="sieg-weiter" class="start zweitrangig" type="button">Dorf ansehen</button>
-      <button id="sieg-neu" class="start" type="button" autofocus>Neue Partie</button>
-    </div>
+    <button id="sieg-menue" class="start" type="button" autofocus>Zurück zum Hauptmenü</button>
   </dialog>
 
   <dialog id="aufgabe" class="aufgabe" aria-labelledby="aufgabe-titel">
@@ -97,6 +99,7 @@
         <button type="button" data-taste="minus" aria-label="Vorzeichen">−</button><button type="button" data-taste="0">0</button><button type="button" data-taste="komma" aria-label="Komma">,</button>
         <button type="button" data-taste="weg" class="wort">Löschen</button><button type="button" data-taste="weiter" class="wort breit">Nächstes Feld</button>
       </div>
+      <div id="aufgabe-lohn" class="aufgabe-lohn" hidden></div>
       <button id="aufgabe-tipp" class="start zweitrangig" type="button">Tipp</button>
       <button id="aufgabe-haupt" class="start" type="button" autofocus>Prüfen</button>
     </div>

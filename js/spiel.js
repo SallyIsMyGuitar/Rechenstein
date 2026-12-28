@@ -8,9 +8,9 @@ import { platzieren } from "./platzieren.js";
 import { wegSuchen } from "./wege.js";
 import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
-import { figur, beiTakt } from "./figuren.js";
+import { figur, beiTakt, anhalten } from "./figuren.js";
 import {
-  ROHSTOFFE, START, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
+  ROHSTOFFE, START, BONUS, BONUSPAUSE, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
 import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, vonGerda, platzImTurm } from "./gerda.js";
@@ -22,6 +22,8 @@ import { laden, speichern } from "./speicher.js";
 
 const BAUZEIT = 3500;
 const MEISTER = 3;   // so viele Lösungen mit höchstens Tipp 1 geben einen Aufgabentyp frei
+// Mit Meisterbrief sind so viele Einheiten frei, dann kommt eine Wiederholung. Während eines Kampfes wartet sie noch etwas.
+const FREIE_EINHEITEN = 3, FREI_IM_KAMPF = 5;
 const STUFENNAMEN = { 1: "leicht", 2: "mittel", 3: "schwer" };
 
 const el = (id) => document.getElementById(id);
@@ -31,6 +33,11 @@ const zufall = (a, b) => a + Math.random() * (b - a);
 const streuen = ([x, y], r) => [x + zufall(-r, r), y + zufall(-r, r) * 0.67];
 
 let partie = laden("partie", null);
+// Eine gewonnene Partie ist beendet und lässt sich nicht fortsetzen, auch nicht aus einem alten Spielstand.
+if (partie?.gerda?.erobert?.kb) {
+  partie = null;
+  speichern("partie", null);
+}
 if (!partie?.wahl) location.replace("index.html");
 // Dörfer aus der Zeit der festen Bauplätze passen nicht mehr auf die Karte und beginnen neu.
 if (partie?.wahl && !Array.isArray(partie.bauten)) partie = { wahl: partie.wahl, bauten: [] };
@@ -52,10 +59,13 @@ const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
 const eigeneTuerme = () => [...bauten.values()].filter((b) => b.typ === "turm" && !b.imBau);
 const stand = truppenLesen(standLesen(partie?.gerda), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
 const statistik = Object.fromEntries(Object.keys(TYPEN).map((typ) => [typ, [0, 1].map((i) => Number(partie?.statistik?.[typ]?.[i]) || 0)]));
+// frei: Einheiten ohne Aufgabe seit der letzten Wiederholung, pause: Sekunden bis zur nächsten Bonusaufgabe
+const zaehler = Object.fromEntries(["tipps", "bonus", "wiederholt", "frei", "pause", "einheiten", "erobert", "verloren", "abgewehrt"]
+  .map((k) => [k, Math.max(0, Number(partie?.zaehler?.[k]) || 0)]));
 let dauer = Number(partie?.dauer) || 0;   // Sekunden mit sichtbarem Spiel, Aufgaben zählen mit
 let beendet = false;
 const sichern = () => {
-  if (!beendet) speichern("partie", { ...partie, bauten: [...bauten.values()].map(({ id, typ, ort, ausbau }) => ({ id, typ, ort, ausbau })), meister, vorrat, gerda: { ...stand, einheiten: truppenSichern(stand) }, statistik, dauer });
+  if (!beendet) speichern("partie", { ...partie, bauten: [...bauten.values()].map(({ id, typ, ort, ausbau }) => ({ id, typ, ort, ausbau })), meister, vorrat, gerda: { ...stand, einheiten: truppenSichern(stand) }, statistik, zaehler, dauer });
 };
 
 // Eigener Einfluss an einem Ort, 0 bis 1. Neu berechnet, sobald sich ein Turm ändert.
@@ -172,14 +182,83 @@ const betriebe = () => [...bauten.values()].filter((b) => !b.imBau && b.typ !== 
   .map((b) => ({ id: b.id, typ: b.typ, ausbau: b.ausbau, ertrag: ertragVon(b) }));
 const fehltText = (kosten) => `Es fehlen ${kostenText(fehlend(vorrat, kosten))}.`;
 const melden = (text) => { el("meldung").textContent = text; };
+// Wichtige Ereignisse haben ein eigenes Schild. Meldungen aus dem Dorf überschreiben sie nicht.
+const EREIGNISZEIT = 7;
+let ereignisse = [];
+function ereignisseZeigen() {
+  const e = ereignisse[0], schild = el("ereignis");
+  schild.hidden = !e;
+  if (!e || schild.textContent === e.text) return;
+  schild.textContent = e.text;
+  schild.classList.toggle("gut", e.art === "gut");
+}
+function wichtig(text, art = "") {
+  if (ereignisse.length) ereignisse[0].rest = Math.min(ereignisse[0].rest, 3);
+  ereignisse = [...ereignisse.slice(0, 2), { text, art, rest: EREIGNISZEIT }];
+  ereignisseZeigen();
+}
+
+// Stellt eine Aufgabe und führt die Statistik.
+function frage({ typ, geloest, ...rest }) {
+  aufgabeStellen({
+    ...rest,
+    typ: TYPEN[typ],
+    stufe: partie.wahl.stufe,
+    tipp: () => { zaehler.tipps += 1; },
+    geloest: (tipps, versuche) => {
+      statistik[typ][0] += 1;
+      if (tipps <= 1) statistik[typ][1] += 1;
+      const text = geloest(tipps, versuche);
+      sichern();
+      return text;
+    },
+  });
+}
+
+// Aufgabentyp zum Üben. Vergleiche bleiben außen vor, weil sie sich durch Ausprobieren lösen lassen.
+let geuebt = [];
+function uebungstyp(nurBekannte) {
+  const alle = Object.keys(TYPEN).filter((t) => t !== "werfer" && (!nurBekannte || statistik[t][0]));
+  const neu = alle.filter((t) => !geuebt.includes(t)), auswahl = neu.length ? neu : alle;
+  const typ = auswahl[Math.floor(Math.random() * auswahl.length)] ?? "wache";
+  geuebt = [typ, ...geuebt].slice(0, 3);
+  return typ;
+}
+
+function bonusStellen() {
+  if (zaehler.pause > 0) return;
+  frage({
+    typ: uebungstyp(false),
+    titel: "Bonusaufgabe",
+    geloest: () => {
+      zaehler.bonus += 1;
+      zaehler.pause = BONUSPAUSE;
+      return "Wähle deinen Lohn.";
+    },
+    lohn: Object.entries(BONUS).map(([r, n]) => ({
+      text: `${n} ${ROHSTOFFE[r]}`,
+      tun: () => {
+        vorrat[r] += n;
+        sichern();
+        melden(`Bonusaufgabe gelöst: ${n} ${ROHSTOFFE[r]} erhalten.`);
+        aktualisieren();
+      },
+    })),
+  });
+}
+function bonusZeigen() {
+  const k = el("bonusknopf"), text = zaehler.pause > 0 ? `Bonusaufgabe in ${Math.ceil(zaehler.pause)} s` : "Bonusaufgabe";
+  if (k.textContent === text) return;
+  k.textContent = text;
+  k.disabled = zaehler.pause > 0;
+}
 
 // Vor jedem Bau steht eine Aufgabe, bis der Meisterbrief für dieses Gebäude erreicht ist.
 function bauWunsch(typ, ort) {
   if (!reicht(vorrat, KOSTEN[typ])) return melden(`${GEBAEUDE[typ].name}: ${fehltText(KOSTEN[typ])}`);
   if (meister[typ] >= MEISTER) return bauen(typ, ort);
-  aufgabeStellen({
-    typ: TYPEN[typ],
-    stufe: partie.wahl.stufe,
+  frage({
+    typ,
     titel: `${GEBAEUDE[typ].name} bauen`,
     knopf: "Bauen",
     geloest: (tipps) => loesungZaehlen(typ, tipps, `${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`),
@@ -187,17 +266,10 @@ function bauWunsch(typ, ort) {
   });
 }
 
-function inStatistik(typ, tipps) {
-  statistik[typ][0] += 1;
-  if (tipps <= 1) statistik[typ][1] += 1;
-}
-
 function loesungZaehlen(typ, tipps, frei, versuche = 1) {
-  inStatistik(typ, tipps);
   if (versuche > 1 && tipps <= 1) return `Beim Auswählen zählt für den Meisterbrief der erste Versuch. Stand: ${meister[typ]} von ${MEISTER}.`;
   if (tipps > 1) return `Für den Meisterbrief zählen Lösungen mit höchstens Tipp 1. Stand: ${meister[typ]} von ${MEISTER}.`;
   meister[typ] += 1;
-  sichern();
   aktualisieren();
   return meister[typ] < MEISTER
     ? `Meisterbrief: ${meister[typ]} von ${MEISTER}.`
@@ -206,16 +278,14 @@ function loesungZaehlen(typ, tipps, frei, versuche = 1) {
 
 function ausbauWunsch(bau) {
   const { typ } = bau;
-  aufgabeStellen({
-    typ: TYPEN.ausbau,
-    stufe: partie.wahl.stufe,
+  frage({
+    typ: "ausbau",
     titel: `${GEBAEUDE[typ].name} ausbauen`,
     knopf: "Ausbauen",
-    geloest: (tipps) => {
-      inStatistik("ausbau", tipps);
-      return "Der Ausbau kann beginnen.";
-    },
+    geloest: () => "Der Ausbau kann beginnen.",
     weiter: () => {
+      if (!gehoertMir(bau.id)) return melden(verlorenText(bau.id));
+      if (bau.ausbau || !reicht(vorrat, AUSBAUKOSTEN[typ])) return melden(`${GEBAEUDE[typ].name}: Der Ausbau ist gerade nicht möglich.`);
       zahlen(vorrat, AUSBAUKOSTEN[typ]);
       bau.ausbau = true;
       sichern();
@@ -245,6 +315,7 @@ function bauen(typ, ort) {
   truppe.zug();
   aktualisieren();
   setTimeout(() => {
+    if (beendet) return;
     bau.imBau = false;
     gebaeudeZeigen(bau, true);
     dorfBeleben(false);
@@ -255,9 +326,15 @@ function bauen(typ, ort) {
   }, ruhig ? 300 : BAUZEIT);
 }
 
+const wiederholungFaellig = () => zaehler.frei >= (truppe.kampf() ? FREI_IM_KAMPF : FREIE_EINHEITEN);
 function truppenWunsch(id, art) {
   const { name, kosten } = ARTEN[art];
   const ausbilden = () => {
+    // Bis hierher kann der Turm verloren oder voll sein. Bezahlt wird nur, wenn noch alles stimmt.
+    if (!gehoertMir(id)) return melden(verlorenText(id));
+    if (truppe.platzFuer(id) < 1) return melden(`${turmName(id)} ist voll besetzt. Es wurde nichts bezahlt.`);
+    if (!reicht(vorrat, kosten)) return melden(`${name}: ${fehltText(kosten)}`);
+    zaehler.einheiten += 1;
     zahlen(vorrat, kosten);
     truppe.ausbilden(id, art);
     melden(`${name} ist unterwegs: ${turmName(id)}.`);
@@ -265,18 +342,34 @@ function truppenWunsch(id, art) {
     sichern();
     aktualisieren();
   };
-  if (meister[art] >= MEISTER) return ausbilden();
-  aufgabeStellen({
-    typ: TYPEN[art],
-    stufe: partie.wahl.stufe,
+  if (meister[art] >= MEISTER) {
+    if (!wiederholungFaellig()) {
+      zaehler.frei += 1;
+      return ausbilden();
+    }
+    return frage({
+      typ: uebungstyp(true),
+      titel: `${name} ausbilden: Wiederholung`,
+      knopf: "Ausbilden",
+      geloest: () => {
+        zaehler.frei = 0;
+        zaehler.wiederholt += 1;
+        return `Die nächsten ${FREIE_EINHEITEN} Einheiten bildest du wieder ohne Aufgabe aus.`;
+      },
+      weiter: ausbilden,
+    });
+  }
+  frage({
+    typ: art,
     titel: `${name} ausbilden`,
     knopf: "Ausbilden",
-    geloest: (tipps, versuche) => loesungZaehlen(art, tipps, `${name} bildest du in dieser Partie ab jetzt ohne Aufgabe aus.`, versuche),
+    geloest: (tipps, versuche) => loesungZaehlen(art, tipps, `${name} bildest du ab jetzt schneller aus: Nur nach je ${FREIE_EINHEITEN} Einheiten kommt eine Wiederholung.`, versuche),
     weiter: ausbilden,
   });
 }
 
 function abreissen(bau) {
+  if (!bauten.has(bau.id)) return;
   if (bau.typ === "turm") {
     if (truppe.kaempft(bau.id)) return melden(`Während der ${jahr.schlacht} bleibt der Turm stehen.`);
     truppe.raeumen(bau.id);
@@ -314,6 +407,8 @@ function karteAntippen(typ) {
 
 const ERTRAG = { holzfaeller: "holz", steinbruch: "stein", baeckerei: "brot" };
 let infoBau = null;
+let infoTurm = null;   // { id, mein, fuellen() } solange das Fenster einen Turm zeigt
+const gehoertMir = (id) => (vonGerda(id) ? Boolean(stand.erobert[id]) : bauten.has(id));
 let befehle = {};   // { text, geht(), tun() } für die Knöpfe haupt, fern und los eines Turms
 // Eigene Türme heißen nach der Reihenfolge, in der sie gebaut wurden.
 const turmName = (id) => (!vonGerda(id) ? `Turm ${[...bauten.values()].filter((b) => b.typ === "turm").findIndex((b) => b.id === id) + 1}`
@@ -326,26 +421,37 @@ const ausbildung = (id, art) => ({
 });
 
 // Eigene und eroberte Türme, die von Gerda und ihre Burg
-function turmInfo(id) {
-  if (id === GERDABURG.id && stand.sieg) return melden("Gerdas Burg gehört dir. Die Partie ist gewonnen.");
-  const meiner = !vonGerda(id) || Boolean(stand.erobert[id]), turm = bauten.get(id) ?? truppe.turm(id), da = amPosten(stand, id, meiner);
-  infoBau = meiner ? turm : null;
+const verlorenText = (id) => `${ZIELE.find((k) => k.id === id)?.name ?? "Dieser Turm"} gehört dir nicht mehr. Es wurde nichts bezahlt.`;
+
+// gewaehlt: { posten, art } der Truppe, die angreifen soll, sonst die nächste
+function turmInfo(id, gewaehlt = null) {
+  const mein = gehoertMir(id), turm = bauten.get(id) ?? truppe.turm(id), wer = mein ? null : gewaehlt ?? truppe.naechste(id);
+  infoBau = mein ? turm : null;
+  infoTurm = { id, mein, fuellen: () => turmText(id, mein, turm, wer) };
   el("info-titel").textContent = turmName(id);
-  if (meiner) {
-    el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Am Turm erholen sich deine Truppen.`;
-    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name}: ${kostenText(a.kosten)}`).join(". ")}.`;
-    el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
+  if (mein) {
     befehle = { haupt: ausbildung(id, "wache"), fern: ausbildung(id, "werfer") };
-    if (da.length) befehle.los = { text: "Truppe schicken", geht: () => true, tun: () => truppe.waehlen(id) };
+    if (amPosten(stand, id, true).length) befehle.los = { text: "Truppe schicken", geht: () => amPosten(stand, id, true).length > 0, tun: () => truppe.waehlen(id) };
+  } else befehle = { haupt: { text: "Angreifen", geht: () => Boolean(wer && truppe.truppeVon(wer).length), tun: () => truppe.angreifen(id, wer) } };
+  infoOeffnen(bauten.has(id));
+}
+
+// Die Lage am Turm ändert sich, während das Fenster offen ist. Deshalb wird der Text laufend erneuert.
+function turmText(id, mein, turm, wer) {
+  const da = amPosten(stand, id, mein);
+  if (mein) {
+    const frei = Object.keys(ARTEN).some((art) => meister[art] >= MEISTER) ? wiederholungFaellig() ? " Meisterbrief: Als Nächstes kommt eine Wiederholung."
+      : ` Meisterbrief: noch ${Math.max(1, FREIE_EINHEITEN - zaehler.frei)} ohne Aufgabe.` : "";
+    el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Am Turm erholen sich deine Truppen.`;
+    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name}: ${kostenText(a.kosten)}`).join(". ")}.${frei}`;
+    el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
   } else {
-    const n = truppe.naechste(id);
+    const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;
     el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
       id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache." : ""}`;
-    el("info-ertrag").textContent = n ? `Deine nächste Truppe: ${truppText(n.einheiten)} (${n.name}).` : "";
+    el("info-ertrag").textContent = n ? `Dein Angriff: von ${truppe.ortName(wer.posten)} nach ${turmName(id)} mit ${n} ${n === 1 ? "Einheit" : "Einheiten"} (${truppText(trupp)}).` : "";
     el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
-    befehle = { haupt: { text: "Angreifen", geht: () => Boolean(truppe.naechste(id)), tun: () => truppe.angreifen(id) } };
   }
-  infoOeffnen(bauten.has(id));
 }
 
 const BEFEHLE = ["haupt", "fern", "los"];
@@ -362,7 +468,17 @@ function infoOeffnen(eigen) {
   el("info").showModal();
 }
 
+// Wechselt ein Turm den Besitzer, schließt sich sein Fenster von selbst.
+function infoGueltig() {
+  if (!infoTurm || gehoertMir(infoTurm.id) === infoTurm.mein) return true;
+  el("info").close();
+  melden(infoTurm.mein ? verlorenText(infoTurm.id) : `${turmName(infoTurm.id)} gehört jetzt dir.`);
+  return false;
+}
+
 function infoPruefen() {
+  if (!infoGueltig()) return;
+  infoTurm?.fuellen();
   for (const b of BEFEHLE) if (befehle[b]) el(`info-${b}`).disabled = !befehle[b].geht();
   const kosten = AUSBAUKOSTEN[infoBau?.typ];
   el("info-ausbau").hidden = !kosten || infoBau.ausbau;
@@ -371,6 +487,7 @@ function infoPruefen() {
 function infoZeigen(bau) {
   const { id, typ, ausbau } = bau;
   infoBau = bau;
+  infoTurm = null;
   befehle = {};
   el("info-titel").textContent = GEBAEUDE[typ].name;
   el("info-text").textContent = GEBAEUDE[typ].text;
@@ -384,9 +501,13 @@ function infoZeigen(bau) {
   el("info-kosten").textContent = ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN[typ])}.`;
   infoOeffnen(true);
 }
-for (const b of BEFEHLE) el(`info-${b}`).addEventListener("click", () => { el("info").close(); befehle[b].tun(); });
+for (const b of BEFEHLE) el(`info-${b}`).addEventListener("click", () => {
+  if (!infoGueltig()) return;
+  el("info").close();
+  if (befehle[b].geht()) befehle[b].tun();
+});
 el("info-zu").addEventListener("click", () => el("info").close());
-el("info-ausbau").addEventListener("click", () => { el("info").close(); ausbauWunsch(infoBau); });
+el("info-ausbau").addEventListener("click", () => { if (infoGueltig()) { el("info").close(); ausbauWunsch(infoBau); } });
 el("info-abriss").addEventListener("click", () => { el("info").close(); abreissen(infoBau); });
 
 function aktualisieren() {
@@ -406,6 +527,7 @@ function aktualisieren() {
   const erobert = GERDATUERME.filter((k) => stand.erobert[k.id]).length;
   el("grenzknopf").textContent = `Gerdas Türme: ${erobert} von ${GERDATUERME.length}`;
   vorratZeigen();
+  bonusZeigen();
 }
 
 // ---------- Vorräte ----------
@@ -441,7 +563,7 @@ function lieferungZeigen(bau, rohstoff, anzahl) {
   ebene.append(l);
 }
 
-let seitSichern = 0;
+let seitSichern = 0, seitLage = 0;
 function wirtschaften(dt) {
   let neu = false;
   arbeiten(dt, vorrat, betriebe(), fortschritt, (id, rohstoff, anzahl) => {
@@ -450,6 +572,18 @@ function wirtschaften(dt) {
   });
   if (neu) vorratZeigen();
   truppe.takt(dt);
+  if (beendet) return;
+  zaehler.pause = Math.max(0, zaehler.pause - dt);
+  bonusZeigen();
+  if (ereignisse.length && (ereignisse[0].rest -= dt) <= 0) {
+    ereignisse.shift();
+    ereignisseZeigen();
+  }
+  seitLage += dt;
+  if (seitLage > 0.3) {
+    seitLage = 0;
+    if (el("info").open) infoPruefen();
+  }
   seitSichern += dt;
   if (seitSichern > 5) {
     seitSichern = 0;
@@ -458,11 +592,27 @@ function wirtschaften(dt) {
 }
 
 // ---------- Sieg ----------
+// Mit dem Sieg endet die Partie endgültig: Das Spiel steht, der Spielstand ist gelöscht. Einstellungen bleiben erhalten.
 function siegZeigen() {
+  beendet = true;
+  speichern("partie", null);
+  anhalten(true);
   truppe.nachSieg();
-  sichern();
+  baustelle.ende();
+  if (el("info").open) el("info").close();
+  el("warnung").hidden = el("ereignis").hidden = true;
   const geloest = Object.values(statistik).reduce((s, [n]) => s + n, 0);
-  el("sieg-text").textContent = `Du hast Gerdas Burg nach ${Math.max(1, Math.round(dauer / 60))} Minuten und mit ${geloest} gelösten Aufgaben erobert. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
+  el("sieg-text").textContent = `Du hast gewonnen. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
+  const alle = [...bauten.values()], ausbauten = alle.filter((b) => b.ausbau).length + Object.keys(stand.ausbau).length;
+  el("sieg-zahlen").replaceChildren(...Object.entries({
+    Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")} min`, "Aufgaben gelöst": geloest, "davon Bonusaufgaben": zaehler.bonus,
+    "davon Wiederholungen": zaehler.wiederholt, "Tipps genutzt": zaehler.tipps, Gebäude: alle.length, Ausbauten: ausbauten, "Einheiten ausgebildet": zaehler.einheiten,
+    "Türme erobert": zaehler.erobert, "Türme verloren": zaehler.verloren, "Überfälle abgewehrt": zaehler.abgewehrt,
+  }).map(([name, wert]) => {
+    const d = document.createElement("div");
+    d.append(Object.assign(document.createElement("dt"), { textContent: name }), Object.assign(document.createElement("dd"), { textContent: wert }));
+    return d;
+  }));
   el("sieg-tabelle").replaceChildren(...Object.entries(statistik).filter(([, [n]]) => n).map(([typ, werte]) => {
     const tr = document.createElement("tr");
     tr.append(...[TYPEN[typ].titel, ...werte].map((w) => Object.assign(document.createElement("td"), { textContent: w })));
@@ -470,12 +620,10 @@ function siegZeigen() {
   }));
   el("sieg").showModal();
 }
-el("sieg-weiter").addEventListener("click", () => el("sieg").close());
-el("sieg-neu").addEventListener("click", () => {
-  beendet = true;
-  speichern("partie", null);
-  location.href = "index.html";
-});
+el("sieg-menue").addEventListener("click", () => location.replace("index.html"));
+// Der einzige Weg führt ins Hauptmenü. Manche Browser schließen Fenster beim zweiten Escape trotzdem, dann öffnet es sich wieder.
+el("sieg").addEventListener("cancel", (e) => e.preventDefault());
+el("sieg").addEventListener("close", () => el("sieg").showModal());
 
 // ---------- Aufbau ----------
 let truppe = null, baustelle = null;
@@ -552,7 +700,8 @@ if (partie?.wahl) {
     abgebrochen: () => { melden(TIPP); aktualisieren(); },
   });
   truppe = feld({
-    rahmen: el("ansicht"), ebene, bild, bilder: BILDER, ordner: ORDNER, jahr, blick, melden, turmName, turmInfo, weg,
+    rahmen: el("ansicht"), ebene, bild, bilder: BILDER, ordner: ORDNER, jahr, blick, melden, wichtig, turmName, turmInfo, weg,
+    zaehlen: (was) => { zaehler[was] += 1; },
     tafel: el("trupptafel"), tafelText: el("trupptafel-text"), arten: [...document.querySelectorAll("#trupptafel [data-art]")],
     banner: bannerZeigen,
     warnen: (text) => { el("warnung").textContent = text; el("warnung").hidden = !text; },
@@ -563,6 +712,7 @@ if (partie?.wahl) {
     geaendert: () => { sichern(); aktualisieren(); },
     sieg: siegZeigen,
   }, stand);
+  el("bonusknopf").addEventListener("click", bonusStellen);
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
   // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {
