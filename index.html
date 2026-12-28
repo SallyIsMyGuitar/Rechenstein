@@ -5,24 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rechenstein</title>
   <meta name="description" content="Aufbauspiel zum Mathelernen für die Realschule in Bayern">
-  <meta name="theme-color" content="#bfe3ee">
+  <meta name="theme-color" content="#1c140c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Rechenstein">
-  <link rel="icon" href="grafik/symbol.svg" type="image/svg+xml">
+  <link rel="icon" href="grafik/symbol-180.png" type="image/png">
   <link rel="apple-touch-icon" href="grafik/symbol-180.png">
   <link rel="stylesheet" href="css/menue.css">
   <script type="module" src="js/menue.js"></script>
 </head>
 <body>
-  <img class="tal" src="grafik/tal.svg" alt="">
+  <img class="tal" src="grafik/tal.jpg" alt="">
 
   <main class="menue">
     <section class="brett" aria-label="Thema wählen">
       <fieldset class="klassen">
         <legend class="nur-vorlesen">Klasse</legend>
-        <div id="klassen" class="wimpelkette"></div>
+        <div id="klassen" class="wappenreihe"></div>
       </fieldset>
-      <div class="papier">
+      <div class="tafel-innen">
         <fieldset>
           <legend class="nur-vorlesen">Wahlpflichtfächergruppe</legend>
           <div id="gruppen" class="gruppen"></div>
@@ -35,13 +35,8 @@
     </section>
 
     <section class="rechts" aria-label="Partie einstellen">
-      <h1 aria-label="Rechenstein">
-        <span aria-hidden="true">R</span><span aria-hidden="true">e</span><span aria-hidden="true">c</span><span aria-hidden="true">h</span><span aria-hidden="true">e</span><span aria-hidden="true">n</span><span aria-hidden="true">s</span><span aria-hidden="true">t</span><span aria-hidden="true">e</span><span aria-hidden="true">i</span><span aria-hidden="true">n</span>
-      </h1>
-      <div class="gans">
-        <p id="gans-text" class="blase" aria-live="polite"></p>
-        <img src="grafik/gans.svg" alt="Gans mit blauem Schal">
-      </div>
+      <h1><img src="grafik/titel.webp" alt="Rechenstein" width="1300" height="300"></h1>
+      <p id="nachricht" class="nachricht" aria-live="polite"></p>
       <div class="partie">
         <fieldset>
           <legend>Schwierigkeit</legend>
@@ -57,15 +52,14 @@
   </main>
 
   <dialog id="start-hinweis" aria-labelledby="start-titel">
-    <h2 id="start-titel">Das Tal ist noch in Arbeit</h2>
+    <h2 id="start-titel">Die Karte ist noch in Arbeit</h2>
     <p id="start-wahl" class="start-wahl"></p>
     <p>Deine Auswahl ist gespeichert. Karte und Gebäude kommen als Nächstes.</p>
     <button id="start-zurueck" class="start" type="button">Zurück zum Menü</button>
   </dialog>
 
   <div class="drehen">
-    <img src="grafik/gans.svg" alt="">
-    <p>Dreh dein iPad ins Querformat, dann passt das ganze Tal aufs Bild.</p>
+    <p>Dreh dein iPad ins Querformat. Rechenstein braucht die ganze Breite.</p>
   </div>
   <noscript>Rechenstein braucht JavaScript. Bitte schalte es im Browser ein.</noscript>
 </body>

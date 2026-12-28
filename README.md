@@ -11,7 +11,8 @@ Stand: Meilenstein 1 (Menü). Es folgen Karte und Bauen, Aufgaben und Tipps, Wir
 - `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
 - `js/menue.js`: Menülogik
 - `js/speicher.js`: Speichern im Browser (localStorage)
-- `css/menue.css`, `grafik/`: Gestaltung und eigene Grafiken
+- `css/menue.css`, `grafik/`, `schrift/`: Gestaltung, eigene Grafiken, Schriften (SIL Open Font License)
+- `werkzeuge/`: Python-Skripte für die 3D-Grafiken (Blender-Modul `bpy`), für den Betrieb nicht nötig
 
 Kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
 

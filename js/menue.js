@@ -55,12 +55,19 @@ function option(name, wert, gewaehlt, inhalt, klasse) {
   return label;
 }
 
+function wappen(datei) {
+  const bild = element("img");
+  bild.src = `grafik/${datei}.webp`;
+  bild.alt = "";
+  return bild;
+}
+
 function zeichneFest() {
   el("klassen").append(
     ...KLASSEN.map((k) =>
       option("klasse", k, k === wahl.klasse,
-        [element("span", "wimpel-wort", "Klasse"), element("span", "wimpel-zahl", k)],
-        `wimpel wimpel-${k}`)),
+        [wappen(`klasse-${k}`), element("span", "wappen-text", `Klasse ${k}`)],
+        "wappen")),
   );
   el("gruppen").append(
     ...GRUPPEN.map((g) => option("gruppe", g, g === wahl.gruppe, [`WPFG ${g}`], "gruppe")),
@@ -74,10 +81,7 @@ function zeichneFest() {
   );
   el("gegner").append(
     ...GEGNER.map((g) => {
-      const bild = element("img");
-      bild.src = `grafik/${g.id}.svg`;
-      bild.alt = "";
-      const inhalt = [bild, element("span", "gegner-name", g.name)];
+      const inhalt = [wappen(g.id), element("span", "gegner-name", g.name)];
       if (!g.fertig) inhalt.push(element("span", "in-arbeit", "In Arbeit"));
       return option("gegner", g.id, g.id === wahl.gegner, inhalt, "gegner");
     }),
@@ -99,22 +103,22 @@ function zeichneThemen() {
   el("themen").scrollTop = 0;
 }
 
-function gansSagt() {
+function nachricht() {
   if (!thema().fertig) {
     return wahl.klasse === 7
-      ? `„${thema().titel}“ ist noch in Arbeit. Fang mit den Potenzen an!`
-      : `Klasse ${wahl.klasse} ist noch in Arbeit. Die Potenzen in Klasse 7 kommen zuerst.`;
+      ? `„${thema().titel}“ ist noch in Arbeit. Spielbar wird zuerst „Potenzen“.`
+      : `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar wird zuerst „Potenzen“ in Klasse 7.`;
   }
-  if (!gegner().fertig) return `${gegner().kurz} packt noch die Koffer. Gerda hat schon Zeit für dich.`;
+  if (!gegner().fertig) return `${gegner().name} ist noch in Arbeit. Tritt zuerst gegen die Gemütliche Gerda an.`;
   return {
-    1: "Potenzen, ganz in Ruhe. Gerda trinkt noch ihren Tee.",
-    2: "Potenzen mit etwas mehr Biss. Ich hole die Schneebälle!",
-    3: "Drei Sterne? Dann setze ich lieber den Topfhelm auf.",
+    1: "Potenzen, leicht: ein Rechenschritt, kleine Exponenten.",
+    2: "Potenzen, mittel: negative Exponenten und Potenzwerte.",
+    3: "Potenzen, schwer: Variablen, Platzhalter und Sachaufgaben.",
   }[wahl.stufe];
 }
 
 function aktualisieren() {
-  el("gans-text").textContent = gansSagt();
+  el("nachricht").textContent = nachricht();
   el("start").disabled = !(thema().fertig && gegner().fertig);
   speichern("menue", wahl);
 }
