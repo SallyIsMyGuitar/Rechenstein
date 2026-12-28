@@ -113,7 +113,9 @@ h1 img { width: min(100%, 570px); height: auto; }
   .klasse strong { font-size: 38px; }
   .partie { gap: 8px; padding: 10px 12px 14px; }
   .gegner .flaeche { min-height: 74px; }
-  .gegner .portraet { height: 46px; }
+  .gegner .portraet { height: 46px; background-size: 92px auto; }
+  .gegner:nth-child(2) .portraet { background-position-y: -14px; }
+  .gegner:nth-child(3) .portraet { background-size: 78px auto; }
   .startreihe .start { min-height: 56px; }
   .buehne .tier { width: 150px; }
   .nachricht { margin-bottom: 56px; }
@@ -124,5 +126,7 @@ h1 img { width: min(100%, 570px); height: auto; }
   .partie legend { font-size: 15px; }
   .buehne .tier { width: 150px; }
   .nachricht { font-size: 17px; }
+  .stufe .flaeche { gap: 4px; font-size: 16px; }
+  .sterne { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .buehne .tier { animation: none; } }

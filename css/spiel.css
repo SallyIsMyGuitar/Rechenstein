@@ -189,7 +189,7 @@
   pointer-events: none;
 }
 .ansage .tier { width: 88px; margin-right: -4px; }
-.meldung { margin-top: 13px; padding: 10px 18px 9px; font-weight: 700; text-wrap: balance; }
+.meldung { margin-top: 13px; padding: 10px 18px 9px; font-weight: 700; }
 .thema {
   position: fixed;
   z-index: 1;
@@ -436,22 +436,22 @@
 .aufgabe-kopf .brief i.neu { animation: stempel .45s cubic-bezier(.3, 1.4, .5, 1) .25s backwards; }
 @keyframes stempel { from { transform: scale(3.4) rotate(-40deg); opacity: 0; } }
 .aufgabe-kopf .menueknopf { --kante: 4px; width: auto; min-height: 46px; margin: 8px 0 0 auto; padding: 2px 16px 0; border-radius: 13px; font-size: 18px; }
-.aufgabe .blatt { display: flex; flex-direction: column; padding: 18px 22px 0; background: var(--weiss); }
+.aufgabe .blatt { display: flex; flex-direction: column; padding: 18px 22px 0; background: var(--weiss); overflow-x: hidden; }
 
 .aufgabe-auftrag { font-size: 23px; font-weight: 700; line-height: 1.25; }
 #aufgabe-frage { margin-top: 8px; font-size: 20px; }
-.aufgabe-zeilen { display: grid; gap: 14px; margin: 26px 0 20px; }
-.aufgabe-zeilen p { font-size: 40px; font-weight: 700; line-height: 1.5; }
+.aufgabe-zeilen { flex: 1 0 auto; display: grid; align-content: center; justify-items: center; gap: 14px; margin: 14px 0; text-align: center; }
+.aufgabe-zeilen p { font-size: 46px; font-weight: 700; line-height: 1.5; }
 .aufgabe-tipps .bruch { font-size: .88em; }
 
 /* Das Tier zum Gebäude schaut zu, gibt Tipps und freut sich mit. */
-.helfer { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; }
-.helfer .tier { position: sticky; bottom: 0; width: 158px; margin: 0 0 -6px -14px; transform-origin: 50% 100%; }
+.helfer { position: relative; display: flex; align-items: flex-end; gap: 14px; margin: auto -22px 0; padding: 0 22px; background: linear-gradient(transparent calc(100% - 50px), var(--tinte) 0 calc(100% - 47px), var(--boden) 0); }
+.helfer .tier { position: sticky; bottom: 4px; width: 172px; margin: 0 0 4px -14px; transform-origin: 50% 100%; }
 .helfer .tier[data-haltung="jubel"] { animation: sprung .5s ease-out 3; }
 .helfer .tier[data-haltung="denkt"] { animation: ruck .3s ease-out; }
 @keyframes sprung { 0%, 100% { transform: scale(1.05, .94); } 45% { transform: translateY(-20px) scale(.97, 1.05); } }
 @keyframes ruck { 50% { transform: rotate(-4deg); } }
-.helfer .sprechblase { --zipfel: calc(100% - 74px); flex: 1; min-width: 0; margin-bottom: 18px; padding: 12px 18px; background: var(--papier); }
+.helfer .sprechblase { --zipfel: calc(100% - 74px); flex: 1; min-width: 0; margin-bottom: 20px; padding: 12px 18px; background: var(--papier); }
 .helfer .sprechblase::after { border-right-color: var(--papier); }
 .helfer .sprechblase:not(:has(.aufgabe-meldung:not(:empty), li)) { visibility: hidden; padding: 0; border: 0; }
 .helfer:has(.gut) .sprechblase { background: #c9f29b; }
@@ -484,6 +484,7 @@
 .aufgabe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-bottom: 20px; }
 /* Vergleichszeichen stehen nebeneinander */
 .aufgabe-wahl:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.aufgabe-wahl:has(> :nth-child(3):last-child) .antwort { font-size: 40px; line-height: 1; }
 .luecke { display: inline-block; min-width: 1.7em; margin: 0 .2em; border: 3px dashed var(--tinte-hell); border-radius: 10px; text-align: center; }
 .aufgabe-wahl:empty { display: none; }
 .antwort { min-height: 66px; padding: 8px; border: var(--linie); border-radius: 14px; background: #fff6d6; box-shadow: 0 4px 0 var(--tinte); color: var(--tinte); font-size: 26px; font-weight: 700; cursor: pointer; transition: transform .08s, box-shadow .08s; }
@@ -514,7 +515,7 @@
   background: var(--weiss);
   box-shadow: 0 4px 0 var(--tinte), inset 0 -4px 0 rgb(80 60 140 / .14);
   color: var(--tinte);
-  font-size: 28px;
+  font-size: 31px;
   font-weight: 900;
   cursor: pointer;
   transition: transform .06s, box-shadow .06s;
@@ -522,7 +523,11 @@
 .tasten button:active { transform: translateY(4px); box-shadow: 0 0 0 var(--tinte); background: var(--gelb); }
 .tasten .wort { font-size: 16px; font-weight: 700; }
 .tasten .breit { grid-column: span 2; }
-.mit-wahl .tasten { visibility: hidden; }
+/* Auswahlaufgaben brauchen keine Tasten, das Blatt nutzt die ganze Breite. */
+.aufgabe.mit-wahl[open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.mit-wahl .tasten { display: none; }
+.mit-wahl .aufgabe-seite { flex-direction: row; justify-content: flex-end; padding-bottom: 5px; }
+.mit-wahl .aufgabe-seite .start { width: 282px; }
 
 @media (max-width: 1100px) {
   .kopf { gap: 7px; }
@@ -559,7 +564,7 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  background: var(--punkte), repeating-conic-gradient(from 0deg at 50% 46%, var(--feld) 0 10deg, color-mix(in srgb, var(--feld) 84%, white) 10deg 20deg);
+  background: var(--punkte), repeating-conic-gradient(from 0deg at 50% 37%, var(--feld) 0 10deg, color-mix(in srgb, var(--feld) 84%, white) 10deg 20deg);
 }
 .laden > img { width: min(620px, 74vw); height: auto; }
 .laden-bahn, .laden-balken { width: min(560px, 70vw); }

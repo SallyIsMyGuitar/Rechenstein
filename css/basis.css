@@ -16,12 +16,12 @@
   --gruen: #46b95a;
   --lila: #8b4be0;
   --feld: #35b6c9;           /* Flächenfarbe der Jahreszeit */
-  --feld-dunkel: #1f8fa8;
+  --boden: #a8e257;          /* Wiese oder Schnee, wie auf der Karte */
   --linie: 3px solid var(--tinte);
   --titel: 900 28px/1.1 "Grandstander", "Figtree", system-ui, sans-serif;
   --punkte: radial-gradient(circle, rgb(36 23 58 / .13) 1.7px, transparent 2px) 0 0 / 11px 11px;
 }
-.winter { --feld: #6d8df2; --feld-dunkel: #4a63cf; }
+.winter { --feld: #6d8df2; --boden: #c3dbfb; }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
