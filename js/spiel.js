@@ -558,11 +558,11 @@ const fehltZeigen = (ziel, kosten) => {
 };
 
 // Eigene Türme bilden aus: je Einheit eine Karte mit Tier, Kosten und Stand des Meisterbriefs.
-function ausbildungskarte({ text, art }) {
+function ausbildungskarte({ art }) {
   const { klasse, kosten } = ARTEN[art], inhalt = document.createElement("span"), name = document.createElement("strong"), stand3 = document.createElement("small");
   const zeile = document.createElement("span");
   inhalt.className = "ausbildung";
-  name.textContent = text;
+  name.textContent = ARTEN[art].name;
   stand3.className = "ausbildung-stand";
   zeile.className = "ausbildung-zeile";
   zeile.append(kostenZeigen(kosten), klasse);
@@ -572,7 +572,7 @@ function ausbildungskarte({ text, art }) {
 function briefeZeigen() {
   if (!infoTurm?.mein) return;
   for (const [k, { art }] of Object.entries(befehle)) if (art) {
-    const text = briefText(art), ziel = el(`info-${k}`).querySelector(".ausbildung-stand");
+    const text = truppe.platzFuer(infoTurm.id) < 1 ? "Der Turm ist voll besetzt." : briefText(art), ziel = el(`info-${k}`).querySelector(".ausbildung-stand");
     if (ziel.textContent !== text) ziel.textContent = text;
     fehltZeigen(el(`info-${k}`), ARTEN[art].kosten);
   }
@@ -588,6 +588,8 @@ function infoOeffnen(eigen) {
   for (const b of BEFEHLE) {
     el(`info-${b}`).hidden = !befehle[b];
     if (befehle[b]) el(`info-${b}`).replaceChildren(...(befehle[b].art ? ausbildungskarte(befehle[b]) : [befehle[b].text]));
+    if (befehle[b]?.art) el(`info-${b}`).setAttribute("aria-label", `${befehle[b].text}: ${kostenText(ARTEN[befehle[b].art].kosten)}`);
+    else el(`info-${b}`).removeAttribute("aria-label");
   }
   if (AUSBAUKOSTEN[infoBau?.typ]) el("info-ausbau").replaceChildren("Ausbauen", kostenZeigen(AUSBAUKOSTEN[infoBau.typ]));
   // Neben den Ausbildungen eines Turms ist der Ausbau die ruhigere Wahl.
@@ -823,7 +825,7 @@ function leisteBauen() {
     platz.className = "karte-platz";
     platz.textContent = g.standort;
     const brief = siegel(meister[typ], MEISTER);
-    k.append(gebaeudeBild(typ, 124, 90), name, kostenZeigen(KOSTEN[typ]), platz, brief);
+    k.append(gebaeudeBild(typ, typ === "feld" ? 104 : 118, 86), name, kostenZeigen(KOSTEN[typ]), platz, brief);
     k.addEventListener("click", () => karteAntippen(typ));
     return k;
   }));

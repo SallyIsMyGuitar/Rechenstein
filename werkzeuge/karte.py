@@ -241,7 +241,7 @@ SPALTEN, ZEILEN = 3, 2             # Kacheln, siehe js/spiel.js
 WIESE = {
     "sommer": dict(gras=("#93d64c", "#a8e257", "#80c943"), weg="#f7d694", wegrand="#dfae65", strand="#ffe6a6", nass="#eec07a", schaum="#ffffff",
                    wasser=("#66d6ea", "#36b8e2", "#2198d6"), welle="#b9f1f8", fels="#b9b5d2", felsrand="#9a94bd"),
-    "winter": dict(gras=("#cbdefc", "#e2eeff", "#b1ccf7"), weg="#cfc6e6", wegrand="#a9a3d4", strand="#f8fbff", nass="#b9dcf8", schaum="#ffffff",
+    "winter": dict(gras=("#cbdefc", "#e2eeff", "#b1ccf7"), weg="#c0b2de", wegrand="#978dc8", strand="#f8fbff", nass="#b9dcf8", schaum="#ffffff",
                    wasser=("#8fe3f7", "#4fbfee", "#2f97de"), welle="#e4fbff", fels="#b7bfe4", felsrand="#949ccc"),
 }
 RAU = {name: rausch(*z) for name, z in {"gross": (.2, .2, 30), "mittel": (.55, .55, 31), "fein": (1.9, 1.9, 2), "welle": (.5, 2.6, 33), "luecke": (.8, .8, 34)}.items()}

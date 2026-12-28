@@ -25,7 +25,8 @@ const mitText = (bild, name, text) => element("figure", "", bild, element("figca
 function gebaeude(jahreszeit, typ, datei = typ, gross = typ === "turm") {
   const m = MASSE[jahreszeit][typ], [x, y, b, h] = m.kern, s = (gross ? 168 : 116) / Math.max(h, b * 0.8), bild = element("span", "einf-bild");
   Object.assign(bild.style, {
-    width: `${b * s}px`, height: `${h * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/${datei}.webp`),
+    // Der Schatten ragt rechts über das Gebäude hinaus.
+    width: `${(m.b - x) * s}px`, marginRight: `${(x + b - m.b) * s}px`, height: `${h * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/${datei}.webp`),
     backgroundSize: `${m.b * s * (typ === "muehle" ? 8 : 1)}px ${m.h * s}px`, backgroundPosition: `${-x * s}px ${-y * s}px`,
   });
   return bild;

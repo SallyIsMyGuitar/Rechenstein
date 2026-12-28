@@ -190,7 +190,7 @@
   pointer-events: none;
 }
 .ansage .tier { width: 88px; margin-right: -4px; padding: 0; border: 0; background-color: transparent; cursor: pointer; pointer-events: auto; }
-.meldung { margin-top: 13px; padding: 9px 16px 8px; font-size: 17px; font-weight: 700; line-height: 1.25; text-wrap: pretty; transform-origin: -10px 30px; transition: transform .2s, opacity .2s; }
+.meldung { --zipfel: 14px; margin-top: 13px; padding: 10px 16px 9px; border-radius: 14px; font-size: 17px; font-weight: 700; line-height: 1.25; text-wrap: pretty; transform-origin: -10px 30px; transition: transform .2s, opacity .2s; }
 .meldung.zu { transform: scale(.3); opacity: 0; }
 .thema {
   position: fixed;
@@ -231,15 +231,15 @@
   content: "";
   position: absolute;
   left: 50.6px;
-  top: -1px;
-  width: calc(var(--max) * 10px + 5px);
-  height: 13px;
-  transform: translateX(-50%);
+  top: 0;
+  width: calc(var(--max) * 8px + 3px);
+  height: 12px;
+  transform: translate(-50%, calc(var(--hoch, 0) * -13px));
   border: 2.5px solid var(--tinte);
   border-radius: 5px;
   background:
-    repeating-linear-gradient(90deg, transparent 0 8px, var(--tinte) 8px 10px),
-    linear-gradient(90deg, #5fd63f calc(var(--leben) * 10px), #fff 0);
+    repeating-linear-gradient(90deg, transparent 0 6px, var(--tinte) 6px 8px),
+    linear-gradient(90deg, var(--dorf) calc(var(--leben) * 8px), #fff 0);
 }
 .einheit.gewaehlt::before {
   content: "";
@@ -341,7 +341,9 @@
 .karte:active { transform: translateY(4px); }
 .karte[aria-pressed="true"] { transform: translateY(-9px); }
 .karte[aria-pressed="true"]::before { background: linear-gradient(var(--ton) 58px, var(--tinte) 58px, var(--tinte) 60.5px, var(--gelb) 60.5px); }
+/* Weißer Rand wie bei einem Aufkleber, damit sich die Bilder von der Karte abheben */
 .karte-bild { background-repeat: no-repeat; margin-bottom: 1px; }
+.leiste .karte-bild { filter: drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 -2px #fff); }
 .karte-name { padding-top: 5px; font: var(--titel); font-size: 19px; line-height: 1.1; }
 .karte-platz { color: var(--tinte-hell); font-size: 14px; font-weight: 500; line-height: 1.15; }
 .karte[aria-pressed="true"] .karte-platz { color: var(--tinte); }
@@ -353,7 +355,7 @@
 
 /* Meisterbrief: drei Siegel, am Ende golden */
 .brief { display: inline-grid; grid-auto-flow: column; gap: 3px; }
-.karte .brief { position: absolute; top: 40px; right: 8px; grid-auto-flow: row; }
+.karte .brief { position: absolute; z-index: 1; top: 40px; right: 8px; grid-auto-flow: row; }
 .brief i { width: 14px; height: 14px; border: 2px solid var(--tinte); border-radius: 50%; background: rgb(255 255 255 / .75); }
 .brief[data-stand="1"] i:nth-child(-n+1), .brief[data-stand="2"] i:nth-child(-n+2) { background: var(--rot); }
 .brief[data-stand="3"] i { background: var(--gelb); }
@@ -383,9 +385,11 @@
 .steht .dreht, .steht .rauch span, .steht .lieferung, .steht .wetter i { animation-play-state: paused; }
 
 /* ---------- Fenster ---------- */
-.fenster-kopf { display: flex; align-items: flex-end; gap: 20px; }
 #info { width: min(700px, 94vw); }
 #info .start { margin: 0; font-size: 20px; }
+.info-befehle { flex-wrap: wrap; }
+.info-befehle .start { flex: 1; }
+.info-befehle:has(.ausbildung) { row-gap: 18px; }
 .info-befehle, .info-fuss { display: flex; align-items: stretch; gap: 12px; margin-top: 16px; }
 .info-befehle:not(:has(.start:not([hidden]))) { display: none; }
 .info-befehle .start:has(.ausbildung) { display: flex; align-items: center; gap: 12px; padding: 6px 12px 8px 6px; text-align: left; }
@@ -398,6 +402,7 @@
 .info-fuss .start { display: flex; align-items: center; justify-content: center; gap: 12px; width: auto; min-height: 52px; padding: 4px 18px 2px; }
 .info-fuss .start .karte-kosten { font-family: "Figtree", system-ui, sans-serif; }
 .abriss { min-height: 52px; margin-right: auto; padding: 0 12px; border: 0; background: none; color: #c0261c; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.info-befehle:has(.ausbildung)::before { content: "Truppen ausbilden"; flex: 0 0 100%; font: var(--titel); font-size: 19px; }
 #info p:empty { display: none; }
 .info-inhalt { display: grid; grid-template-columns: 170px 1fr; gap: 20px; align-items: center; margin-top: 14px; }
 .info-bild { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 160px; border: var(--linie); border-radius: 14px; background: var(--punkte), var(--ton, var(--feld)); }
@@ -433,6 +438,7 @@
 .sieg-mehr summary { width: max-content; margin: auto; padding: 8px 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; }
 .sieg-mehr summary::-webkit-details-marker { display: none; }
 .sieg-mehr .blatt { max-height: calc(100dvh - 330px); padding: 12px 18px; }
+#sieg:has(details[open]) { width: min(940px, 96vw); }
 #sieg:has(details[open]) :is(.tier, .sieg-kopf p) { display: none; }
 #sieg:has(details[open]) .sieg-kopf { display: block; margin: -22px 0 16px; }
 #sieg:has(details[open]) .grosszahlen dd { font-size: 30px; }
@@ -446,9 +452,10 @@
 .auswertung tbody th { font-size: inherit; font-weight: 700; white-space: nowrap; }
 .auswertung small { color: var(--tinte-hell); font-size: 15px; font-weight: 500; }
 .auswertung thead th { vertical-align: bottom; line-height: 1.05; }
-.auswertung :is(th, td):nth-child(n+2) { width: 5.3em; text-align: right; }
+.auswertung :is(th, td):nth-child(n+2) { width: 1%; padding-left: 20px; text-align: right; }
+.auswertung td, .auswertung thead th:nth-child(n+5) { white-space: nowrap; }
 .auswertung .offen { color: var(--tinte-hell); }
-.empfehlung { margin-bottom: 8px; font-weight: 700; }
+.blatt .empfehlung { margin-bottom: 14px; font-weight: 700; }
 .fussnote { margin-top: 8px; font-size: 15px; }
 
 /* ---------- Aufgabenfenster ---------- */
@@ -466,20 +473,20 @@
 
 .aufgabe-auftrag { font-size: 23px; font-weight: 700; line-height: 1.25; }
 #aufgabe-frage { margin-top: 8px; font-size: 20px; }
-.aufgabe-zeilen { flex: 1 0 auto; display: grid; align-content: center; justify-items: center; gap: 14px; margin: 14px 0; text-align: center; }
+.aufgabe-zeilen { position: relative; z-index: 1; flex: 1 0 auto; display: grid; align-content: center; justify-items: center; gap: 14px; margin: 14px 0; text-align: center; }
 .aufgabe-zeilen p { font-size: 46px; font-weight: 700; line-height: 1.5; }
 .aufgabe-tipps .bruch { font-size: .88em; }
 
 /* Das Tier zum Gebäude schaut zu, gibt Tipps und freut sich mit. */
 .helfer { position: relative; display: flex; align-items: flex-end; gap: 14px; margin: auto -22px 0; padding: 0 22px; background: linear-gradient(transparent calc(100% - 50px), var(--tinte) 0 calc(100% - 47px), var(--boden) 0); }
-.helfer .tier { position: sticky; bottom: 4px; width: 190px; margin: 0 0 4px -14px; transform-origin: 50% 100%; }
+.helfer .tier { position: sticky; bottom: 4px; width: 190px; margin: 0 -24px 4px -14px; transform-origin: 50% 100%; }
 .helfer .tier[data-haltung="jubel"] { animation: sprung .5s ease-out 3; }
 .helfer .tier[data-haltung="denkt"] { animation: ruck .3s ease-out; }
 @keyframes sprung { 0%, 100% { transform: scale(1.05, .94); } 45% { transform: translateY(-20px) scale(.97, 1.05); } }
 @keyframes ruck { 50% { transform: rotate(-4deg); } }
 .helfer .funken { z-index: 0; }
 .helfer :is(.tier, .sprechblase) { z-index: 1; }
-.helfer .sprechblase { --zipfel: calc(100% - 74px); flex: 1; min-width: 0; margin-bottom: 20px; padding: 12px 18px; background: var(--papier); }
+.helfer .sprechblase { --zipfel: max(20px, calc(100% - 74px)); flex: 1; min-width: 0; margin-bottom: 20px; padding: 12px 18px; background: var(--papier); }
 .helfer .sprechblase::after { border-right-color: var(--papier); }
 .helfer .sprechblase:not(:has(.aufgabe-meldung:not(:empty), li)) { visibility: hidden; padding: 0; border: 0; }
 .helfer:has(.gut) .sprechblase { background: #c9f29b; }

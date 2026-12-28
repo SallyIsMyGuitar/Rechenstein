@@ -146,10 +146,9 @@ noscript { position: fixed; inset: auto 0 0; padding: 16px; background: var(--pa
   left: -480px;
   width: 460px;
   height: 230px;
-  background:
-    radial-gradient(circle at 105px 150px, #1e463c 74px, transparent 75px), radial-gradient(circle at 215px 105px, #1e463c 100px, transparent 101px),
-    radial-gradient(circle at 330px 140px, #1e463c 84px, transparent 85px), radial-gradient(circle at 235px 165px, #1e463c 62px, transparent 63px);
-  opacity: .11;
+  background: var(--tinte);
+  clip-path: path("M64 196 A60 60 0 0 1 62 78 A78 78 0 0 1 186 40 A92 92 0 0 1 346 62 A66 66 0 0 1 396 186 A84 58 0 0 1 292 196 A96 54 0 0 1 162 200 A84 50 0 0 1 64 196 Z");
+  opacity: .1;
   animation: wolke var(--dauer) linear var(--ab) infinite;
 }
 @keyframes wolke { to { transform: translateX(calc(100vw + 480px)); } }

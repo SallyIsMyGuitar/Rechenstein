@@ -174,7 +174,7 @@ def zeichnen(d, jahr, strich=2.6, feinstrich=1.5, tiefensprung=.16, knick=.62, s
     schein = np.zeros(fl.shape, np.int8)
     if jahr == "winter" and ((mk & LICHT) > 0).any():                 # warmer Lichtschein in zwei Stufen
         weit = ndimage.distance_transform_edt((mk & LICHT) == 0)
-        schein = (weit < strich * 9).astype(np.int8) + (weit < strich * 4.5)
+        schein = (weit < strich * 13).astype(np.int8) + (weit < strich * 6)
         schein[(mk & LICHT) > 0] = 0
         an = (schein > 0) & (ding | (boden is not None)) & ~(dick | fein)
         bild[an] += (np.array((255, 196, 84)) / 255 - bild[an]) * (.3 * schein[an])[:, None]

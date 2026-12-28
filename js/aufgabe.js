@@ -114,7 +114,7 @@ function auswerten(werte, knopf) {
     melden(`<strong>${meister ? "Meisterbrief!" : "Richtig!"}</strong> ${meister ? text.replace("Meisterbrief erreicht. ", "") : text}`, meister ? "gut meister" : "gut");
     briefZeigen();
     auffrischen();
-    funken(el("aufgabe-tier").parentElement, 90, 60, { anzahl: meister ? 34 : 20, weite: meister ? 330 : 210, dauer: meister ? 1.4 : 0.9 });
+    funken(el("aufgabe-tier").parentElement, 90, 60, { anzahl: meister ? 34 : 20, weite: meister ? 250 : 200, dauer: meister ? 1.4 : 0.9 });
     haupt.focus({ preventScroll: true });
     return;
   }

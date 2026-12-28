@@ -7,7 +7,7 @@ import { weich } from "./gebiet.js";
 const FARBEN = [[255, 84, 66], [255, 214, 61], [0, 176, 124]];   // schlecht, mittel, gut
 const TINTE = [36, 23, 58];
 const DECKUNG = 0.78;
-const FEIN = 5;               // Bildpunkte der Farbfläche je Geländezelle
+const FEIN = 8;               // Bildpunkte der Farbfläche je Geländezelle
 const STUFEN = 3;             // schlecht, mittel, gut: klare Flächen statt Verlauf
 
 function farbe(wert) {
@@ -68,7 +68,7 @@ export function platzieren(spiel) {
     for (let y = 1; y < hoehe - 1; y++) for (let x = 1; x < breite - 1; x++) {
       const i = y * breite + x, stufe = stufen[i];
       if (stufe < 0) continue;
-      const rand = [i - 1, i + 1, i - breite, i + breite].some((k) => stufen[k] < stufe), strich = stufe === 0 && (x + y) % 9 < 2;
+      const rand = [i - 1, i + 1, i - breite, i + breite].some((k) => stufen[k] !== stufe), strich = stufe === 0 && (x + y) % 15 < 4;
       const f = rand ? TINTE : palette[stufe], n = i * 4;
       for (let k = 0; k < 3; k++) bild.data[n + k] = f[k] * (strich && !rand ? 0.72 : 1);
       bild.data[n + 3] = 255 * DECKUNG * (blass[i] ? 0.6 : 1);

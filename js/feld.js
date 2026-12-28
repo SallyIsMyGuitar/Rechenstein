@@ -9,6 +9,7 @@ import { kostenText } from "./wirtschaft.js";
 import { figur } from "./figuren.js";
 import { funken } from "./funken.js";
 
+const DORFFARBE = (e) => (e.mein ? "#ee3f34" : "#8b4be0");
 const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 export const truppText = (einheiten) => Object.entries(ARTEN)
   .map(([art, a]) => [einheiten.filter((e) => e.art === art).length, a.name]).filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
@@ -58,14 +59,26 @@ export function feld(spiel, stand) {
   function figurFuer(e) {
     let f = figuren.get(e.nr);
     if (!f) {
-      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner, scheibe: e.mein ? "#ee3f34" : "#8b4be0" });
+      f = figur(ebene, `${e.art}${e.mein ? "" : "-gerda"}`, { tempo: 60, ordner: spiel.ordner, scheibe: DORFFARBE(e) });
       f.el.classList.add("einheit");
+      f.el.style.setProperty("--dorf", DORFFARBE(e));
       f.el.style.setProperty("--max", ARTEN[e.art].leben);
       f.stellen(e.x, e.y);
       f.schauen(e.mein ? 1 : -1, 0);
       figuren.set(e.nr, f);
     }
     return f;
+  }
+  // Stehen Kämpfende eng, rücken ihre Lebensbalken übereinander statt ineinander.
+  function balkenStapeln() {
+    const belegt = [];
+    for (const e of stand.einheiten.filter((a) => figuren.get(a.nr).el.classList.contains("kaempft")).sort((a, b) => b.y - a.y)) {
+      const f = figuren.get(e.nr);
+      let hoch = 0;
+      while (belegt.some(([x, y]) => Math.abs(x - e.x) < 44 && Math.abs(y - (e.y - hoch * 13)) < 13)) hoch += 1;
+      belegt.push([e.x, e.y - hoch * 13]);
+      if (f.hoch !== hoch) f.el.style.setProperty("--hoch", f.hoch = hoch);
+    }
   }
   function figurenZeigen() {
     for (const e of stand.einheiten) {
@@ -78,6 +91,7 @@ export function feld(spiel, stand) {
       f.el.classList.toggle("kaempft", e.kampf || leben < max);
       f.el.classList.toggle("gewaehlt", istGewaehlt(e));
     }
+    balkenStapeln();
   }
 
   // ---------- Kampf ----------

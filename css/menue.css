@@ -96,11 +96,11 @@ h1 img { width: min(100%, 570px); height: auto; }
 .sterne { font-size: 15px; letter-spacing: -1px; }
 .gegner .flaeche { position: relative; flex-direction: column; justify-content: flex-end; min-height: 88px; padding: 0 2px 5px; line-height: 1.05; }
 .gegner .portraet { display: block; width: 74px; height: 56px; margin-top: -14px; background-position: 50% 0; background-size: 88px auto; background-repeat: no-repeat; }
-.gegner:nth-child(2) .portraet { background-position: 40% -4px; }
+.gegner:nth-child(2) .portraet { background-position: 40% 0; }
 .gegner:nth-child(3) .portraet { background-position: 46% 0; }
 .gegner .in-arbeit { padding: 0; background: none; font-size: 13px; }
 /* Wer noch in Arbeit ist, zeigt nur seinen Umriss. */
-.gegner:has(.in-arbeit) .portraet { filter: brightness(0); opacity: .38; }
+.gegner:has(.in-arbeit) .portraet { margin-top: -6px; background-size: 70px auto; filter: brightness(0); opacity: .3; }
 .startreihe { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 2px; }
 .startreihe .start { min-height: 66px; }
 .startreihe .zweitrangig { font-size: 19px; padding: 4px 6px 2px; }
