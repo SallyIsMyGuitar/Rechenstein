@@ -13,6 +13,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/menue.js`: Menülogik
 - `spiel.html`, `js/spiel.js`: Karte, Bauen, Abreißen, Leben im Dorf
 - `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tippleiter und Prüfung
+- `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben und Übungsempfehlung
 - `js/aufgaben/potenzen.js`: Aufgabenvorlagen, eine Datei je Lernbereich; `stellen.js` erzeugt und prüft, `satz.js` setzt Zahlen, Potenzen und Brüche
 - `aufgaben.html`: Übersicht aller Aufgabentypen mit Lösungen, Tipps und Fehlerhinweisen für Lehrkräfte
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
@@ -33,8 +34,10 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 ## Regeln zum Lernen
 
 - Beide Seiten beginnen nur mit ihrer Burg und denselben Vorräten. Gerda handelt nach den Zügen der Spielerin oder des Spielers, nicht nach der Uhr. Langes Rechnen bringt ihr keinen Vorsprung.
-- Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei (Meisterbrief). Bei Truppen folgt nach je drei freien Einheiten eine Wiederholung, während eines Kampfes spätestens nach fünf (`js/spiel.js`).
-- Bonusaufgaben bringen 5 Holz, 4 Stein oder 3 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`).
+- Nach drei Lösungen mit höchstens Tipp 1 ist ein Aufgabentyp frei (Meisterbrief, `MEISTER`). Bei Truppen sind danach je Einheitentyp drei Ausbildungen frei, dann kommt eine Wiederholungsaufgabe (`FREIE_EINHEITEN` in `js/wirtschaft.js`).
+- Aufgaben für Rohstoffe bringen je nach Wahl 8 Holz, 6 Stein oder 4 Brot. Danach ist 35 Sekunden Pause (`BONUS`, `BONUSPAUSE` in `js/wirtschaft.js`). Selten bearbeitete und fehlerhaft gelöste Aufgabentypen kommen bevorzugt dran.
+- Bei Wiederholungen und Aufgaben für Rohstoffe gibt es nach einer falschen Auswahl neue Zahlen, damit Durchprobieren nichts bringt.
+- Der Lernstand zählt je Aufgabentyp gelöste Aufgaben, richtige Antworten beim ersten Versuch, Korrekturen und Tippstufen. Er steht nur im Spielstand im Browser, enthält nichts zur Person und wird mit der Partie gelöscht.
 - Mit der Eroberung von Gerdas Burg endet die Partie. Der Spielstand wird dabei gelöscht.
 - Richtwerte für „Mittel“: 12 bis 18 Minuten, 20 bis 25 Aufgaben bei etwa 30 Sekunden je Aufgabe.
 

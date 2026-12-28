@@ -1,5 +1,5 @@
 // Aufgabenfenster: Tastenfeld, Prüfung, Tippleiter. Das Thema liefert die Vorlagen.
-import { stellen, pruefen } from "./aufgaben/stellen.js";
+import { stellen, pruefen, kennung } from "./aufgaben/stellen.js";
 import { anhalten } from "./figuren.js";
 
 const el = (id) => document.getElementById(id);
@@ -16,7 +16,8 @@ function frische(typ) {
 
 let lauf = null;      // siehe aufgabeStellen
 let aufgabe = null;
-let eingaben = [], falsch = [], aktiv = 0, tipps = 0, fehlversuche = 0, zustand = "offen";   // offen, tipp3, geloest
+let eingaben = [], falsch = [], aktiv = 0, tipps = 0, fehlversuche = 0, zustand = "offen";   // offen, neu (erst neue Zahlen holen), geloest
+let ersterVersuch = true;   // gilt für das ganze Fenster, auch nach neuen Zahlen
 
 const alsZahl = (s) => (/\d/.test(s) ? Number(s.replace("−", "-").replace(",", ".")) : NaN);
 
@@ -26,7 +27,7 @@ function melden(html, art = "") {
 }
 
 function zeigen(optionen) {
-  aufgabe = stellen(lauf.typ, lauf.stufe, optionen);
+  aufgabe = stellen(lauf.typ, lauf.stufe, { ...optionen, gesperrt: lauf.gesperrt });
   zuletzt.set(lauf.typ, [aufgabe, ...(zuletzt.get(lauf.typ) ?? [])].slice(0, 2));
   eingaben = (aufgabe.loesung ?? []).map(() => "");
   falsch = [];
@@ -61,11 +62,8 @@ function auffrischen() {
     f.classList.toggle("falsch", falsch.includes(i));
     f.classList.toggle("stimmt", zustand === "geloest");
   }
-  haupt.textContent = { offen: "Prüfen", tipp3: "Neue Zahlen", geloest: lauf.knopf }[zustand];
-  const lohn = zustand === "geloest" && Boolean(lauf.lohn);
-  haupt.hidden = lohn || (zustand === "offen" && Boolean(aufgabe.wahl));
-  el("aufgabe-lohn").hidden = !lohn;
-  el("tasten").hidden = lohn;
+  haupt.textContent = { offen: "Prüfen", neu: "Neue Zahlen", geloest: lauf.knopf }[zustand];
+  haupt.hidden = zustand === "offen" && Boolean(aufgabe.wahl);
   tippKnopf.hidden = zustand !== "offen";
   tippKnopf.textContent = tipps ? `Tipp ${tipps + 1} von 3` : "Tipp";
   el("tasten").inert = zustand !== "offen";
@@ -77,9 +75,9 @@ function tippGeben() {
   p.innerHTML = `<strong>${TIPPNAMEN[tipps]}</strong> ${aufgabe.tipps[tipps]}`;
   el("aufgabe-tipps").append(p);
   tipps += 1;
-  lauf.tipp?.();
+  lauf.tipp?.(tipps);
   if (tipps === 3) {
-    zustand = "tipp3";
+    zustand = "neu";
     melden("Sieh dir das Beispiel in Ruhe an. Danach bekommst du dieselbe Art Aufgabe mit neuen Zahlen.");
   }
   auffrischen();
@@ -92,18 +90,23 @@ function auswerten(werte, knopf) {
     zustand = "geloest";
     falsch = [];
     knopf?.classList.add("stimmt");
-    melden(`<strong>Richtig.</strong> ${lauf.geloest(tipps, aufgabe.wahl ? fehlversuche + 1 : 1)}`, "gut");
+    melden(`<strong>Richtig.</strong> ${lauf.geloest({ tipps, versuche: aufgabe.wahl ? fehlversuche + 1 : 1, ersterVersuch, kennung: kennung(aufgabe) })}`, "gut");
     auffrischen();
-    (lauf.lohn ? el("aufgabe-lohn").firstChild : haupt).focus({ preventScroll: true });
+    haupt.focus({ preventScroll: true });
     return;
   }
   fehlversuche += 1;
+  if (ersterVersuch) lauf.falsch?.();
+  ersterVersuch = false;
   if (knopf) {
     knopf.disabled = true;
     knopf.classList.add("falsch");
   }
   falsch = e.falsch;
-  if (e.hinweis) melden(e.hinweis, "hinweis");
+  if (aufgabe.wahl && lauf.neuNachFehler) {
+    zustand = "neu";
+    melden(`${e.hinweis} Probier es gleich noch einmal mit neuen Zahlen.`, "hinweis");
+  } else if (e.hinweis) melden(e.hinweis, "hinweis");
   else if (!tipps) {
     melden("Das stimmt noch nicht. Der Denkanstoß hilft dir weiter.", "hinweis");
     tippGeben();
@@ -113,8 +116,8 @@ function auswerten(werte, knopf) {
 }
 
 function hauptAktion() {
-  if (zustand === "geloest") return lauf.lohn ? undefined : schliessen(true);
-  if (zustand === "tipp3") return zeigen({ vorher: aufgabe, gleicheArt: true });
+  if (zustand === "geloest") return schliessen(true);
+  if (zustand === "neu") return zeigen({ vorher: aufgabe, gleicheArt: true });
   if (aufgabe.wahl) return;
   const leer = eingaben.findIndex((s) => Number.isNaN(alsZahl(s)));
   if (leer >= 0) {
@@ -147,23 +150,15 @@ function schliessen(weiter) {
 }
 
 // titel: wofür die Aufgabe ist, knopf: Beschriftung nach der Lösung,
-// geloest(tipps, versuche): wird bei richtiger Antwort gerufen und liefert den Text dazu, weiter(): danach.
-// tipp(): bei jedem Tipp. lohn: [{ text, tun() }] ersetzt den Knopf nach der Lösung durch eine Auswahl.
+// geloest({ tipps, versuche, ersterVersuch, kennung }): wird je Fenster genau einmal bei richtiger Antwort gerufen
+// und liefert den Text dazu, weiter(): danach. tipp(stufe): bei jedem Tipp. falsch(): nur bei der ersten falschen Antwort.
+// neuNachFehler: Bei Auswahlaufgaben gibt es nach einer falschen Antwort neue Zahlen, damit Durchprobieren nichts bringt.
+// gesperrt: Kennungen von Aufgaben, die nicht noch einmal kommen sollen.
 export function aufgabeStellen(auftrag) {
   lauf = auftrag;
   el("aufgabe-titel").textContent = auftrag.titel;
   el("aufgabe-typ").textContent = auftrag.typ.titel;
-  el("aufgabe-lohn").replaceChildren(...(auftrag.lohn ?? []).map(({ text, tun }) => {
-    const k = document.createElement("button");
-    k.type = "button";
-    k.className = "start";
-    k.textContent = text;
-    k.addEventListener("click", () => {
-      fenster.close();
-      tun();
-    });
-    return k;
-  }));
+  ersterVersuch = true;
   zeigen(frische(auftrag.typ));
   anhalten(true);
   fenster.showModal();
@@ -172,7 +167,7 @@ export function aufgabeStellen(auftrag) {
 fenster.addEventListener("close", () => anhalten(false));
 fenster.addEventListener("cancel", (e) => {
   e.preventDefault();
-  if (zustand !== "geloest" || !lauf.lohn) schliessen(zustand === "geloest");
+  schliessen(zustand === "geloest");
 });
 el("aufgabe-zu").addEventListener("click", () => schliessen(false));
 tippKnopf.addEventListener("click", tippGeben);
@@ -192,7 +187,7 @@ const SONDER = { "-": "minus", ",": "komma", ".": "komma", Backspace: "weg", Arr
 fenster.addEventListener("keydown", (e) => {
   const t = /^\d$/.test(e.key) ? e.key : SONDER[e.key];
   if (t) taste(t);
-  else if (e.key === "Enter" && !e.target.closest(".antwort, #aufgabe-zu, #aufgabe-tipp, #aufgabe-lohn")) hauptAktion();
+  else if (e.key === "Enter" && !e.target.closest(".antwort, #aufgabe-zu, #aufgabe-tipp")) hauptAktion();
   else return;
   e.preventDefault();
 });

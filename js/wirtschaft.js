@@ -27,9 +27,14 @@ const BURG = ["holz", 6];
 // So viele Bäckereien versorgt ein Feld oder eine Mühle, ohne und mit Ausbau.
 export const VERSORGT = { feld: [1, 2], muehle: [2, 4] };
 
-// Lohn für eine freiwillige Bonusaufgabe, zur Wahl. Die Pause in Spielsekunden hält Gebäude wichtiger als Bonusaufgaben.
-export const BONUS = { holz: 5, stein: 4, brot: 3 };
+// Lohn für eine freiwillige Aufgabe, vorab zur Wahl. Die Pause in Spielsekunden hält Gebäude wichtiger als diese Aufgaben.
+export const BONUS = { holz: 8, stein: 6, brot: 4 };
 export const BONUSPAUSE = 35;
+
+// So viele Lösungen mit höchstens Tipp 1 geben einen Aufgabentyp frei (Meisterbrief).
+export const MEISTER = 3;
+// Mit Meisterbrief sind je Einheitentyp so viele Ausbildungen frei, dann kommt eine Wiederholungsaufgabe.
+export const FREIE_EINHEITEN = 3;
 
 export const fehlend = (vorrat, kosten) =>
   Object.fromEntries(Object.entries(kosten).filter(([r, n]) => vorrat[r] < n).map(([r, n]) => [r, n - vorrat[r]]));

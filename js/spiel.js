@@ -10,7 +10,7 @@ import { lernbereiche } from "./lehrplan.js";
 import { ansicht } from "./ansicht.js";
 import { figur, beiTakt, anhalten } from "./figuren.js";
 import {
-  ROHSTOFFE, START, BONUS, BONUSPAUSE, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
+  ROHSTOFFE, START, BONUS, BONUSPAUSE, MEISTER, FREIE_EINHEITEN, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
 import { GERDATUERME, GERDABURG, BEUTE, ZIELE, standLesen, meineTuerme, gerdasTuerme, vonGerda, platzImTurm } from "./gerda.js";
@@ -19,12 +19,10 @@ import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
 import { TYPEN } from "./aufgaben/potenzen.js";
+import { lernstandLesen, lernstandZeigen, geloest, summe, uebungstyp, siegel, siegelSetzen } from "./lernstand.js";
 import { laden, speichern } from "./speicher.js";
 
 const BAUZEIT = 3500;
-const MEISTER = 3;   // so viele Lösungen mit höchstens Tipp 1 geben einen Aufgabentyp frei
-// Mit Meisterbrief sind so viele Einheiten frei, dann kommt eine Wiederholung. Während eines Kampfes wartet sie noch etwas.
-const FREIE_EINHEITEN = 3, FREI_IM_KAMPF = 5;
 const STUFENNAMEN = { 1: "leicht", 2: "mittel", 3: "schwer" };
 
 const el = (id) => document.getElementById(id);
@@ -60,14 +58,21 @@ const vorrat = Object.fromEntries(Object.entries(START).map(([r, n]) => {
 const eigeneTuerme = () => [...bauten.values()].filter((b) => b.typ === "turm" && !b.imBau);
 const stand = truppenLesen(standLesen(partie?.gerda), partie?.gerda, (id) => bauten.get(id)?.typ === "turm");
 stand.dorf = dorfLesen(partie?.gerda?.dorf);
-const statistik = Object.fromEntries(Object.keys(TYPEN).map((typ) => [typ, [0, 1].map((i) => Number(partie?.statistik?.[typ]?.[i]) || 0)]));
-// frei: Einheiten ohne Aufgabe seit der letzten Wiederholung, pause: Sekunden bis zur nächsten Bonusaufgabe
-const zaehler = Object.fromEntries(["tipps", "bonus", "wiederholt", "frei", "pause", "einheiten", "erobert", "verloren", "abgewehrt"]
+const statistik = lernstandLesen(partie?.statistik, TYPEN);
+// Noch freie Ausbildungen je Einheitentyp, sobald der Meisterbrief erreicht ist. Ältere Spielstände beginnen mit vollem Zähler.
+const frei = Object.fromEntries(Object.keys(ARTEN).map((art) => {
+  const alt = partie?.frei?.[art];
+  return [art, Number.isInteger(alt) && alt >= 0 ? Math.min(alt, FREIE_EINHEITEN) : FREIE_EINHEITEN];
+}));
+// Kennungen der Aufgaben, für die es schon Rohstoffe gab
+const belohnt = Array.isArray(partie?.belohnt) ? partie.belohnt.filter((k) => typeof k === "string") : [];
+// pause: Sekunden bis zur nächsten Aufgabe für Rohstoffe
+const zaehler = Object.fromEntries(["tipps", "bonus", "wiederholt", "pause", "einheiten", "erobert", "verloren", "abgewehrt"]
   .map((k) => [k, Math.max(0, Number(partie?.zaehler?.[k]) || 0)]));
 let dauer = Number(partie?.dauer) || 0;   // Sekunden mit sichtbarem Spiel, Aufgaben zählen mit
 let beendet = false;
 const sichern = () => {
-  if (!beendet) speichern("partie", { ...partie, bauten: [...bauten.values()].map(({ id, typ, ort, ausbau }) => ({ id, typ, ort, ausbau })), meister, vorrat, gerda: { ...stand, einheiten: truppenSichern(stand) }, statistik, zaehler, dauer });
+  if (!beendet) speichern("partie", { ...partie, bauten: [...bauten.values()].map(({ id, typ, ort, ausbau }) => ({ id, typ, ort, ausbau })), meister, vorrat, gerda: { ...stand, einheiten: truppenSichern(stand) }, statistik, zaehler, frei, belohnt, dauer });
 };
 
 // Eigener Einfluss an einem Ort, 0 bis 1. Neu berechnet, sobald sich ein Turm ändert.
@@ -225,55 +230,60 @@ function wichtig(text, art = "") {
 }
 
 // Stellt eine Aufgabe und führt die Statistik.
-function frage({ typ, geloest, ...rest }) {
+function frage({ typ, geloest: beiLoesung, ...rest }) {
   aufgabeStellen({
     ...rest,
     typ: TYPEN[typ],
     stufe: partie.wahl.stufe,
-    tipp: () => { zaehler.tipps += 1; },
-    geloest: (tipps, versuche) => {
-      statistik[typ][0] += 1;
-      if (tipps <= 1) statistik[typ][1] += 1;
-      const text = geloest(tipps, versuche);
+    tipp: (stufe) => {
+      zaehler.tipps += 1;
+      statistik[typ].tipps[stufe - 1] += 1;
+      sichern();
+    },
+    falsch: () => {
+      statistik[typ].fehler += 1;
+      sichern();
+    },
+    geloest: (loesung) => {
+      statistik[typ][loesung.ersterVersuch ? "erst" : "korrigiert"] += 1;
+      const text = beiLoesung(loesung);
       sichern();
       return text;
     },
   });
 }
 
-// Aufgabentyp zum Üben. Vergleiche bleiben außen vor, weil sie sich durch Ausprobieren lösen lassen.
+// Aufgabentyp zum Üben, bevorzugt selten bearbeitete und fehlerhaft gelöste
 let geuebt = [];
-function uebungstyp(nurBekannte) {
-  const alle = Object.keys(TYPEN).filter((t) => t !== "werfer" && (!nurBekannte || statistik[t][0]));
-  const neu = alle.filter((t) => !geuebt.includes(t)), auswahl = neu.length ? neu : alle;
-  const typ = auswahl[Math.floor(Math.random() * auswahl.length)] ?? "wache";
-  geuebt = [typ, ...geuebt].slice(0, 3);
+function ueben(nurBekannte) {
+  const typ = uebungstyp(statistik, { nurBekannte, zuletzt: geuebt });
+  geuebt = [typ, ...geuebt].slice(0, 2);
   return typ;
 }
 
-function bonusStellen() {
+// Freiwillige Aufgabe: Der Lohn steht vorher fest und kommt mit der richtigen Antwort sofort ins Lager.
+function lohnAufgabe(rohstoff) {
   if (zaehler.pause > 0) return;
+  const lohn = `${BONUS[rohstoff]} ${ROHSTOFFE[rohstoff]}`;
   frage({
-    typ: uebungstyp(false),
-    titel: "Bonusaufgabe",
-    geloest: () => {
+    typ: ueben(false),
+    titel: `Aufgabe für ${lohn}`,
+    knopf: "Zurück ins Dorf",
+    neuNachFehler: true,
+    gesperrt: belohnt,
+    geloest: ({ kennung }) => {
+      belohnt.push(kennung);
       zaehler.bonus += 1;
       zaehler.pause = BONUSPAUSE;
-      return "Wähle deinen Lohn.";
+      vorrat[rohstoff] += BONUS[rohstoff];
+      aktualisieren();
+      return `${lohn} ${rohstoff === "brot" ? "liegen" : "sind"} in deinem Lager.`;
     },
-    lohn: Object.entries(BONUS).map(([r, n]) => ({
-      text: `${n} ${ROHSTOFFE[r]}`,
-      tun: () => {
-        vorrat[r] += n;
-        sichern();
-        melden(`Bonusaufgabe gelöst: ${n} ${ROHSTOFFE[r]} erhalten.`);
-        aktualisieren();
-      },
-    })),
+    weiter: () => melden(`Aufgabe gelöst: ${lohn} erhalten.`),
   });
 }
 function bonusZeigen() {
-  const k = el("bonusknopf"), text = zaehler.pause > 0 ? `Bonusaufgabe in ${Math.ceil(zaehler.pause)} s` : "Bonusaufgabe";
+  const k = el("bonusknopf"), text = zaehler.pause > 0 ? `Neue Aufgabe in ${Math.ceil(zaehler.pause)} s` : "Aufgabe für Rohstoffe";
   if (k.textContent === text) return;
   k.textContent = text;
   k.disabled = zaehler.pause > 0;
@@ -287,19 +297,19 @@ function bauWunsch(typ, ort) {
     typ,
     titel: `${GEBAEUDE[typ].name} bauen`,
     knopf: "Bauen",
-    geloest: (tipps) => loesungZaehlen(typ, tipps, `${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`),
+    geloest: ({ tipps }) => loesungZaehlen(typ, tipps, `${GEBAEUDE[typ].name} baust du in dieser Partie ab jetzt ohne Aufgabe.`),
     weiter: () => bauen(typ, ort),
   });
 }
 
-function loesungZaehlen(typ, tipps, frei, versuche = 1) {
+function loesungZaehlen(typ, tipps, vorteil, versuche = 1) {
   if (versuche > 1 && tipps <= 1) return `Beim Auswählen zählt für den Meisterbrief der erste Versuch. Stand: ${meister[typ]} von ${MEISTER}.`;
   if (tipps > 1) return `Für den Meisterbrief zählen Lösungen mit höchstens Tipp 1. Stand: ${meister[typ]} von ${MEISTER}.`;
   meister[typ] += 1;
   aktualisieren();
   return meister[typ] < MEISTER
     ? `Meisterbrief: ${meister[typ]} von ${MEISTER}.`
-    : `Meisterbrief erreicht. ${frei}`;
+    : `Meisterbrief erreicht. ${vorteil}`;
 }
 
 function ausbauWunsch(bau) {
@@ -352,10 +362,13 @@ function bauen(typ, ort) {
   }, ruhig ? 300 : BAUZEIT);
 }
 
-const wiederholungFaellig = () => zaehler.frei >= (truppe.kampf() ? FREI_IM_KAMPF : FREIE_EINHEITEN);
+const ohneAufgabe = (n) => `noch ${n} ${n === 1 ? "Ausbildung" : "Ausbildungen"} ohne Aufgabe`;
+const briefText = (art) => (meister[art] < MEISTER ? `Meisterbrief ${meister[art]} von ${MEISTER}`
+  : frei[art] ? ohneAufgabe(frei[art]) : "als Nächstes eine Wiederholungsaufgabe");
+
 function truppenWunsch(id, art) {
   const { name, kosten } = ARTEN[art];
-  const ausbilden = () => {
+  const ausbilden = (kostenlos) => {
     // Bis hierher kann der Turm verloren oder voll sein. Bezahlt wird nur, wenn noch alles stimmt.
     if (!gehoertMir(id)) return melden(verlorenText(id));
     if (truppe.platzFuer(id) < 1) return melden(`${turmName(id)} ist voll besetzt. Es wurde nichts bezahlt.`);
@@ -363,34 +376,33 @@ function truppenWunsch(id, art) {
     zaehler.einheiten += 1;
     zahlen(vorrat, kosten);
     truppe.ausbilden(id, art);
-    melden(`${name} ist unterwegs: ${turmName(id)}.`);
+    if (kostenlos) frei[art] -= 1;
+    melden(`${name} ist unterwegs: ${turmName(id)}.${meister[art] >= MEISTER ? ` ${name}: ${briefText(art)}.` : ""}`);
     truppe.zug();
     sichern();
     aktualisieren();
   };
   if (meister[art] >= MEISTER) {
-    if (!wiederholungFaellig()) {
-      zaehler.frei += 1;
-      return ausbilden();
-    }
+    if (frei[art] > 0) return ausbilden(true);
     return frage({
-      typ: uebungstyp(true),
+      typ: ueben(true),
       titel: `${name} ausbilden: Wiederholung`,
       knopf: "Ausbilden",
+      neuNachFehler: true,
       geloest: () => {
-        zaehler.frei = 0;
+        frei[art] = FREIE_EINHEITEN;
         zaehler.wiederholt += 1;
-        return `Die nächsten ${FREIE_EINHEITEN} Einheiten bildest du wieder ohne Aufgabe aus.`;
+        return `Danach sind wieder ${FREIE_EINHEITEN} Ausbildungen frei: ${name}.`;
       },
-      weiter: ausbilden,
+      weiter: () => ausbilden(false),
     });
   }
   frage({
     typ: art,
     titel: `${name} ausbilden`,
     knopf: "Ausbilden",
-    geloest: (tipps, versuche) => loesungZaehlen(art, tipps, `${name} bildest du ab jetzt schneller aus: Nur nach je ${FREIE_EINHEITEN} Einheiten kommt eine Wiederholung.`, versuche),
-    weiter: ausbilden,
+    geloest: ({ tipps, versuche }) => loesungZaehlen(art, tipps, `Die nächsten ${FREIE_EINHEITEN} Ausbildungen sind frei: ${name}. Danach kommt jeweils eine Wiederholungsaufgabe.`, versuche),
+    weiter: () => ausbilden(false),
   });
 }
 
@@ -466,10 +478,8 @@ function turmInfo(id, gewaehlt = null) {
 function turmText(id, mein, turm, wer) {
   const da = amPosten(stand, id, mein);
   if (mein) {
-    const frei = Object.keys(ARTEN).some((art) => meister[art] >= MEISTER) ? wiederholungFaellig() ? " Meisterbrief: Als Nächstes kommt eine Wiederholung."
-      : ` Meisterbrief: noch ${Math.max(1, FREIE_EINHEITEN - zaehler.frei)} ohne Aufgabe.` : "";
     el("info-text").textContent = `Besetzung: ${truppText(da) || "niemand"}. Platz ist für ${platzImTurm(turm.ausbau)}. Gemischte Trupps treffen besser. Am Turm erholen sich deine Truppen.`;
-    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name} (${a.klasse}): ${kostenText(a.kosten)}`).join(". ")}.${frei}`;
+    el("info-ertrag").textContent = `${Object.values(ARTEN).map((a) => `${a.name} (${a.klasse}): ${kostenText(a.kosten)}`).join(". ")}.`;
     el("info-kosten").textContent = turm.ausbau ? "Voll ausgebaut." : `Ausbau: ${kostenText(AUSBAUKOSTEN.turm)}.`;
   } else {
     const trupp = wer ? truppe.truppeVon(wer) : [], n = trupp.length;
@@ -479,6 +489,17 @@ function turmText(id, mein, turm, wer) {
     el("info-ertrag").textContent = n ? `Dein Angriff: von ${truppe.ortName(wer.posten)} nach ${turmName(id)} mit ${n} ${n === 1 ? "Einheit" : "Einheiten"} (${truppText(trupp)}).` : "";
     el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
   }
+}
+
+// Im Fenster eigener Türme stehen die Meisterbriefe der Truppen und was noch frei ist.
+function briefeZeigen() {
+  el("info-briefe").hidden = !infoTurm?.mein;
+  if (!infoTurm?.mein) return;
+  el("info-briefe").replaceChildren(...Object.keys(ARTEN).map((art) => {
+    const li = document.createElement("li");
+    li.append(siegel(meister[art], MEISTER), `${ARTEN[art].name}: ${briefText(art)}`);
+    return li;
+  }));
 }
 
 const BEFEHLE = ["haupt", "fern", "los"];
@@ -506,6 +527,7 @@ function infoGueltig() {
 function infoPruefen() {
   if (!infoGueltig()) return;
   infoTurm?.fuellen();
+  briefeZeigen();
   for (const b of BEFEHLE) if (befehle[b]) el(`info-${b}`).disabled = !befehle[b].geht();
   const kosten = AUSBAUKOSTEN[infoBau?.typ];
   el("info-ausbau").hidden = !kosten || infoBau.ausbau;
@@ -543,8 +565,7 @@ function aktualisieren() {
   for (const typ of Object.keys(GEBAEUDE)) {
     const k = el(`karte-${typ}`), brief = k.querySelector(".brief");
     k.setAttribute("aria-pressed", String(typ === baustelle.typ()));
-    brief.dataset.stand = meister[typ];
-    brief.setAttribute("aria-label", `Meisterbrief ${meister[typ]} von ${MEISTER}`);
+    siegelSetzen(brief, meister[typ], MEISTER);
   }
   const laeuft = versorgte(betriebe()), grund = mangel(betriebe());
   for (const b of bauten.values()) {
@@ -619,6 +640,35 @@ function wirtschaften(dt) {
   }
 }
 
+// ---------- Lernstand und Aufgaben für Rohstoffe ----------
+const LERNORTE = { ...Object.fromEntries([...Object.entries(GEBAEUDE), ...Object.entries(ARTEN)].map(([typ, { name }]) => [typ, name])), ausbau: "Ausbauten" };
+const lernstandFuellen = (ziel) => lernstandZeigen(ziel, statistik, { typen: TYPEN, orte: LERNORTE, meister, noetig: MEISTER });
+function fensterOeffnen(id) {
+  anhalten(true);
+  el(id).showModal();
+}
+for (const id of ["lernstand", "lohn"]) {
+  el(`${id}-zu`).addEventListener("click", () => el(id).close());
+  // Das Ereignis kommt verzögert. Ist inzwischen eine Aufgabe offen, steht das Dorf weiter still.
+  el(id).addEventListener("close", () => anhalten(beendet || el("aufgabe").open));
+}
+el("lernstandknopf").addEventListener("click", () => {
+  lernstandFuellen(el("lernstand-blatt"));
+  fensterOeffnen("lernstand");
+});
+el("lohn-wahl").append(...Object.entries(BONUS).map(([r, n]) => {
+  const k = document.createElement("button");
+  k.type = "button";
+  k.className = "start";
+  k.append(symbol(r), `${n} ${ROHSTOFFE[r]}`);
+  k.querySelector("img").alt = "";
+  k.addEventListener("click", () => {
+    el("lohn").close();
+    lohnAufgabe(r);
+  });
+  return k;
+}));
+
 // ---------- Sieg ----------
 // Mit dem Sieg endet die Partie endgültig: Das Spiel steht, der Spielstand ist gelöscht. Einstellungen bleiben erhalten.
 function siegZeigen() {
@@ -629,11 +679,10 @@ function siegZeigen() {
   baustelle.ende();
   if (el("info").open) el("info").close();
   el("warnung").hidden = el("ereignis").hidden = true;
-  const geloest = Object.values(statistik).reduce((s, [n]) => s + n, 0);
   el("sieg-text").textContent = `Du hast gewonnen. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
   const alle = [...bauten.values()], ausbauten = alle.filter((b) => b.ausbau).length + Object.keys(stand.ausbau).length;
   el("sieg-zahlen").replaceChildren(...Object.entries({
-    Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")} min`, "Aufgaben gelöst": geloest, "davon Bonusaufgaben": zaehler.bonus,
+    Spielzeit: `${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, "0")} min`, "Aufgaben gelöst": summe(statistik, geloest), "davon für Rohstoffe": zaehler.bonus,
     "davon Wiederholungen": zaehler.wiederholt, "Tipps genutzt": zaehler.tipps, Gebäude: alle.length, Ausbauten: ausbauten, "Einheiten ausgebildet": zaehler.einheiten,
     "Türme erobert": zaehler.erobert, "Türme verloren": zaehler.verloren, "Überfälle abgewehrt": zaehler.abgewehrt,
   }).map(([name, wert]) => {
@@ -641,11 +690,7 @@ function siegZeigen() {
     d.append(Object.assign(document.createElement("dt"), { textContent: name }), Object.assign(document.createElement("dd"), { textContent: wert }));
     return d;
   }));
-  el("sieg-tabelle").replaceChildren(...Object.entries(statistik).filter(([, [n]]) => n).map(([typ, werte]) => {
-    const tr = document.createElement("tr");
-    tr.append(...[TYPEN[typ].titel, ...werte].map((w) => Object.assign(document.createElement("td"), { textContent: w })));
-    return tr;
-  }));
+  lernstandFuellen(el("sieg-lernstand"));
   el("sieg").showModal();
 }
 el("sieg-menue").addEventListener("click", () => location.replace("index.html"));
@@ -674,10 +719,7 @@ function leisteBauen() {
     const platz = document.createElement("span");
     platz.className = "karte-platz";
     platz.textContent = g.standort;
-    const brief = document.createElement("span");
-    brief.className = "brief";
-    brief.setAttribute("role", "img");
-    brief.append(...Array.from({ length: MEISTER }, () => document.createElement("i")));
+    const brief = siegel(meister[typ], MEISTER);
     const kosten = document.createElement("span");
     kosten.className = "karte-kosten";
     kosten.append(...Object.entries(KOSTEN[typ]).map(([r, n]) => {
@@ -745,7 +787,7 @@ if (partie?.wahl) {
     geaendert: () => { sichern(); aktualisieren(); },
     sieg: siegZeigen,
   }, stand);
-  el("bonusknopf").addEventListener("click", bonusStellen);
+  el("bonusknopf").addEventListener("click", () => fensterOeffnen("lohn"));
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
   // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {

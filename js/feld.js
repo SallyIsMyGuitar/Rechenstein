@@ -309,7 +309,6 @@ export function feld(spiel, stand) {
     turm: ziel,
     ortName,
     platzFuer,
-    kampf: () => stand.einheiten.some((e) => e.mein && e.kampf),
     kaempft: regeln.kaempft,
     waehlt: () => Boolean(wahl),
     waehlen,
