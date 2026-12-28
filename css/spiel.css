@@ -50,6 +50,9 @@
   cursor: pointer;
 }
 .platz.belegt { height: 130px; margin-top: -100px; border-radius: 12px; }
+.platz.burgknopf { width: 220px; height: 250px; margin: -212px 0 0 -110px; }
+.gehisst { animation: hissen 1.6s ease-out; }
+@keyframes hissen { from { translate: 0 34px; opacity: 0; } }
 .platziert .platz, .platziert .schildchen { pointer-events: none; }
 
 /* Freies Bauen: Farbflächen, Vorschau und Bestätigung */
@@ -381,7 +384,7 @@
   .karte-bild { transform: scale(.76); transform-origin: 50% 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dreht, .waechst, .dreht.waechst { animation: none; }
+  .dreht, .waechst, .dreht.waechst, .gehisst { animation: none; }
   .einheit.schlaegt, .zielmarke, .federn { animation-duration: .01s; }
   .rauch { display: none; }
 }

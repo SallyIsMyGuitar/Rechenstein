@@ -3,7 +3,7 @@
 Mittelalterliches Aufbauspiel zum Mathelernen für die Realschule in Bayern.
 Zielgerät ist das iPad (Safari, Querformat).
 
-Stand: Meilenstein 8, Truppen mit Nah- und Fernkampf. Es folgt Gerdas Burg (9).
+Stand: Meilenstein 9. Gewonnen ist die Partie mit der Eroberung von Gerdas Burg.
 Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 
 ## Aufbau
@@ -18,7 +18,7 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
 - `js/truppen.js`: Regeln für Bewegung, Nah- und Fernkampf und das Einnehmen von Türmen; hier stehen Kosten und Stärke der Truppen
-- `js/gerda.js`: Gerdas Türme und ihre Antworten auf das Spieltempo, hier wird die Stärke des Gegners eingestellt
+- `js/gerda.js`: Gerdas Türme, ihre Burg und ihre Antworten auf das Spieltempo, hier wird die Stärke des Gegners eingestellt
 - `js/feld.js`: Darstellung und Steuerung der Truppen
 - `js/jahreszeit.js`: Sommer mit Wasserschlacht, Winter mit Schneeballschlacht; Vorauswahl nach Datum
 - `js/gebiet.js`: Einfluss beider Dörfer, der ohne feste Grenze ineinander übergeht

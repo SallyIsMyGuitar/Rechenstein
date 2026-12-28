@@ -4,7 +4,7 @@
 // gehört oder will, ein Sammelpunkt (s1, s2 ..., Orte in stand.sammel) oder "heim".
 import { GELAENDE } from "./gelaende.js";
 import { KARTE } from "./karte.js";
-import { GERDATUERME, vonGerda } from "./gerda.js";
+import { ZIELE, GERDABURG, burgwache, vonGerda } from "./gerda.js";
 
 // leben: Treffer bis zum Rückzug, weite und tempo in CSS-Pixeln, pause: Sekunden zwischen zwei Angriffen
 export const ARTEN = {
@@ -47,13 +47,13 @@ export function truppenLesen(stand, alt, gibtEs) {
   Object.assign(stand, { einheiten: [], nummer: 0, sammel: {} });
   if (!Array.isArray(alt?.einheiten)) {
     // Zum Anfang bewacht Gerda die vorderen Türme schwach und die hinteren etwas besser.
-    for (const k of GERDATUERME) k.start.forEach((art, i) => neueEinheit(stand, art, false, [k.ort[0] + aufstellung(i)[0], k.ort[1] + aufstellung(i)[1]], k.id));
+    for (const k of ZIELE) k.start.forEach((art, i) => neueEinheit(stand, art, false, [k.ort[0] + aufstellung(i)[0], k.ort[1] + aufstellung(i)[1]], k.id));
   } else {
     for (const [id, o] of Object.entries(alt.sammel ?? {})) if (/^s\d+$/.test(id) && Array.isArray(o) && o.length === 2 && o.every(istZahl)) stand.sammel[id] = o;
     for (const e of alt.einheiten.slice(0, 80)) {
       if (!Object.hasOwn(ARTEN, e?.art) || !istZahl(e.x) || !istZahl(e.y) || !(e.leben > 0)) continue;
       if (e.posten !== HEIM && !vonGerda(String(e.posten)) && !gibtEs(e.posten) && !Object.hasOwn(stand.sammel, e.posten)) continue;
-      if (vonGerda(String(e.posten)) && !GERDATUERME.some((k) => k.id === e.posten)) continue;
+      if (vonGerda(String(e.posten)) && !ZIELE.some((k) => k.id === e.posten)) continue;
       neueEinheit(stand, e.art, e.mein === true, [e.x, e.y], e.posten, Math.min(e.leben, ARTEN[e.art].leben));
     }
   }
@@ -67,7 +67,7 @@ export function truppen(stand, welt) {
   let fluege = [];
   const einnahme = {};
   const einheit = (nr) => stand.einheiten.find((e) => e.nr === nr);
-  const ortVon = (posten) => (posten === HEIM ? KARTE.gerdaburg : stand.sammel[posten] ?? GERDATUERME.find((k) => k.id === posten)?.ort ?? welt.turm(posten));
+  const ortVon = (posten) => (posten === HEIM ? KARTE.gerdaburg : stand.sammel[posten] ?? ZIELE.find((k) => k.id === posten)?.ort ?? welt.turm(posten));
   const ziel = (e) => {
     const [x, y] = ortVon(e.posten), [dx, dy] = e.posten === HEIM ? [0, 0] : aufstellung(e.platz);
     return [x + dx, y + dy];
@@ -166,8 +166,14 @@ export function truppen(stand, welt) {
     if (!e.weg.length) e.weg = null;
   }
 
+  // Fällt ein Turm, verlässt eine Wache die Burg, außer dort wird gerade gekämpft.
+  function burgwacheAnpassen() {
+    const wache = amPosten(stand, GERDABURG.id, false);
+    if (wache.length > burgwache(stand) && !wache.some((e) => e.kampf)) versetzen(wache.at(-1), HEIM);
+  }
+
   function einnehmen(dt) {
-    for (const k of GERDATUERME) {
+    for (const k of ZIELE) {
       const meins = Boolean(stand.erobert[k.id]);
       const nah = (e, weite) => fern(e.x, e.y, ...k.ort) < weite;
       const angreifer = stand.einheiten.filter((e) => e.mein !== meins && e.posten === k.id && nah(e, AM_TURM));
@@ -183,6 +189,7 @@ export function truppen(stand, welt) {
       // Eigene Verstärkung, die noch unterwegs war, kehrt um. Gerda lässt höchstens drei Wachen zurück.
       angreifer.forEach((e, i) => { if (!e.mein && i >= 3) versetzen(e, HEIM); });
       for (const e of stand.einheiten) if (!e.mein && !meins && e.posten === k.id) versetzen(e, HEIM);
+      if (!meins && k !== GERDABURG) burgwacheAnpassen();
       welt.melde("turm", { id: k.id, mein: !meins });
     }
   }

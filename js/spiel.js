@@ -13,7 +13,7 @@ import {
   ROHSTOFFE, START, KOSTEN, AUSBAUKOSTEN, fehlend, reicht, zahlen, erstattung, kostenText,
   versorgte, mangel, proMinute, einzelnProMinute, arbeiten,
 } from "./wirtschaft.js";
-import { GERDATUERME, standLesen, meineTuerme, vonGerda, platzImTurm } from "./gerda.js";
+import { GERDATUERME, GERDABURG, ZIELE, standLesen, meineTuerme, vonGerda, platzImTurm } from "./gerda.js";
 import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
@@ -317,7 +317,7 @@ let infoBau = null;
 let befehle = {};   // { text, geht(), tun() } für die Knöpfe haupt, fern und los eines Turms
 // Eigene Türme heißen nach der Reihenfolge, in der sie gebaut wurden.
 const turmName = (id) => (!vonGerda(id) ? `Turm ${[...bauten.values()].filter((b) => b.typ === "turm").findIndex((b) => b.id === id) + 1}`
-  : `${stand.erobert[id] ? "" : "Gerdas "}${GERDATUERME.find((k) => k.id === id).name}`);
+  : `${stand.erobert[id] ? "" : "Gerdas "}${ZIELE.find((k) => k.id === id).name}`);
 
 const ausbildung = (id, art) => ({
   text: `${ARTEN[art].name} ausbilden`,
@@ -325,8 +325,9 @@ const ausbildung = (id, art) => ({
   tun: () => truppenWunsch(id, art),
 });
 
-// Eigene und eroberte Türme und die von Gerda
+// Eigene und eroberte Türme, die von Gerda und ihre Burg
 function turmInfo(id) {
+  if (id === GERDABURG.id && stand.sieg) return melden("Gerdas Burg gehört dir. Die Partie ist gewonnen.");
   const meiner = !vonGerda(id) || Boolean(stand.erobert[id]), turm = bauten.get(id) ?? truppe.turm(id), da = amPosten(stand, id, meiner);
   infoBau = meiner ? turm : null;
   el("info-titel").textContent = turmName(id);
@@ -338,7 +339,8 @@ function turmInfo(id) {
     if (da.length) befehle.los = { text: "Truppe schicken", geht: () => true, tun: () => truppe.waehlen(id) };
   } else {
     const n = truppe.naechste(id);
-    el("info-text").textContent = da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand.";
+    el("info-text").textContent = `${da.length ? `Gerdas Besetzung: ${truppText(da)}.` : "Hier steht gerade niemand."}${
+      id === GERDABURG.id ? " Mit ihrer Burg gewinnst du die Partie. Jeder Turm, den du vorher eroberst, schwächt die Burgwache." : ""}`;
     el("info-ertrag").textContent = n ? `Deine nächste Truppe: ${truppText(n.einheiten)} (${n.name}).` : "";
     el("info-kosten").textContent = n ? "" : eigeneTuerme().length ? "Bilde zuerst an deinem Turm eine Truppe aus." : "Baue zuerst einen Turm und bilde dort eine Truppe aus.";
     befehle = { haupt: { text: "Angreifen", geht: () => Boolean(truppe.naechste(id)), tun: () => truppe.angreifen(id) } };
@@ -460,7 +462,7 @@ function siegZeigen() {
   truppe.nachSieg();
   sichern();
   const geloest = Object.values(statistik).reduce((s, [n]) => s + n, 0);
-  el("sieg-text").textContent = `Alle fünf Türme von Gerda sind übernommen, nach ${Math.max(1, Math.round(dauer / 60))} Minuten und ${geloest} gelösten Aufgaben. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
+  el("sieg-text").textContent = `Du hast Gerdas Burg nach ${Math.max(1, Math.round(dauer / 60))} Minuten und mit ${geloest} gelösten Aufgaben erobert. Gerda gratuliert und lädt zu Brot und Suppe ein.`;
   el("sieg-tabelle").replaceChildren(...Object.entries(statistik).filter(([, [n]]) => n).map(([typ, werte]) => {
     const tr = document.createElement("tr");
     tr.append(...[TYPEN[typ].titel, ...werte].map((w) => Object.assign(document.createElement("td"), { textContent: w })));
@@ -562,11 +564,11 @@ if (partie?.wahl) {
     sieg: siegZeigen,
   }, stand);
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
-  // Der Knopf springt zwischen Gerdas Türmen und dem Dorf hin und her.
+  // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {
-    const [fx, fy] = [GERDATUERME[1].ort[0] - 200, GERDATUERME[1].ort[1]];
-    if (blick.mitte()[0] < (fx + KARTE.dorfplatz[0]) / 2) blick.zentrieren(fx, fy, undefined, true);
-    else blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, undefined, true);
+    const orte = [[KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10], [GERDATUERME[1].ort[0] - 200, GERDATUERME[1].ort[1]], [GERDABURG.ort[0] - 180, GERDABURG.ort[1]]];
+    const [x] = blick.mitte(), hier = orte.filter((o, i) => i && x > (o[0] + orte[i - 1][0]) / 2).length;
+    blick.zentrieren(...orte[(hier + 1) % orte.length], undefined, true);
   });
   setInterval(() => { if (!document.hidden && !stand.sieg) dauer += 1; }, 1000);
   euleKreist();

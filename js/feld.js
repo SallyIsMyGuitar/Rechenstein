@@ -1,5 +1,5 @@
 // Darstellung und Steuerung der Truppen und der Türme von Gerda. Die Regeln stehen in truppen.js und gerda.js.
-import { GERDATUERME, vonGerda, platzImTurm, zugZaehlen, alleErobert, NACHSICHT } from "./gerda.js";
+import { GERDATUERME, GERDABURG, ZIELE, vonGerda, platzImTurm, zugZaehlen, NACHSICHT } from "./gerda.js";
 import { ARTEN, FLUGZEIT, HEIM, truppen, neueEinheit, amPosten } from "./truppen.js";
 import { begehbar } from "./wege.js";
 import { KARTE } from "./karte.js";
@@ -22,16 +22,25 @@ export function feld(spiel, stand) {
     get ausbau() { return Boolean(stand.ausbau[k.id]); },
     set ausbau(ja) { stand.ausbau[k.id] = ja; },
   }]));
+  const burg = { id: GERDABURG.id, typ: "burg", ort: GERDABURG.ort, teile: [] };
+  // Gerdas Burg steht schon auf der Karte, nur die Fahne wechselt.
+  const FAHNE = { b: 64, h: 40, x: 8, y: 166 };
+  function burgZeigen(neu) {
+    for (const e of burg.teile.splice(0)) e.remove();
+    if (stand.sieg) burg.teile.push(spiel.bild("burgfahne", KARTE.gerda, neu ? "gehisst" : "", FAHNE));
+  }
+  const ziel = (id) => (id === burg.id ? burg : tuerme.get(id));
   function turmZeigen(t, neu) {
     for (const e of t.teile.splice(0)) e.remove();
     t.teile.push(spiel.bild(stand.erobert[t.id] ? "turm" : "turm-gerda", t.ort, neu ? "waechst" : "", spiel.bilder.turm));
     if (t.ausbau) spiel.banner(t, false);
   }
-  for (const t of tuerme.values()) {
-    turmZeigen(t, false);
+  for (const t of [...tuerme.values(), burg]) {
+    if (t === burg) burgZeigen(false);
+    else turmZeigen(t, false);
     const b = t.knopf = document.createElement("button");
     b.type = "button";
-    b.className = "platz belegt turmknopf grenzturm";
+    b.className = `platz belegt turmknopf ${t === burg ? "burgknopf" : "grenzturm"}`;
     Object.assign(b.style, { left: `${t.ort[0]}px`, top: `${t.ort[1]}px`, zIndex: Math.round(t.ort[1]) + 1 });
     b.addEventListener("click", (e) => turmAntippen(t.id, e));
     ebene.append(b);
@@ -108,6 +117,13 @@ export function feld(spiel, stand) {
     },
     abzug() { melden("Gerdas Truppe findet keinen Gegner mehr und zieht ab."); },
     turm({ id, mein }) {
+      if (id === burg.id) {
+        stand.sieg = true;
+        burgZeigen(true);
+        melden("Gewonnen. Gerdas Burg gehört jetzt dir.");
+        spiel.geaendert();
+        return spiel.sieg();
+      }
       turmZeigen(tuerme.get(id), true);
       const name = GERDATUERME.find((k) => k.id === id).name;
       if (mein) melden(`Gewonnen. Gerdas ${name} gehört jetzt dir.`);
@@ -115,9 +131,7 @@ export function feld(spiel, stand) {
         stand.nachsicht = NACHSICHT;
         melden(`Gerda hat sich den ${name} zurückgeholt.`);
       }
-      if (mein && alleErobert(stand)) stand.sieg = true;
       spiel.geaendert();
-      if (stand.sieg) spiel.sieg();
     },
   };
   function baelleBewegen(dt) {
@@ -236,6 +250,7 @@ export function feld(spiel, stand) {
       const n = amPosten(stand, t.id, Boolean(stand.erobert[t.id])).length;
       t.knopf.setAttribute("aria-label", `${stand.erobert[t.id] ? "Eroberter" : "Gegnerischer"} ${GERDATUERME.find((k) => k.id === t.id).name}, ${mehrzahl(n, "Einheit", "Einheiten")}`);
     }
+    burg.knopf.setAttribute("aria-label", stand.sieg ? "Eroberte Burg" : `Gerdas Burg, ${mehrzahl(amPosten(stand, burg.id, false).length, "Einheit", "Einheiten")}`);
     knoepfeZeigen();
   }
 
@@ -244,7 +259,7 @@ export function feld(spiel, stand) {
   let seitLage = 0;
 
   return {
-    turm: (id) => tuerme.get(id),
+    turm: ziel,
     platzFuer,
     kaempft: regeln.kaempft,
     waehlt: () => Boolean(wahl),
@@ -252,7 +267,7 @@ export function feld(spiel, stand) {
     turmAntippen,
     // Die Truppe mit dem kürzesten Weg zu einem Turm von Gerda
     naechste(id) {
-      const [x, y] = tuerme.get(id).ort;
+      const [x, y] = ziel(id).ort;
       const e = stand.einheiten.filter((a) => a.mein).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
       return e && { posten: e.posten, name: ortName(e.posten), einheiten: amPosten(stand, e.posten, true) };
     },
