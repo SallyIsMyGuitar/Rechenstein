@@ -5,12 +5,13 @@
 
 :root {
   --tinte: #21170d;
-  --pergament: #d9c69c;
-  --pergament-dunkel: #b89d6b;
-  --eiche: #2a1b0f;
-  --gold: #e3b655;
-  --hell: #f3e6c6;
-  --siegel: #8d2f22;
+  --pergament: #f1dfb4;
+  --pergament-dunkel: #d9bd85;
+  --eiche: #3f2510;
+  --schild: rgb(74 45 22 / .94);
+  --gold: #f5c04a;
+  --hell: #fff1d0;
+  --siegel: #bf3222;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -54,8 +55,8 @@ button:focus-visible { outline: 3px solid var(--hell); outline-offset: 2px; }
 .themen-feld, .blatt {
   border-radius: 3px;
   background:
-    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(92 58 20 / .42)),
-    linear-gradient(170deg, #e2d1aa, var(--pergament) 45%, #ceb98a);
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(150 96 34 / .3)),
+    linear-gradient(170deg, #fbeecb, var(--pergament) 45%, #e8d09a);
   box-shadow: 0 3px 6px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(80 50 18 / .5);
   color: var(--tinte);
 }
@@ -71,7 +72,8 @@ button:focus-visible { outline: 3px solid var(--hell); outline-offset: 2px; }
   text-shadow: 0 2px 2px rgb(0 0 0 / .7);
   cursor: pointer;
 }
-.start:active { transform: translateY(2px); filter: brightness(.88); }
+.start { transition: transform .08s; }
+.start:active { transform: translateY(3px) scale(.985); filter: brightness(.9); }
 .start:disabled { border-image-source: url("../grafik/knopf-grau.webp"); color: #28221a; text-shadow: none; cursor: default; transform: none; filter: none; }
 
 dialog { width: min(540px, 90vw); margin: auto; padding: 18px; background: none; color: var(--hell); }
@@ -86,7 +88,7 @@ noscript { position: fixed; inset: auto 0 0; padding: 16px; background: var(--ei
   dialog[open] { display: none; }
   body > .menue, body > .spiel { display: none; }
   .drehen { position: fixed; inset: 0; display: grid; place-content: center; padding: 40px; text-align: center; font-size: 24px; font-weight: 700; }
-  .drehen p { max-width: 20em; padding: 18px 24px; border-radius: 3px; background: rgb(24 15 7 / .88); box-shadow: inset 0 0 0 1px var(--gold); }
+  .drehen p { max-width: 20em; padding: 18px 24px; border-radius: 3px; background: var(--schild); box-shadow: inset 0 0 0 1px var(--gold); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -103,3 +105,38 @@ sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
 .bruch > span:last-child { padding: .1em .2em 0; }
 .hoehe { font-size: 1.75em; font-weight: 500; line-height: 0; vertical-align: -.12em; }
 .hoehe + sup { vertical-align: 1.15em; }
+
+/* Wolken ziehen als Schatten über das Land, im Winter fallen Flocken. */
+.wetter { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.wetter i { position: absolute; will-change: transform; }
+.sommer .wetter i {
+  top: var(--y);
+  left: -480px;
+  width: 460px;
+  height: 230px;
+  background: radial-gradient(closest-side, rgb(30 50 20 / .16) 40%, transparent);
+  animation: wolke var(--dauer) linear var(--ab) infinite;
+}
+@keyframes wolke { to { transform: translateX(calc(100vw + 480px)); } }
+.winter .wetter i { top: -16px; left: var(--x); width: var(--g); height: var(--g); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(70 100 150 / .2); animation: flocke var(--dauer) linear var(--ab) infinite; }
+@keyframes flocke { 50% { transform: translate(34px, 52vh); } to { transform: translate(-8px, 104vh); } }
+
+/* Goldstücke bei Erfolgen, siehe funken.js */
+.funken { position: absolute; z-index: 3200; width: 0; height: 0; pointer-events: none; }
+.funken i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  background: var(--ton);
+  clip-path: polygon(50% 0, 63% 35%, 100% 38%, 71% 61%, 81% 98%, 50% 77%, 19% 98%, 29% 61%, 0 38%, 37% 35%);
+  opacity: 0;
+  animation: funke var(--dauer) cubic-bezier(.15, .7, .4, 1) var(--ab) forwards;
+}
+.funken .punkt { width: 10px; height: 10px; margin: -5px; border-radius: 50%; clip-path: none; }
+@keyframes funke {
+  from { transform: scale(.3); opacity: 1; }
+  65% { opacity: 1; }
+  to { transform: translate(var(--x), var(--y)) rotate(var(--w)) scale(var(--g)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wetter, .funken { display: none; } }

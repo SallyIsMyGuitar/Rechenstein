@@ -7,6 +7,7 @@ import { GEBAEUDE } from "./gebaeude.js";
 import { KARTE } from "./karte.js";
 import { kostenText } from "./wirtschaft.js";
 import { figur } from "./figuren.js";
+import { funken } from "./funken.js";
 
 const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 export const truppText = (einheiten) => Object.entries(ARTEN)
@@ -98,11 +99,11 @@ export function feld(spiel, stand) {
       ball.className = "geschoss";
       ebene.append(ball);
       anstossen(figurFuer(e));
-      baelle.push({ ball, t: 0, x: e.x, y: e.y - 40, nach: g, dx: daneben, dy: trifft ? -24 : 8 });
+      baelle.push({ ball, t: 0, x: e.x, y: e.y - 50, nach: g, dx: daneben, dy: trifft ? -30 : 8 });
     },
     schlag({ e, g, trifft }) {
       anstossen(figurFuer(e));
-      if (trifft) klecks(g.x, g.y - 24, "staub");
+      if (trifft) klecks(g.x, g.y - 30, "staub");
     },
     aus({ e }) {
       const f = figurFuer(e);
@@ -137,6 +138,7 @@ export function feld(spiel, stand) {
       if (mein) {
         const beute = !stand.beute[id];
         stand.beute[id] = true;
+        funken(ebene, tuerme.get(id).ort[0], tuerme.get(id).ort[1] - 60, { anzahl: 22, weite: 170 });
         if (beute) spiel.beute();
         wichtig(`${name} erobert. ${beute ? `Beute: ${kostenText(BEUTE)}. ` : ""}Gerdas Burgwache wird schwächer.`, "gut");
       }
@@ -251,7 +253,7 @@ export function feld(spiel, stand) {
       }
       const xs = g.map((e) => e.x), ys = g.map((e) => e.y), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
       k.setAttribute("aria-label", `Truppe, ${ortName(posten)}: ${truppText(g)}`);
-      Object.assign(k.style, { left: `${x0 - 34}px`, top: `${y0 - 46}px`, width: `${x1 - x0 + 68}px`, height: `${y1 - y0 + 60}px` });
+      Object.assign(k.style, { left: `${x0 - 34}px`, top: `${y0 - 56}px`, width: `${x1 - x0 + 68}px`, height: `${y1 - y0 + 70}px` });
     }
     if (wahl && !gruppen.has(wahl.posten)) waehlen(null);
     else if (wahl) spiel.tafelText.textContent = `${ortName(wahl.posten)}: ${truppText(gewaehlte())}`;

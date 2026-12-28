@@ -1,5 +1,5 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner, portraets)
 Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
@@ -36,13 +36,34 @@ def raster(motive, spalten, zb, zh, links, unten, datei):
         m((x, s / COS, 0))
     b = Bau("boden")
     b.teil([(-9, -9, 0), (spalten * zb + 9, -9, 0), (spalten * zb + 9, zeilen * zh / COS + 9, 0), (-9, zeilen * zh / COS + 9, 0)],
-           [(0, 1, 2, 3)], material("fang", "#dfe6ec" if WINTER else "#6f7f35"), 0)
+           [(0, 1, 2, 3)], material("fang", "#dfe6ec" if WINTER else "#86ae32"), 0)
     b.objekt().is_shadow_catcher = True
-    licht(4.3, himmel=("#a9bccd", 1.0))
+    tageslicht()
     px = FEIN * EINHEIT
     rendern(str(datei), round(spalten * zb * px), round(zeilen * zh * px), max(spalten * zb, zeilen * zh),
-            blick=(spalten * zb / 2, zeilen * zh / 2 / COS, 0), neigung=NEIGUNG, proben=proben, frei=True)
-    return Image.open(datei).convert("RGBA")
+            blick=(spalten * zb / 2, zeilen * zh / 2 / COS, 0), neigung=NEIGUNG, proben=proben, frei=True, kontur=.72)
+    bild = Image.open(datei).convert("RGBA")
+    if WINTER:                      # Schatten auf Schnee sind blau, nicht grau
+        blau_faerben(bild)
+        bild.save(datei)
+    return bild
+
+
+def blau_faerben(bild):
+    r, g, b, a = bild.split()
+    schatten = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v < 14 else 0)
+    schatten = ImageChops.multiply(schatten, a.point(lambda v: 255 if v < 235 else 0))
+    bild.paste(Image.merge("RGBA", [Image.new("L", bild.size, v) for v in (28, 52, 104)] + [a]), (0, 0), schatten)
+
+
+def ohne_hauch(bild, ab=14):
+    """Entfernt den Hauch von Umgebungsschatten, damit keine Ränder zu sehen sind und die Bilder klein bleiben."""
+    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < ab else round((a - ab) * 255 / (255 - ab))))
+
+
+def ohne_schatten(bild):
+    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 200 else round((a - 200) * 255 / 55)))
+    return bild
 
 
 def an(ort, dx=0, dy=0, dz=0):
@@ -99,8 +120,8 @@ def steinbruch(ort):
 
 def feld(ort):
     b = Bau("feld", 9)
-    korn = material("korn", "#7d6530", "#ab8d50", korn=6)
-    b.kasten((0, 0, .01), (2.9, 2.5, .03), material("acker", "#5c4226", "#775834", korn=8), streu=0)
+    korn = material("korn", "#c08a1e", "#efc044", korn=6)
+    b.kasten((0, 0, .01), (2.9, 2.5, .03), material("acker", "#75491f", "#92602c", korn=8), streu=0)
     for i in range(27):
         for j in range(17):
             x, y, h = -1.35 + i * .104 + b.r.uniform(-.03, .03), -1.12 + j * .14 + b.r.uniform(-.02, .02), b.r.uniform(.34, .5)
@@ -123,7 +144,7 @@ def feld(ort):
     v = Vector((.05, .35, 0))      # Vogelscheuche
     b.balken(v, v + Vector((0, 0, 1.25)), .06, balken())
     b.balken(v + Vector((-.4, 0, .9)), v + Vector((.4, 0, .9)), .05, balken())
-    b.kasten(v + Vector((0, 0, .78)), (.42, .2, .42), material("kittel", "#5b2f22", "#744132", korn=9), oben=.75)
+    b.kasten(v + Vector((0, 0, .78)), (.42, .2, .42), material("kittel", "#8a3524", "#a84a30", korn=9), oben=.75)
     b.kugel(v + Vector((0, 0, 1.22)), (.13, .13, .14), stroh(), 8)
     b.rohr(v + Vector((0, 0, 1.3)), v + Vector((0, 0, 1.33)), .24, .24, balken(), 12)
     b.rohr(v + Vector((0, 0, 1.33)), v + Vector((0, 0, 1.52)), .13, .07, balken(), 10)
@@ -153,7 +174,7 @@ def baeckerei(ort):
     b.objekt(ort)
 
 
-def wachturm(ort, fahne="#8e2a1f"):
+def wachturm(ort, fahne="#c62c1c"):
     turm("wachturm", 2.9, .72, fahne, 7).objekt(ort)
     b = Bau("lager", 3)
     for x, y in ((1.05, -.5), (1.3, -.2)):
@@ -210,8 +231,9 @@ if teil in ("gebaeude", "ausschneiden"):
         raster(motive, 6, ZB, ZH, LINKS, UNTEN, datei)
     bild = Image.open(datei).convert("RGBA")
     px, daten = FEIN * EINHEIT, {}
-    # Hauch von Umgebungsschatten entfernen, damit die Bilder klein bleiben
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
+    ohne_hauch(bild)
+    if WINTER:
+        bild = schnee_aufhellen(bild)
 
     def zelle(i):
         x, y = i % 6 * ZB * px, i // 6 * ZH * px
@@ -232,13 +254,15 @@ if teil in ("gebaeude", "ausschneiden"):
             aus.paste(b.crop(k), (i * w, 0))
         aus.save(ziel / f"{name}.png")
         fest = kasten(bilder[0], 245)
+        if not name.startswith(("haus", "baustelle")):      # für die Bauleiste: ohne Schatten
+            ohne_schatten(bilder[0].crop(fest)).save(ziel / f"{name}-karte.png")
         daten[name] = {"b": round(w / FEIN, 1), "h": round(h / FEIN, 1), "x": round((LINKS * px - k[0]) / FEIN, 1), "y": round(((ZH - UNTEN) * px - k[1]) / FEIN, 1),
-                       # Ausschnitt ohne Schatten für die Bauleiste
+                       # Ausschnitt ohne Schatten, so groß ist auch das Bild für die Bauleiste
                        "kern": [round(v / FEIN, 1) for v in (fest[0] - k[0], fest[1] - k[1], fest[2] - fest[0], fest[3] - fest[1])]}
 
-    for i, n in enumerate(namen[:10]):
+    for i, n in enumerate(namen[:9]):
         ablegen(n, [zelle(i)])
-    ablegen("muehle", [zelle(10 + i) for i in range(8)])
+    ablegen("muehle", [zelle(9 + i) for i in range(8)])
     # Die Maße gelten für beide Jahreszeiten getrennt.
     js = Path(__file__).parent.parent / "js" / "bilder.js"
     alle = json.loads(re.search(r"= ({.*});", js.read_text())[1]) if js.exists() else {}
@@ -246,7 +270,8 @@ if teil in ("gebaeude", "ausschneiden"):
     text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n"
     js.write_text(text)
 
-GERDA = "#33501f"
+GERDA = "#2f7d2a"
+ZELLE = 2.6, 2.2, 1.25, .85        # Breite, Höhe, Bodenpunkt von links und unten, siehe js/figuren.js
 WURF = "schnee" if WINTER else "schwamm"
 arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
          "gegner": (("wache", widder), ("wache-gerda", lambda p: widder(p, GERDA)),
@@ -254,7 +279,7 @@ arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster
 
 
 def weich_auslaufen(bild, von, auf, spalten=8, rand=20):
-    """Schneidet Zellen der Breite von auf die Breite auf (in Einheiten) und blendet den rechten Rand aus."""
+    """Schneidet Zellen der Breite von auf die Breite auf (in Einheiten) und blendet Schatten am rechten Rand aus."""
     alt, neu = round(von * FEIN * EINHEIT), round(auf * FEIN * EINHEIT)
     aus = Image.new("RGBA", (spalten * neu, bild.height))
     blende = Image.new("L", (neu, 1))
@@ -262,26 +287,27 @@ def weich_auslaufen(bild, von, auf, spalten=8, rand=20):
     blende = blende.resize((neu, bild.height))
     for i in range(spalten):
         z = bild.crop((i * alt, 0, i * alt + neu, bild.height))
-        z.putalpha(ImageChops.multiply(z.getchannel("A"), blende))
+        a = z.getchannel("A")
+        z.putalpha(Image.composite(a, ImageChops.multiply(a, blende), a.point(lambda v: 255 if v > 200 else 0)))   # das Tier selbst bleibt
         aus.paste(z, (i * neu, 0))
     return aus
 
 
 if teil in arten:
-    # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
+    # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle siehe ZELLE
     for name, bauen in arten[teil]:
         leeren()
         bau._mat.clear()
         motive = []
         for schritt in range(4):
             netz = bauen(schritt * math.pi / 2).netz(glatt=True)
-            hoch = 1.0 if name == "eule" else .94 if name.startswith("werfer") else 1.15
+            hoch = 1.4 if name == "eule" else 1.3 if name.startswith("werfer") else 1.45 if name.startswith("wache") else 1.6
             motive += [lambda ort, n=netz, r=r, h=hoch: setze(n, ort, r * math.pi / 4, h) for r in range(8)]
         datei = ziel / f"tier-{name}.png"
-        if teil == "tiere":
-            raster(motive, 8, 2, 1.6, .95, .55, datei)
-        else:                       # Truppen werfen lange Schatten: mit Abstand rendern, Zellen zuschneiden, Schatten rechts weich auslaufen lassen
-            weich_auslaufen(raster(motive, 8, 3, 1.6, .95, .55, datei), 3, 2).save(datei)
+        # Lange Schatten: mit Abstand rendern, Zellen zuschneiden, Schatten rechts weich auslaufen lassen
+        bild = weich_auslaufen(raster(motive, 8, 3.6, *ZELLE[1:], datei), 3.6, ZELLE[0])
+        ohne_hauch(bild, 40)
+        bild.save(datei)
 
 
 # ---------- Rohstoffsymbole und Banner für Ausbauten ----------
@@ -345,9 +371,25 @@ if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
     bau._mat.clear()
     bau.winter = WINTER
     bild = raster([lambda ort: wachturm(ort, GERDA)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
+    ohne_hauch(bild)
+    if WINTER:
+        bild = schnee_aufhellen(bild)
     text = (Path(__file__).parent.parent / "js" / "bilder.js").read_text()
     m = json.loads(text[text.index("{"):text.rindex("}") + 1])[ziel.name]["turm"]
     px = FEIN * EINHEIT
     x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
-    bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")
+    bild = bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN)))
+    bild.save(ziel / "turm-gerda.png")
+    x, y, b, h = (round(v * FEIN) for v in m["kern"])
+    ohne_schatten(bild.crop((x, y, x + b, y + h))).save(ziel / "turm-gerda-karte.png")
+
+if teil == "portraets":             # große Tiere für Aufgabenfenster und Ladebildschirm, ohne Schatten
+    for name, bauen, hoch in (("biber", biber, 1.75), ("maulwurf", maulwurf, 1.75), ("hamster", hamster, 1.75), ("eule", lambda p: eule(.35), 1.75), ("wache", widder, 1.5), ("werfer", eichhoernchen, 1.6)):
+        leeren()
+        bau._mat.clear()
+        setze(bauen(.6).netz(glatt=True), (0, 0, 0), -.75, hoch)
+        licht(4.2, (50, 0, -30), ("#c4d6ee", 1.3))
+        datei = ziel / f"figur-{name}.png"
+        rendern(str(datei), 420, 420, 2.9, blick=(0, 0, .72), neigung=66, proben=proben, frei=True, kontur=.8)
+        bild = Image.open(datei)
+        bild.crop(bild.getbbox()).save(datei)
