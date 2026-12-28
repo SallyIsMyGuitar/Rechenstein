@@ -31,6 +31,11 @@ Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 
 Kein Build-Schritt, keine Bibliotheken, keine externen Dienste, alle Pfade relativ.
 
+## Veröffentlichen
+
+Vor jedem Merge nach main `python werkzeuge/version.py` aufrufen. Das Skript setzt die Versionsnummer,
+die unten im Hauptmenü steht: JJJJ.MM.TT, bei weiteren Deploys am selben Tag JJJJ.MM.TT-a, -b, -c.
+
 ## Lokal starten
 
 ```
