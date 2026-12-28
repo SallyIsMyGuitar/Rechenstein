@@ -18,6 +18,7 @@ import { dorfLesen } from "./gerdadorf.js";
 import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
+import { einfuehrung } from "./einfuehrung.js";
 import { TYPEN } from "./aufgaben/potenzen.js";
 import { lernstandLesen, lernstandZeigen, geloest, summe, uebungstyp, siegel, siegelSetzen } from "./lernstand.js";
 import { laden, speichern } from "./speicher.js";
@@ -212,7 +213,23 @@ const ertragVon = (b) => ertrag(b.typ, b.ort, [...bauten.values()], land, b.id);
 const betriebe = () => [...bauten.values()].filter((b) => !b.imBau && b.typ !== "turm")
   .map((b) => ({ id: b.id, typ: b.typ, ausbau: b.ausbau, ertrag: ertragVon(b) }));
 const fehltText = (kosten) => `Es fehlen ${kostenText(fehlend(vorrat, kosten))}.`;
-const melden = (text) => { el("meldung").textContent = text; };
+let knapp = null;   // { name, kosten } solange die Meldung fehlende Rohstoffe nennt
+const melden = (text) => {
+  knapp = null;
+  el("meldung").textContent = text;
+};
+function mangelMelden(name, kosten) {
+  melden(`${name}: ${fehltText(kosten)}`);
+  knapp = { name, kosten };
+}
+// Nach jeder Änderung des Vorrats: Zahlen anpassen oder die Meldung wegnehmen. Jede andere Meldung bleibt stehen.
+function mangelAuffrischen() {
+  if (!knapp) return;
+  const { name, kosten } = knapp;
+  if (reicht(vorrat, kosten)) return melden(TIPP);
+  const text = `${name}: ${fehltText(kosten)}`;
+  if (el("meldung").textContent !== text) el("meldung").textContent = text;
+}
 // Wichtige Ereignisse haben ein eigenes Schild. Meldungen aus dem Dorf überschreiben sie nicht.
 const EREIGNISZEIT = 7;
 let ereignisse = [];
@@ -291,7 +308,7 @@ function bonusZeigen() {
 
 // Vor jedem Bau steht eine Aufgabe, bis der Meisterbrief für dieses Gebäude erreicht ist.
 function bauWunsch(typ, ort) {
-  if (!reicht(vorrat, KOSTEN[typ])) return melden(`${GEBAEUDE[typ].name}: ${fehltText(KOSTEN[typ])}`);
+  if (!reicht(vorrat, KOSTEN[typ])) return mangelMelden(GEBAEUDE[typ].name, KOSTEN[typ]);
   if (meister[typ] >= MEISTER) return bauen(typ, ort);
   frage({
     typ,
@@ -372,7 +389,7 @@ function truppenWunsch(id, art) {
     // Bis hierher kann der Turm verloren oder voll sein. Bezahlt wird nur, wenn noch alles stimmt.
     if (!gehoertMir(id)) return melden(verlorenText(id));
     if (truppe.platzFuer(id) < 1) return melden(`${turmName(id)} ist voll besetzt. Es wurde nichts bezahlt.`);
-    if (!reicht(vorrat, kosten)) return melden(`${name}: ${fehltText(kosten)}`);
+    if (!reicht(vorrat, kosten)) return mangelMelden(name, kosten);
     zaehler.einheiten += 1;
     zahlen(vorrat, kosten);
     truppe.ausbilden(id, art);
@@ -431,7 +448,7 @@ function karteAntippen(typ) {
   baustelle.ende();
   truppe.waehlen(null);
   if (zuletzt === typ) melden(TIPP);
-  else if (!reicht(vorrat, KOSTEN[typ])) melden(`${g.name}: ${fehltText(KOSTEN[typ])}`);
+  else if (!reicht(vorrat, KOSTEN[typ])) mangelMelden(g.name, KOSTEN[typ]);
   else if (baustelle.beginnen(typ)) {
     melden(typ === "muehle" && ![...bauten.values()].some((b) => b.typ === "feld") ? "Baue zuerst ein Feld, dann findet die Mühle einen guten Platz."
       : typ === "baeckerei" && ![...bauten.values()].some((b) => b.typ === "muehle") ? "Baue zuerst eine Mühle, dann findet die Bäckerei einen guten Platz."
@@ -599,6 +616,7 @@ function vorratZeigen() {
     el(`karte-${typ}`).classList.toggle("zu-teuer", Object.keys(fehlt).length > 0);
     for (const k of el(`karte-${typ}`).querySelectorAll("[data-rohstoff]")) k.classList.toggle("fehlt", k.dataset.rohstoff in fehlt);
   }
+  mangelAuffrischen();
   if (el("info").open) infoPruefen();
 }
 
@@ -788,6 +806,8 @@ if (partie?.wahl) {
     sieg: siegZeigen,
   }, stand);
   el("bonusknopf").addEventListener("click", () => fensterOeffnen("lohn"));
+  const hilfe = einfuehrung({ jahreszeit: () => jahreszeit, geoeffnet: () => anhalten(true), geschlossen: () => anhalten(false) });
+  el("hilfeknopf").addEventListener("click", hilfe.oeffnen);
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
   // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {
@@ -795,11 +815,13 @@ if (partie?.wahl) {
     const [x] = blick.mitte(), hier = orte.filter((o, i) => i && x > (o[0] + orte[i - 1][0]) / 2).length;
     blick.zentrieren(...orte[(hier + 1) % orte.length], undefined, true);
   });
-  setInterval(() => { if (!document.hidden && !stand.sieg) dauer += 1; }, 1000);
+  setInterval(() => { if (!document.hidden && !stand.sieg && !hilfe.offen()) dauer += 1; }, 1000);
   euleKreist();
   aktualisieren();
   beiTakt(wirtschaften);
   addEventListener("pagehide", sichern);
+  // Wer schon ein Dorf hat, kennt das Spiel und wird nicht unterbrochen.
+  if (!hilfe.gesehen() && !bauten.size) hilfe.oeffnen();
   // Zurück aus dem Menü zeigt Safari die alte Seite samt altem Stand. Dann neu laden.
   addEventListener("pageshow", (e) => e.persisted && location.reload());
 }

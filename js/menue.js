@@ -1,6 +1,7 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
 import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
 import { laden, speichern } from "./speicher.js";
+import { einfuehrung } from "./einfuehrung.js";
 
 const STUFEN = [
   { id: 1, sterne: "★", name: "leicht" },
@@ -163,6 +164,7 @@ el("start").addEventListener("click", () => {
 });
 el("weiter-neu").addEventListener("click", neuePartie);
 el("weiter-ja").addEventListener("click", () => { location.href = "spiel.html"; });
+el("einfuehrung").addEventListener("click", einfuehrung({ jahreszeit: () => wahl.jahreszeit }).oeffnen);
 
 zeichneFest();
 zeichneThemen();
