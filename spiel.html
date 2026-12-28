@@ -23,7 +23,9 @@
 
     <header class="kopf">
       <a class="menueknopf" href="index.html">Menü</a>
-      <p class="schild"><strong id="thema"></strong> <span>Gegner in Arbeit</span></p>
+      <p class="schild"><strong id="thema"></strong></p>
+      <button id="grenzknopf" class="schild grenzknopf" type="button"></button>
+      <p id="warnung" class="schild warnung" role="alert" hidden></p>
       <ul id="vorrat" class="schild vorrat" aria-label="Vorräte"></ul>
       <p id="meldung" class="schild meldung" aria-live="polite">Wähle ein Gebäude oder tippe auf einen Bauplatz.</p>
     </header>
@@ -40,6 +42,20 @@
       <button id="info-abriss" class="start zweitrangig" type="button">Abreißen</button>
       <button id="info-zu" class="start zweitrangig" type="button" autofocus>Schließen</button>
       <button id="info-ausbau" class="start" type="button">Ausbauen</button>
+      <button id="info-haupt" class="start" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog id="sieg" aria-labelledby="sieg-titel">
+    <h2 id="sieg-titel">Die Grenze gehört dir</h2>
+    <p id="sieg-text"></p>
+    <div class="blatt"><table class="auswertung">
+      <thead><tr><th>Aufgaben</th><th>gelöst</th><th>höchstens Tipp 1</th></tr></thead>
+      <tbody id="sieg-tabelle"></tbody>
+    </table></div>
+    <div class="dialog-knoepfe">
+      <button id="sieg-weiter" class="start zweitrangig" type="button">Dorf ansehen</button>
+      <button id="sieg-neu" class="start" type="button" autofocus>Neue Partie</button>
     </div>
   </dialog>
 

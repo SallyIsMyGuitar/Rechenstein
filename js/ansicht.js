@@ -22,7 +22,11 @@ export function ansicht(rahmen, welt, breite, hoehe, rand) {
     setzen();
   }
 
-  function zentrieren(kx, ky, zoom = z) {
+  let fahrt = 0;
+  function zentrieren(kx, ky, zoom = z, sanft = false) {
+    clearTimeout(fahrt);
+    welt.style.transition = sanft ? "transform .7s ease-in-out" : "";
+    if (sanft) fahrt = setTimeout(() => { welt.style.transition = ""; }, 750);
     z = Math.min(1.6, Math.max(kleinster(), zoom));
     x = rahmen.clientWidth / 2 - kx * z;
     y = (rahmen.clientHeight - rand.unten()) / 2 - ky * z;
@@ -30,6 +34,8 @@ export function ansicht(rahmen, welt, breite, hoehe, rand) {
   }
 
   rahmen.addEventListener("pointerdown", (e) => {
+    clearTimeout(fahrt);
+    welt.style.transition = "";
     if (!finger.size) gezogen = false;
     finger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   });
@@ -67,5 +73,7 @@ export function ansicht(rahmen, welt, breite, hoehe, rand) {
   }, { passive: false });
   addEventListener("resize", setzen);
 
-  return { zentrieren };
+  // Kartenpunkt in der Bildmitte
+  const mitte = () => [(rahmen.clientWidth / 2 - x) / z, ((rahmen.clientHeight - rand.unten()) / 2 - y) / z];
+  return { zentrieren, mitte };
 }

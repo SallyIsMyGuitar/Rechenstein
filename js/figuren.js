@@ -15,6 +15,8 @@ export function figur(ebene, art, { tempo = 26, flughoehe = 0 } = {}) {
     // Läuft die Punkte ab und ruft danach fertig() auf.
     gehen(punkte, fertig) { f.ziel = punkte.map((p) => [...p]); f.fertig = fertig; },
     warten(sekunden, fertig) { f.pause = sekunden; f.fertig = fertig; },
+    unterwegs: () => f.ziel.length > 0,
+    schauen(dx, dy) { malen(f, (Math.round(Math.atan2(-dy / STAUCHUNG, dx) / (Math.PI / 4)) + 8) % 8); },
     entfernen() { figuren.delete(f); el.remove(); },
   };
   figuren.add(f);

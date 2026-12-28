@@ -486,6 +486,39 @@ def hamster(phase):
     return b
 
 
+def wache(phase, farbe="#8e2a1f"):
+    """Dachs auf zwei Beinen mit Topfhelm und umgebundenem Kissen, farbe kennzeichnet das Dorf."""
+    f = material("dachsfell", "#4a4a4c", "#6c6b69", korn=16, bump=.6)
+    hell, schwarz = material("dachshell", "#cfc9bb", "#e6e1d4", korn=14), material("dachsschwarz", "#1d1c1e", "#2b2a2c", korn=14)
+    tuch, kissen = material("wachtuch" + farbe, farbe, farbe, korn=8), material("kissen", "#d9ccab", "#ece2c8", korn=7, bump=.3)
+    topf = material("topf", "#74797c", "#9ba0a2", rau=.4, metall=.5, korn=10)
+    b = Bau("wache", 3)
+    b.kugel((0, 0, .4), (.18, .2, .25), f, 12, .06, 2)
+    for s in (-1, 1):
+        p = phase + (0 if s > 0 else math.pi)
+        v, h = .1 * math.sin(p), max(0, .07 * math.cos(p))
+        b.rohr((0, s * .09, .24), (v, s * .1, .05 + h), .07, .055, schwarz, 8, .01)
+        b.kugel((v + .04, s * .1, .035 + h), (.09, .055, .035), schwarz, 6)
+        b.rohr((.02, s * .19, .52), (.12 - v * .8, s * .27, .36 + .04 * s), .055, .045, schwarz, 8, .01)
+    b.kugel((.13, .275, .43), (.075,) * 3, material("schnee", "#d5dde2", "#f2f5f6", korn=9), 8)
+    b.kugel((.17, 0, .39), (.1, .21, .19), kissen, 12)          # Kissen vor dem Bauch
+    for z in (.31, .47):
+        b.rohr((.0, 0, z), (.0, 0, z + .035), .225, .225, tuch, 16)
+    b.kasten((.262, 0, .39), (.02, .13, .13), tuch, Matrix.Rotation(math.pi / 4, 3, "X"))
+    b.kugel((.05, 0, .73), (.17, .15, .15), hell, 12)
+    b.kugel((.2, 0, .69), (.11, .065, .06), hell, 8)
+    b.kugel((.305, 0, .7), (.028, .032, .025), schwarz, 6)
+    for s in (-1, 1):
+        b.kugel((.1, s * .085, .735), (.135, .04, .085), schwarz, 8)
+        b.kugel((.0, s * .15, .8), (.03, .035, .045), schwarz, 6)
+        b.kugel((.215, s * .088, .75), (.014,) * 3, hell, 5)
+    b.rohr((.02, 0, .8), (.02, 0, 1.0), .178, .168, topf, 18)     # Kochtopf als Helm
+    b.rohr((.02, 0, .8), (.02, 0, .83), .195, .195, topf, 18)
+    for s in (-1, 1):
+        b.kasten((.02, s * .215, .92), (.13, .07, .04), topf)
+    return b
+
+
 def eule(phase):
     f = material("eulenfeder", "#5b4630", "#86694a", korn=14, bump=.7)
     h = material("eulenbauch", "#b39c78", "#d3c09c", korn=18)

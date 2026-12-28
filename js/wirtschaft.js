@@ -17,6 +17,7 @@ export const AUSBAUKOSTEN = {
   feld: { holz: 14, stein: 8, brot: 4 },
   muehle: { holz: 16, stein: 14, brot: 6 },
   baeckerei: { holz: 16, stein: 16, brot: 8 },
+  turm: { holz: 16, stein: 20, brot: 8 },
 };
 
 // Sekunden je Stück, ohne und mit Ausbau

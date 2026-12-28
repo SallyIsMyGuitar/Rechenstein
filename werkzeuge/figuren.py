@@ -1,5 +1,5 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben]   (teil: gebaeude, ausschneiden, tiere, beiwerk)
+Aufruf: python figuren.py teil zielordner [proben]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
 import math
@@ -146,8 +146,8 @@ def baeckerei(ort):
     b.objekt(ort)
 
 
-def wachturm(ort):
-    turm("wachturm", 2.9, .72, "#8e2a1f", 7).objekt(ort)
+def wachturm(ort, fahne="#8e2a1f"):
+    turm("wachturm", 2.9, .72, fahne, 7).objekt(ort)
     b = Bau("lager", 3)
     for x, y in ((1.05, -.5), (1.3, -.2)):
         b.rohr((x, y, 0), (x, y, .4), .16, .16, brett(), 11)
@@ -241,9 +241,12 @@ if teil in ("gebaeude", "ausschneiden"):
     text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const BILDER = " + json.dumps(daten, separators=(",", ":")) + ";\n"
     (Path(__file__).parent.parent / "js" / "bilder.js").write_text(text)
 
-if teil == "tiere":
+GERDA = "#33501f"
+arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
+         "gegner": (("wache", wache), ("wache-gerda", lambda p: wache(p, GERDA)))}
+if teil in arten:
     # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
-    for name, bauen in (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))):
+    for name, bauen in arten[teil]:
         leeren()
         import bau
         bau._mat.clear()
@@ -310,3 +313,15 @@ if teil == "beiwerk":
             z.putalpha(z.getchannel("A").point(lambda a: 0 if a < 200 else a))
             z = z.crop(z.getbbox())
         z.save(ziel / f"{name}.png")
+
+if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
+    leeren()
+    import bau
+    bau._mat.clear()
+    bild = raster([lambda ort: wachturm(ort, GERDA)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
+    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
+    text = (Path(__file__).parent.parent / "js" / "bilder.js").read_text()
+    m = json.loads(text[text.index("{"):text.rindex("}") + 1])["turm"]
+    px = FEIN * EINHEIT
+    x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
+    bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")

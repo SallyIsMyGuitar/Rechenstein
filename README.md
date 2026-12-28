@@ -3,7 +3,8 @@
 Mittelalterliches Aufbauspiel zum Mathelernen für die Realschule in Bayern.
 Zielgerät ist das iPad (Safari, Querformat).
 
-Stand: Meilenstein 4 (Menü, Karte und Bauen, Aufgaben und Tipps, Wirtschaft). Es folgt der Gegner.
+Stand: Meilenstein 5, der Prototyp ist vollständig (Menü, Karte und Bauen, Aufgaben und Tipps, Wirtschaft, Gegner).
+Spielbar ist Klasse 7, Potenzen, gegen die Gemütliche Gerda.
 
 ## Aufbau
 
@@ -16,6 +17,7 @@ Stand: Meilenstein 4 (Menü, Karte und Bauen, Aufgaben und Tipps, Wirtschaft). E
 - `aufgaben.html`: Übersicht aller Aufgabentypen mit Lösungen, Tipps und Fehlerhinweisen für Lehrkräfte
 - `js/ansicht.js`: Verschieben und Zoomen, `js/figuren.js`: laufende Tiere
 - `js/wirtschaft.js`: Kosten, Produktion, Ausbauten; hier wird das Spieltempo eingestellt
+- `js/grenze.js`: Regeln für Gerda, Wachen und Schneeballschlacht, hier wird die Stärke des Gegners eingestellt; `js/grenzland.js` stellt sie dar
 - `js/gebaeude.js`: Gebäude und Platzarten
 - `js/karte.js`, `js/bilder.js`: Maße, erzeugt von `werkzeuge/karte.py` und `werkzeuge/figuren.py`
 - `js/speicher.js`: Speichern im Browser (localStorage)

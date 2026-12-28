@@ -1,0 +1,126 @@
+// Regeln an der Grenze, ohne Darstellung: Türme, Wachen, Schneeballschlacht und Gerdas Züge.
+// g1 bis g3 sind die Bauplätze am eigenen Ufer, k1 bis k3 Gerdas Türme gegenüber.
+export const GERDATUERME = [
+  { id: "k1", ort: [1565, 392], gegenueber: "g1" },
+  { id: "k2", ort: [1585, 578], gegenueber: "g2" },
+  { id: "k3", ort: [1565, 872], gegenueber: "g3" },
+];
+export const TURMNAMEN = { g1: "Turm Nord", g2: "Turm Mitte", g3: "Turm Süd", k1: "Gerdas Turm Nord", k2: "Gerdas Turm Mitte", k3: "Gerdas Turm Süd" };
+
+export const WACHENKOSTEN = { holz: 4, brot: 8 };
+export const TREFFER = 3;          // so viele Schneebälle hält eine Wache aus
+const TREFFERCHANCE = 0.5;
+export const WURFPAUSE = [1.9, 2.9];  // Sekunden zwischen zwei Würfen einer Wache
+export const VORWARNUNG = 20;      // Sekunden zwischen Gerdas Ankündigung und ihrem Angriff
+
+// Gerda zählt Züge statt Sekunden: Jeder Bau, jeder Ausbau und jede Wache der Spielerin oder des
+// Spielers ist ein Zug. Dazu passt sie ihre Stärke an die mittlere Zeit je Zug an, damit eine Partie
+// bei schnellem und bei langsamem Rechnen ungefähr gleich lang dauert.
+const TEMPO = [
+  { bis: 48, verstaerkung: 2, ueberfall: 4, drei: 8 },
+  { bis: 68, verstaerkung: 4, ueberfall: 5, drei: 16 },
+  { bis: Infinity, verstaerkung: 7, ueberfall: 8, drei: 24 },   // drei: ab diesem Zug bis zu 3 Wachen je Turm
+];
+const UEBERFALL_AB = 10;
+const ueberfallStaerke = (zuege) => (zuege < 20 ? 1 : 2);
+
+const zahl = (n, max) => (Number.isInteger(n) && n > 0 ? Math.min(n, max) : 0);
+
+export function standLesen(alt, istMein) {
+  const erobert = Object.fromEntries(GERDATUERME.filter((k) => alt?.erobert?.[k.id] === true).map((k) => [k.id, true]));
+  const wachen = {};
+  for (const id of ["g1", "g2", "g3"]) wachen[id] = istMein(id) ? zahl(alt?.wachen?.[id], 5) : 0;
+  for (const k of GERDATUERME) wachen[k.id] = alt?.wachen ? zahl(alt.wachen[k.id], 3) : 1;
+  return { erobert, wachen, zuege: zahl(alt?.zuege, 1e6), nachsicht: zahl(alt?.nachsicht, 1), sieg: alt?.sieg === true };
+}
+
+export const wachenplatz = (id, ausgebaut) => (ausgebaut ? 5 : 3);
+export const alleErobert = (stand) => GERDATUERME.every((k) => stand.erobert[k.id]);
+
+// Von welchem Turm aus lässt sich ziel angreifen? Der gegenüber oder ein eroberter daneben, der mit den meisten Wachen.
+export function angriffVon(stand, ziel) {
+  const i = GERDATUERME.findIndex((k) => k.id === ziel);
+  const nachbarn = [GERDATUERME[i - 1], GERDATUERME[i + 1]].filter((k) => k && stand.erobert[k.id]).map((k) => k.id);
+  return [GERDATUERME[i].gegenueber, ...nachbarn].filter((id) => stand.wachen[id] > 0)
+    .sort((a, b) => stand.wachen[b] - stand.wachen[a])[0] ?? null;
+}
+
+// Zählt einen Zug (sekunden: bisherige Spielzeit) und liefert Gerdas Antworten: { art: "verstaerkt", turm } oder { art: "ueberfall", ziel, staerke }.
+export function zugZaehlen(stand, sekunden, zufall = Math.random) {
+  stand.zuege += 1;
+  const tempo = TEMPO.find((t) => sekunden / stand.zuege < t.bis);
+  if (stand.sieg) return [];
+  const antworten = [], ihre = GERDATUERME.filter((k) => !stand.erobert[k.id]);
+  if (stand.zuege % tempo.verstaerkung === 0) {
+    const schwach = [...ihre].sort((a, b) => stand.wachen[a.id] - stand.wachen[b.id])[0];
+    // Nach einer verlorenen Schlacht lässt Gerda eine Verstärkung aus.
+    if (stand.nachsicht) stand.nachsicht = 0;
+    else if (schwach && stand.wachen[schwach.id] < (stand.zuege < tempo.drei ? 2 : 3)) {
+      stand.wachen[schwach.id] += 1;
+      antworten.push({ art: "verstaerkt", turm: schwach.id });
+    }
+  }
+  if (stand.zuege >= UEBERFALL_AB && stand.zuege % tempo.ueberfall === 0) {
+    const ziele = [
+      ...GERDATUERME.filter((k) => stand.erobert[k.id]).map((k) => k.id),
+      ...ihre.map((k) => k.gegenueber).filter((id) => stand.wachen[id] > 0),
+    ];
+    if (ziele.length) antworten.push({ art: "ueberfall", ziel: ziele[Math.floor(zufall() * ziele.length)], staerke: ueberfallStaerke(stand.zuege) });
+  }
+  return antworten;
+}
+
+// ---------- Schneeballschlacht ----------
+// ich und gerda sind Listen mit den verbleibenden Treffern je Wache.
+export function schlachtBeginnen(angriff, ich, gerda) {
+  const neu = (n) => Array.from({ length: n }, () => ({ rest: TREFFER, pause: 0.6 + Math.random() * WURFPAUSE[1] }));
+  return { ...angriff, ich: neu(ich), gerda: neu(gerda) };
+}
+const steht = (w) => w.rest > 0;
+export const gewinner = (s) => (!s.gerda.some(steht) ? "ich" : !s.ich.some(steht) ? "gerda" : null);
+
+// Lässt dt Sekunden vergehen. wurf(seite, werfer, ziel, trifft) meldet jeden Wurf.
+// Den Treffer selbst trägt treffen() ein, wenn der Schneeball ankommt.
+export function schlachtSchritt(s, dt, wurf, zufall = Math.random) {
+  for (const [seite, andere] of [["ich", "gerda"], ["gerda", "ich"]]) {
+    s[seite].forEach((w, i) => {
+      if (!steht(w)) return;
+      w.pause -= dt;
+      if (w.pause > 0) return;
+      w.pause = WURFPAUSE[0] + zufall() * (WURFPAUSE[1] - WURFPAUSE[0]);
+      const ziele = s[andere].map((_, j) => j).filter((j) => steht(s[andere][j]));
+      if (ziele.length) wurf(seite, i, ziele[Math.floor(zufall() * ziele.length)], zufall() < TREFFERCHANCE);
+    });
+  }
+}
+export function treffen(s, seite, ziel) {
+  const w = s[seite === "ich" ? "gerda" : "ich"][ziel];
+  if (w.rest > 0) w.rest -= 1;
+  return w.rest;
+}
+
+// Trägt das Ergebnis in den Stand ein. Angriff: { von, ziel }, Überfall: { ziel, ueberfall: true }.
+export function schlachtBeenden(stand, s) {
+  const ich = s.ich.filter(steht).length, gerda = s.gerda.filter(steht).length, sieger = gewinner(s);
+  if (!s.ueberfall) {
+    if (sieger === "ich") {
+      stand.erobert[s.ziel] = true;
+      stand.wachen[s.ziel] = Math.min(ich, 3);
+      stand.wachen[s.von] = Math.max(0, ich - 3);
+    } else {
+      stand.wachen[s.von] = 0;
+      stand.wachen[s.ziel] = gerda;
+      stand.nachsicht = 1;
+    }
+  } else if (sieger === "ich") stand.wachen[s.ziel] = ich;
+  else if (s.ziel.startsWith("k")) {
+    delete stand.erobert[s.ziel];
+    stand.wachen[s.ziel] = gerda;
+    stand.nachsicht = 1;
+  } else {
+    stand.wachen[s.ziel] = 0;
+    stand.nachsicht = 1;
+  }
+  if (alleErobert(stand)) stand.sieg = true;
+  return sieger;
+}

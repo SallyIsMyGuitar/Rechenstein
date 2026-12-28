@@ -3,7 +3,7 @@ import { TYPEN } from "./aufgaben/potenzen.js";
 import { stellen } from "./aufgaben/stellen.js";
 import { zahl } from "./aufgaben/satz.js";
 
-const ORTE = { holzfaeller: "Holzfäller", steinbruch: "Steinbruch", feld: "Feld", muehle: "Mühle", baeckerei: "Bäckerei", turm: "Turm", wache: "Wache (in Arbeit)", ausbau: "Ausbauten" };
+const ORTE = { holzfaeller: "Holzfäller", steinbruch: "Steinbruch", feld: "Feld", muehle: "Mühle", baeckerei: "Bäckerei", turm: "Turm", wache: "Wache", ausbau: "Ausbauten" };
 const STUFEN = { 1: "★ leicht", 2: "★★ mittel", 3: "★★★ schwer" };
 
 const liste = (art, punkte) => `<${art}>${punkte.map((p) => `<li>${p}</li>`).join("")}</${art}>`;
