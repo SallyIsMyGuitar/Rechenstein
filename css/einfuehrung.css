@@ -1,17 +1,16 @@
-.einfuehrung { width: min(860px, 94vw); }
-.einf-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.einfuehrung { width: min(900px, 95vw); }
+.einf-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .einf-kopf h2:focus { outline: none; }
-.einf-stand { margin: 0; color: #d9c08c; font-weight: 700; white-space: nowrap; }
-.einfuehrung .blatt { height: min(400px, 100dvh - 230px); margin-top: 12px; padding: 16px 22px; overflow-y: auto; }
-.einfuehrung .blatt p { margin: 12px 0 0; font-size: 21px; line-height: 1.3; }
-.einfuehrung .dialog-knoepfe .start { margin-top: 12px; }
-.einf-bilder { display: flex; align-items: flex-end; justify-content: center; gap: 12px; min-height: 172px; }
-.einf-bilder figure { display: grid; justify-items: center; gap: 6px; margin: 0; }
-.einf-bilder figcaption { font-size: 17px; line-height: 1.15; text-align: center; }
-.einf-bilder figcaption strong { display: block; font-size: 19px; font-weight: 800; }
+.einf-stand { margin: 0; font-weight: 900; white-space: nowrap; }
+.einfuehrung .blatt { height: min(462px, 100dvh - 200px); margin-top: 14px; padding: 0 0 16px; overflow-y: auto; }
+.einfuehrung .blatt > p { margin: 12px 22px 0; font-size: 20px; line-height: 1.35; }
+.einfuehrung .dialog-knoepfe .start { margin-top: 0; }
+.einf-bilder { display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: 246px; padding: 14px; border-bottom: var(--linie); background: var(--punkte), color-mix(in srgb, var(--feld) 45%, white); }
+.einf-bilder figure { display: grid; justify-items: center; gap: 5px; margin: 0; }
+.einf-bilder figcaption { font-size: 16px; line-height: 1.15; text-align: center; }
+.einf-bilder figcaption strong { display: block; font: var(--titel); font-size: 18px; }
 .einf-bild { display: block; flex: none; background-repeat: no-repeat; }
-/* Bild 7 von 8 Richtungen: Das Tier schaut nach vorn. */
-.einf-tier { width: 132px; height: 105.6px; background-size: 1056px 421.5px; background-position: -924px 0; }
-.einf-burg { width: 360px; height: 190px; border-radius: 4px; box-shadow: 0 0 0 2px rgb(80 50 18 / .7), 0 3px 6px rgb(0 0 0 / .4); }
-.einf-pfeil { align-self: center; font-size: 28px; font-weight: 800; color: #7c2a1e; }
-.einf-trenner { align-self: stretch; width: 1px; margin: 8px 4px; background: rgb(80 50 18 / .4); }
+.einf-tier { width: 168px; margin: -8px 14px -2px; }
+.einf-burg { width: calc(100% + 28px); height: 243px; margin: -14px; }
+.einf-pfeil { align-self: center; font: var(--titel); font-size: 34px; }
+.einf-trenner { align-self: stretch; width: 3px; margin: 4px 6px; border-radius: 3px; background: rgb(36 23 58 / .35); }

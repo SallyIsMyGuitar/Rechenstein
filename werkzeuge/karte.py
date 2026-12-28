@@ -1,6 +1,7 @@
 """Spielkarte ohne Gebäude und die Maße dazu.
-Aufruf: python karte.py ziel.png [breite] [proben] [winter]   schreibt auch ../js/karte.js
-Ohne Argumente werden nur die Maße geschrieben."""
+Aufruf: python karte.py                                    schreibt js/karte.js und js/gelaende.js
+        python karte.py zielordner [winter]                zeichnet karte-sommer.png oder karte-winter.png
+        python karte.py zielordner [winter] probe=x,y,b,h  zeichnet nur einen Ausschnitt (CSS-Pixel)"""
 import json
 import math
 import random
@@ -10,8 +11,11 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
+from PIL import Image
+from scipy import ndimage
 
 import bau
+import comic
 from bau import *
 
 # Kartenmaß: 1 Einheit = 44 CSS-Pixel. Im Westen das eigene Dorf, im Osten Gerdas.
@@ -231,81 +235,156 @@ def gelaende_schreiben():
     (Path(__file__).parent.parent / "js" / "gelaende.js").write_text(text)
 
 
-def karte_rendern(ziel, breite, proben):
-    leeren()
-    zufall = random.Random(6)
-    auf = lambda x, y, d=0: (x, y, hoehe(x, y) + d)
-    ton = lambda *c: [np.array(lin(h)[:3]) for h in c]
-    if bau.winter:
-        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#c9d4de", "#e2e9ee", "#cfd3cf", "#8f8171", "#b9c3c8", "#77797c", "#55585d", "#20405a")
-    else:
-        gras1, gras2, gras3, erde, sand, felsf, felsd, tief = ton("#4a5e26", "#6f7f35", "#8a8a43", "#8a6b43", "#b9a271", "#9c9582", "#5a5348", "#17414f")
-    f = np.broadcast_to(gras1, (*X.shape, 3))
-    misch = lambda f, c, t: f + (c - f) * np.clip(t, 0, 1)[..., None]
-    f = misch(f, gras2, .5 + .5 * rausch(.5, .5, 0) + .3 * rausch(2.7, 2.7, 4))
-    f = misch(f, gras3, rausch(.23, .23, 9))
-    f = misch(f, erde, .7 * (1 - weich(.12, .5, DW + .22 * rausch(1.9, 1.9, 2))))
-    f = misch(f, erde, .65 * (1 - weich(1.2, 2.0, punktfeld(HOEFE) + .5 * rausch(1.3, 1.3, 5))))
-    f = misch(f, sand, 1 - weich(1.1, np.where(MEER < 4, 2.6, 1.8), DF + .3 * rausch(1.4, 1.4, 8)))
-    f = misch(f, tief, 1 - weich(-1.6, .7, DF))
-    gx, gy = np.gradient(HOCH, SCHRITT)
-    steil = np.abs(gx) + np.abs(gy)
-    fels_t = misch(np.broadcast_to(felsf, f.shape), felsd, .15 + .75 * weich(.7, 2, steil) + .7 * rausch(.9, 2.6, 13))
-    if bau.winter:                  # Schnee bleibt nur auf flacheren Stellen liegen
-        fels_t = misch(fels_t, gras2, 1 - weich(.7, 1.5, steil + .5 * rausch(1.6, 1.6, 14)))
-    f = misch(f, fels_t, 1 - weich(-.7, -.1, BERG + .3 * rausch(1.6, 1.6, 15)))
+# ---------- Zeichnen ----------
+FEIN, MAL = 1.5, 2                 # Bildpunkte je CSS-Pixel und Überabtastung
+SPALTEN, ZEILEN = 3, 2             # Kacheln, siehe js/spiel.js
+WIESE = {
+    "sommer": dict(gras=("#93d64c", "#a8e257", "#80c943"), weg="#f7d694", wegrand="#dfae65", strand="#ffe6a6", nass="#eec07a", schaum="#ffffff",
+                   wasser=("#66d6ea", "#36b8e2", "#2198d6"), welle="#b9f1f8", fels="#b9b5d2", felsrand="#9a94bd"),
+    "winter": dict(gras=("#dbeaff", "#f1f8ff", "#c3dbfb"), weg="#cfc6e6", wegrand="#a9a3d4", strand="#f8fbff", nass="#b9dcf8", schaum="#ffffff",
+                   wasser=("#8fe3f7", "#4fbfee", "#2f97de"), welle="#e4fbff", fels="#b7bfe4", felsrand="#949ccc"),
+}
+RAU = {name: rausch(*z) for name, z in {"gross": (.2, .2, 30), "mittel": (.55, .55, 31), "fein": (1.9, 1.9, 2), "welle": (.5, 2.6, 33), "luecke": (.8, .8, 34)}.items()}
+DHOF = punktfeld(HOEFE)
+FLACHLAND = HOCH - MASSIV * (.35 + .8 * GRAT)          # Die Berge stehen als eigene Gipfel auf der Karte.
+
+
+def gelaendefarbe(jahr):
+    """Farbflächen mit klaren Rändern, für jeden Bildpunkt aus den Geländefeldern bestimmt."""
+    w = {k: [farbe(x) for x in v] if isinstance(v, tuple) else farbe(v) for k, v in WIESE[jahr].items()}
+
+    def boden(d, wo):
+        p = d["ort"][wo]
+        ij = np.stack([(p[:, 0] - X0) / SCHRITT, (p[:, 1] - Y0) / SCHRITT])
+        q = lambda feld: ndimage.map_coordinates(feld, ij, order=2, mode="nearest")
+        gross, mittel, fein, welle, luecke = (q(RAU[k]) for k in ("gross", "mittel", "fein", "welle", "luecke"))
+        wasser, weg, hof, berg = q(DF), q(DW), q(DHOF), q(BERG)
+        f = np.empty((len(p), 3), np.float32)
+        f[:] = w["gras"][0]
+        g = gross + .35 * mittel
+        f[g > .16] = w["gras"][1]
+        f[g < -.2] = w["gras"][2]
+        s = np.minimum(weg + .16 * mittel + .05 * fein, .42 + (hof + .35 * mittel - 1.45))
+        f[s < .56] = w["wegrand"]
+        f[s < .46] = w["weg"]
+        f[(s < .3) & (fein > .3)] = w["wegrand"]
+        u = wasser + .12 * fein
+        f[u < 1.95] = w["strand"]
+        f[u < 1.5] = w["nass"]
+        f[u < 1.32] = w["schaum"]
+        f[u < 1.2] = w["wasser"][0]
+        f[(u < 1.0) & (u > .93)] = w["schaum"]
+        f[u < .62] = w["wasser"][1]
+        f[u < -.35] = w["wasser"][2]
+        f[(u < .5) & (np.abs(welle) < .035) & (luecke > .12)] = w["welle"]
+        f[berg + .2 * mittel < .1] = w["felsrand"]
+        f[berg + .2 * mittel < -.05] = w["fels"]
+        return f
+    return boden
+
+
+def szene():
+    comic.leeren()
+    zufall, jahr = random.Random(6), "winter" if bau.winter else "sommer"
+    flach = lambda x, y: ablesen(FLACHLAND, x, y)
+    auf = lambda x, y, d=0: (x, y, flach(x, y) + d)
     nx, ny = X.shape
     me = bpy.data.meshes.new("boden")
     k = np.arange(nx * ny).reshape(nx, ny)
     flaechen = np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 4)
-    me.from_pydata(np.stack([X, Y, HOCH], -1).reshape(-1, 3).tolist(), [], flaechen.tolist())
+    me.from_pydata(np.stack([X, Y, FLACHLAND], -1).reshape(-1, 3).tolist(), [], flaechen.tolist())
     me.polygons.foreach_set("use_smooth", [True] * len(flaechen))
-    me.color_attributes.new("ton", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.dstack([f, np.ones(X.shape)]).ravel().tolist())
-    me.materials.append(material("boden", "#d2d2d2", "#ffffff", korn=9, bump=.4 if bau.winter else .9))
+    me.color_attributes.new("kenn", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.tile([1.0, 0, 0, 1], nx * ny))
+    me.materials.append(comic.werkstoff())
     setze(me, (0, 0, 0))
-    wasserflaeche([(X0, Y0, -.62), (X1, Y0, -.62), (X1, Y1, -.62), (X0, Y1, -.62)], .72)
 
-    # Burgen
-    def burg(ort, fahne, saat):
-        x, y = ort
-        turm("bergfried", 3.5, .95, fahne, saat).objekt(auf(x, y))
-        b = Bau("mauer", saat)
-        for s in (-1, 1):
-            for i in range(9):
-                q = Vector((x + s * (1.05 + i * .3), y + .1 + .02 * i))
-                z = hoehe(q.x, q.y)
-                for k in range(6):
-                    b.kasten((q.x + (k % 2) * .1, q.y, z + k * .22 - .1), (.29, .42, .21), stein(), streu=.22)
-                if i % 2:
-                    b.kasten((q.x, q.y - .1, z + 1.32), (.3, .2, .24), stein(), streu=.2)
-        b.objekt()
-    burg(BURG, "#8e2a1f", 2)
-    burg(GERDABURG, "#4b5a2a", 4)
+    for ort, ton, saat in ((BURG, ROT, 2), (GERDABURG, LILA, 4)):
+        bergfried(ton).objekt(auf(*ort))
+        mauer(ort, flach, saat)
     brunnen(auf(S[0] - .4, S[1] + 1.2))
 
+    # Berge aus einzelnen Gipfeln, in der Mitte am höchsten
+    gipfelnetze = [gipfel(f"gipfel{i}", i + 1, t).netz() for i, t in enumerate(("stein", "hellstein", "stein", "#bdb8d8"))]
+    for mx, my, a, c, h in BERGE:
+        gesetzt = []
+        for _ in range(900):
+            w, q = zufall.uniform(0, math.tau), math.sqrt(zufall.random())
+            x, y = mx + math.cos(w) * q * a, my + math.sin(w) * q * c
+            hoch = h * (1 - .72 * q * q) * zufall.uniform(.8, 1.15)
+            r = .5 + hoch * .36
+            if am_berg(x, y) > -r * .45 or any(math.hypot(x - u, y - v) < (r + s) * .52 for u, v, s in gesetzt):
+                continue
+            gesetzt.append((x, y, r))
+            setze(zufall.choice(gipfelnetze), auf(x, y, -.1), zufall.uniform(0, 6.3), (r * 1.25, r * 1.25, hoch * 1.05))
+
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]
-    if bau.winter:
-        laub = [kahlbaum(f"kahl{i}", i + 20).netz() for i in range(4)]
-    else:
-        laub = [laubbaum(f"laub{i}", i + 20, *c).netz() for i, c in enumerate([("#2f4a1c", "#587530"), ("#3a5220", "#6c8236"), ("#4a5522", "#7a7d35")])]
-    steine = [fels(f"fels{i}", i + 1).netz() for i in range(4)]
+    kronen = ("#a9d6f5", "#bfe4f2", "#c9cbf5") if bau.winter else ("laub", "laub2", "laub3")
+    laub = [laubbaum(f"laub{i}", i + 20, t).netz() for i, t in enumerate(kronen)]
+    steine = [fels(f"fels{i}", i + 1, ("stein", "hellstein")[i % 2]).netz() for i in range(4)]
     baeume, felsen, buesche, halme = bewuchs()
-    for x, y, nadel, w, g, n in baeume:
-        art = tannen if nadel else laub
+    gesetzt = {}
+    for x, y, nadel, w, g, n in baeume:                 # Große Kronen verdecken einander, dicht gedrängte Bäume entfallen.
+        art, g = tannen if nadel else laub, g * 1.38
+        zelle = (round(x / 1.2), round(y / 1.2))
+        if any(math.hypot(x - u, y - v) < .98 for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in gesetzt.get((zelle[0] + i, zelle[1] + j), ())):
+            continue
+        gesetzt.setdefault(zelle, []).append((x, y))
         setze(art[n % len(art)], auf(x, y, -.05), w, g)
     for x, y, g in buesche:
-        setze(zufall.choice(laub), auf(x, y, -.12), zufall.uniform(0, 6), g)
+        setze(zufall.choice(laub), auf(x, y, -.32 * g), zufall.uniform(0, 6), g * 1.15)
     for x, y, g in felsen:
-        setze(zufall.choice(steine), auf(x, y, -.05), zufall.uniform(0, 6), g)
-    halm = grasbueschel()
-    for x, y in halme[::4 if bau.winter else 1]:
-        setze(halm, auf(x, y), zufall.uniform(0, 6), zufall.uniform(.7, 1.4))
-    licht(3.3 if bau.winter else 4.3, himmel=("#b4c4d8" if bau.winter else "#a9bccd", 1.0))
-    rendern(ziel, breite, round(breite * KH / KB), KB / EINHEIT, neigung=NEIGUNG, proben=proben)
+        setze(zufall.choice(steine), auf(x, y, -.05), zufall.uniform(0, 6), g * 1.15)
+
+    # Grasbüschel und Blumen, im Winter Schneewehen
+    netze = []
+    for i in range(4):
+        b = Bau(f"halm{i}", i)
+        if bau.winter:
+            b.teil([(-.3, 0, .01), (-.14, -.02, .1), (.05, -.02, .13), (.3, 0, .02), (.04, -.02, .07), (-.13, -.02, .04)], [(0, 1, 2, 3, 4, 5)[::-1]], "#a9c8f4", GLUT | STILL)
+        else:
+            for dx, h, k in ((-.1, .2, -.09), (0, .3, .0), (.1, .2, .09)):
+                b.teil([(dx - .035, 0, 0), (dx + .035, 0, 0), (dx + k, 0, h)], [(0, 1, 2)], "#5fae36", GLUT | STILL)
+        netze.append(b.netz())
+    blumen = []
+    for i, t in enumerate(("#ffffff", "#ffd94a", "#ff8fb2", "#8f7bf0")):
+        b = Bau(f"blume{i}", i)
+        for dx, dy in ((0, 0), (.24, .1), (.1, -.16)):
+            b.kugel((dx, dy, .1), (.075, .075, .05), t, 6, merkmal=GLUT | STILL)
+        blumen.append(b.netz())
+    for i, (x, y) in enumerate(halme[::14 if bau.winter else 9]):
+        setze(netze[i % 4], auf(x, y), 0, zufall.uniform(.9, 1.4))
+    if not bau.winter:
+        for x, y in halme[3::46]:
+            setze(zufall.choice(blumen), auf(x, y), zufall.uniform(0, 6), zufall.uniform(.8, 1.2))
+    return jahr
+
+
+def ausschnitt(jahr, x, y, b, h, rand=16):
+    """Zeichnet ein Stück der Karte, Lage und Größe in CSS-Pixeln."""
+    px = FEIN * MAL
+    r = rand / px
+    n = math.cos(math.radians(NEIGUNG))
+    mitte = ((x + b / 2 - KB / 2) / EINHEIT, (KH / 2 - y - h / 2) / EINHEIT / n, 0)
+    d = comic.rohdaten(round((b + 2 * r) * px), round((h + 2 * r) * px), (b + 2 * r) / EINHEIT, mitte, NEIGUNG)
+    bild, alpha = comic.zeichnen(d, jahr, 1.3 * px, .8 * px, schnee=.8, boden=gelaendefarbe(jahr))
+    return comic.verkleinern(bild[rand:-rand, rand:-rand], alpha[rand:-rand, rand:-rand], MAL)
 
 
 if __name__ == "__main__":
-    masse_schreiben()
-    bau.winter = "winter" in sys.argv
-    if len(sys.argv) > 1:
-        karte_rendern(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1100, int(sys.argv[3]) if len(sys.argv) > 3 else 12)
+    if len(sys.argv) == 1:
+        masse_schreiben()
+    else:
+        bau.winter = "winter" in sys.argv
+        ziel = Path(sys.argv[1])
+        ziel.mkdir(parents=True, exist_ok=True)
+        jahr = szene()
+        probe = next((a[6:] for a in sys.argv if a.startswith("probe=")), None)       # probe=x,y,b,h: nur ein Ausschnitt zum Ansehen
+        if probe:
+            ausschnitt(jahr, *map(int, probe.split(","))).save(ziel / f"probe-{jahr}.png")
+        else:
+            b, h = KB / SPALTEN, KH / ZEILEN
+            aus = Image.new("RGB", (round(KB * FEIN), round(KH * FEIN)))
+            for i in range(SPALTEN * ZEILEN):
+                x, y = i % SPALTEN * b, i // SPALTEN * h
+                aus.paste(ausschnitt(jahr, x, y, b, h), (round(x * FEIN), round(y * FEIN)))
+            aus.save(ziel / f"karte-{jahr}.png")

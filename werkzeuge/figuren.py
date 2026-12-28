@@ -1,48 +1,49 @@
-"""Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, gegner)
-Gebäude und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
-Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
+"""Gebäude und Tiere als freigestellte Comicbilder mit Schatten, passend zu karte.py.
+Aufruf: python figuren.py teil zielordner [winter]
+teil: gebaeude (schreibt auch js/bilder.js), truppen, tiere, figuren (große Tiere für Fenster), beiwerk
+Gebäude und Truppen gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter."""
 import json
 import math
 import re
 import sys
 from pathlib import Path
 
-import bpy
+import bpy                       # muss vor mathutils stehen
 from mathutils import Matrix, Vector
-from PIL import Image, ImageChops
+from PIL import Image
 
 import bau
+import comic
 from bau import *
 from karte import EINHEIT, NEIGUNG
 
-teil, ziel = sys.argv[1], Path(sys.argv[2])
-proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
-WINTER = "winter" in sys.argv
-if teil in ("gebaeude", "ausschneiden", "gegner"):
-    ziel = ziel / ("winter" if WINTER else "sommer")
-    ziel.mkdir(parents=True, exist_ok=True)
-FEIN = 1.5                       # Bildpunkte je CSS-Pixel
-ZB, ZH, LINKS, UNTEN = 8, 7, 3.2, 1.9   # Zelle und Lage des Bodenpunkts darin, in Einheiten
+FEIN, MAL = 2, 3                 # Bildpunkte je CSS-Pixel und Überabtastung
 COS = math.cos(math.radians(NEIGUNG))
+ZELLE = (2.5, 2.4, 1.15, .7)                 # Laufbilder: Breite, Höhe, Bodenpunkt von links und unten, in Einheiten
+GROESSE = {"gans": .8, "eule": .95}
 
 
-def raster(motive, spalten, zb, zh, links, unten, datei):
-    """motive: Liste von Funktionen(ort). Gibt das fertige Bild und die Zellgröße in Bildpunkten zurück."""
+def boden(x0, y0, x1, y1):
+    b = Bau("boden")
+    b.nr, b.fest = 1, 1
+    b.teil([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], [(0, 1, 2, 3)], "#ffffff", 0)
+    b.objekt()
+
+
+def raster(motive, spalten, zb, zh, links, unten, jahr, fein=FEIN, strich=1.3, **mehr):
+    """motive: Liste von Funktionen(ort). Alle stehen in einer Szene und werden danach ausgeschnitten.
+    zb, zh: Zellgröße, links, unten: Bodenpunkt darin, alles in Einheiten."""
     zeilen = math.ceil(len(motive) / spalten)
     for i, m in enumerate(motive):
-        x = (i % spalten) * zb + links
-        s = (zeilen - 1 - i // spalten) * zh + unten
-        m((x, s / COS, 0))
-    b = Bau("boden")
-    b.teil([(-9, -9, 0), (spalten * zb + 9, -9, 0), (spalten * zb + 9, zeilen * zh / COS + 9, 0), (-9, zeilen * zh / COS + 9, 0)],
-           [(0, 1, 2, 3)], material("fang", "#dfe6ec" if WINTER else "#6f7f35"), 0)
-    b.objekt().is_shadow_catcher = True
-    licht(4.3, himmel=("#a9bccd", 1.0))
-    px = FEIN * EINHEIT
-    rendern(str(datei), round(spalten * zb * px), round(zeilen * zh * px), max(spalten * zb, zeilen * zh),
-            blick=(spalten * zb / 2, zeilen * zh / 2 / COS, 0), neigung=NEIGUNG, proben=proben, frei=True)
-    return Image.open(datei).convert("RGBA")
+        m(((i % spalten) * zb + links, ((zeilen - 1 - i // spalten) * zh + unten) / COS, 0))
+    boden(-9, -9, spalten * zb + 9, zeilen * zh / COS + 9)
+    px, s = fein * EINHEIT * MAL, strich * fein * MAL
+    b, h = round(spalten * zb * px), round(zh * px)
+    aus = Image.new("RGBA", (b // MAL, h // MAL * zeilen))
+    for z in range(zeilen):         # Zeile für Zeile, das spart Speicher
+        d = comic.rohdaten(b, h, spalten * zb, (spalten * zb / 2, (zeilen - z - .5) * zh / COS, 0), NEIGUNG)
+        aus.paste(comic.verkleinern(*comic.zeichnen(d, jahr, s, s * .62, **mehr), MAL), (0, h // MAL * z))
+    return aus
 
 
 def an(ort, dx=0, dy=0, dz=0):
@@ -50,304 +51,314 @@ def an(ort, dx=0, dy=0, dz=0):
 
 
 # ---------- Gebäude ----------
-def stapel(b, x, y, lagen=3, lang=.6):
-    hirn = material("hirnholz", "#a97f4d", "#c79c66", korn=9)
-    for r in range(lagen):
-        for i in range(lagen + 1 - r):
-            q, z = y + i * .23 + r * .115, .11 + r * .19
-            b.rohr((x - lang, q, z), (x + lang, q, z), .11, .11, balken(), 9)
-            for s in (-1, 1):
-                b.rohr((x + s * lang, q, z), (x + s * (lang + .012), q, z), .09, .09, hirn, 9)
+def stamm(b, a, c, r):
+    a, c = Vector(a), Vector(c)
+    b.rohr(a, c, r, r, "brett2", 12)
+    q = (c - a).normalized()
+    for p, s in ((a, -1), (c, 1)):
+        b.rohr(p, p + q * s * .02, r * .8, r * .8, "hirn", 12, OHNE_LINIE)
+        b.rohr(p, p + q * s * .03, r * .35, r * .35, "brett", 10, OHNE_LINIE)
+
+
+def stapel(b, x, y, lagen=3, lang=.5, r=.17):
+    """Holzstoß, die Schnittflächen zeigen nach vorn."""
+    for k in range(lagen):
+        for i in range(lagen - k):
+            q, z = x + (i - (lagen - k - 1) / 2) * r * 2.05, r + k * r * 1.75
+            stamm(b, (q, y - lang, z), (q, y + lang, z), r)
 
 
 def holzfaeller(ort):
-    haus("holzfaeller", 1.9, 1.5, .95, 1.05, brett(), saat=21).objekt(an(ort, -.25, .35), .12)
+    b = Bau("holzfaeller", 21)
+    w, d, h = 1.8, 1.35, 1.4
+    for i in range(5):                       # Blockhaus aus dicken Stämmen
+        z = .16 + i * .27
+        stamm(b, (-w / 2 - .16, -d / 2, z), (w / 2 + .16, -d / 2, z), .14)
+        stamm(b, (w / 2, -d / 2 - .16, z + .1), (w / 2, d / 2 + .1, z + .1), .14)
+        stamm(b, (-w / 2, -d / 2 - .16, z + .1), (-w / 2, d / 2 + .1, z + .1), .14)
+    b.teil([(w / 2 + .04, -d / 2, h), (w / 2 + .04, d / 2, h), (w / 2 + .04, 0, h + .9)], [(0, 1, 2)], "brett", 0)
+    schlot(b, -.5, .25, 1.7, 2.85)
+    dach(b, w, d, h + .06, 1.1, "dach_gruen")
+    tuer(b, (.05, -d / 2 - .12, .04), .56, 1.0, "dach_gelb")
+    b.objekt(an(ort, -.3, .45), -.38)
     b = Bau("holzplatz", 5)
-    stapel(b, .75, -1.15)
-    b.rohr((-.75, -1.05, 0), (-.75, -1.05, .28), .19, .17, balken(), 11)
-    b.rohr((-.75, -1.05, .28), (-.75, -1.05, .29), .16, .16, material("hirnholz", ""), 11)
-    b.balken((-.75, -1.05, .3), (-.42, -1.1, .72), .05, brett())
-    b.kasten((-.74, -1.05, .36), (.06, .2, .14), eisen())
-    for x, y in ((-1.4, -.7), (-1.25, -1.2)):
-        b.rohr((x, y, 0), (x, y, .14), .13, .11, balken(), 9)
+    stapel(b, 1.12, -.75)
+    b.profil((-1.0, -1.0, 0), [(.36, 0), (.28, .12), (.27, .36)], "brett2", 14, merkmal=0)     # Hackklotz mit Axt
+    b.profil((-1.0, -1.0, .36), [(.22, 0), (.22, .02)], "hirn", 14, merkmal=OHNE_LINIE)
+    b.balken((-.98, -1.02, .5), (-.34, -1.12, 1.12), .1, "brett")
+    r = Matrix.Rotation(-.8, 3, "Y")
+    b.teil([Vector((-1.0, -1.03, .52)) + r @ Vector(p) for p in ((-.06, -.05, -.16), (.24, -.05, -.26), (.24, -.05, .3), (-.06, -.05, .16), (-.06, .05, -.16), (.24, .05, -.26), (.24, .05, .3), (-.06, .05, .16))],
+           [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "hellstein", GLANZ)
     b.objekt(ort)
 
 
 def steinbruch(ort):
     b = Bau("steinbruch", 6)
-    st = stein()
-    for x, y, r, h in ((-.7, .95, .75, 1.25), (.15, 1.15, .8, 1.6), (.95, .9, .62, 1.0), (-1.25, .5, .45, .6), (1.4, .45, .36, .45)):
-        n = max(3, int(h / .3))
-        for k in range(n):
-            q = 1 - k / n * .45
-            b.kasten((x + b.r.uniform(-.07, .07), y + b.r.uniform(-.05, .05), (k + .5) * h / n), (r * 1.7 * q, r * 1.3 * q, h / n * 1.08), st,
-                     Matrix.Rotation(b.r.uniform(-.35, .35), 3, "Z"), .16)
-    for i in range(11):
-        b.kasten((-.95 + (i % 4) * .36 + b.r.uniform(-.04, .04), -1.0 + (i // 4) * .1, .13 + (i // 4) * .24), (.33, .28, .23), st, Matrix.Rotation(b.r.uniform(-.1, .1), 3, "Z"), .2)
-    for i in range(14):
-        b.kasten((b.r.uniform(-.4, 1.4), b.r.uniform(-.7, .1), .06), (.14, .12, .12), st, Matrix.Rotation(b.r.uniform(0, 3), 3, "Z"), .2)
-    # Hebekran
-    m = Vector((.95, -.5, 0))
-    for dx, dy in ((-.3, -.22), (.3, -.22), (0, .3)):
-        b.balken(m + Vector((dx, dy, 0)), m + Vector((0, 0, 1.75)), .09, balken())
-    b.balken(m + Vector((.35, .1, 1.45)), m + Vector((-.95, -.2, 2.0)), .1, brett())
-    b.balken(m + Vector((-.9, -.19, 1.95)), m + Vector((-.9, -.19, .85)), .025, dunkel())
-    b.kasten(m + Vector((-.9, -.19, .72)), (.32, .28, .26), st)
-    b.rohr(m + Vector((-.16, -.05, .55)), m + Vector((.16, -.05, .55)), .13, .13, brett(), 10)
-    b.objekt(ort, fase=.02)
+    for x, y, r, h, s in ((-.75, .85, .95, 1.75, 1), (.35, 1.1, 1.05, 2.3, 2), (1.25, .6, .7, 1.2, 3), (-1.35, .3, .5, .8, 4)):
+        q = fels("k", s + 30)
+        k = [Vector(v) for v in q.v]
+        b.teil([(x + v.x * r * 1.7, y + v.y * r * 1.5, v.z * h * 1.55) for v in k], q.f, "stein" if s % 2 else "hellstein")
+    for x, y, z, w in ((-.95, -.8, .17, .1), (-.5, -.85, .17, -.1), (-.72, -.82, .5, .2), (-.02, -.6, .15, .5)):      # Quader
+        b.kasten((x, y, z), (.42, .38, .32), "hellstein", drehz(w))
+    m = Vector((.95, -.55, 0))                    # Kran
+    for dx, dy in ((-.36, -.24), (.36, -.24), (0, .34)):
+        b.balken(m + Vector((dx, dy, 0)), m + Vector((0, 0, 1.95)), .13, "brett2")
+    b.balken(m + Vector((.45, .1, 1.6)), m + Vector((-1.0, -.2, 2.4)), .15, "brett")
+    b.balken(m + Vector((-.92, -.19, 2.3)), m + Vector((-.92, -.19, 1.15)), .045, "dunkel", OHNE_LINIE)
+    b.kasten(m + Vector((-.92, -.19, 1.0)), (.46, .4, .36), "dach_blau", drehz(.3))
+    b.rohr(m + Vector((-.22, -.12, .7)), m + Vector((.22, -.12, .7)), .2, .2, "dach_rot", 14)
+    for i in range(6):                            # Seil auf der Winde
+        b.rohr(m + Vector((-.13 + i * .05, -.12, .7)), m + Vector((-.11 + i * .05, -.12, .7)), .215, .215, "putz2", 14, OHNE_LINIE)
+    b.objekt(ort)
 
 
 def feld(ort):
     b = Bau("feld", 9)
-    korn = material("korn", "#7d6530", "#ab8d50", korn=6)
-    b.kasten((0, 0, .01), (2.9, 2.5, .03), material("acker", "#5c4226", "#775834", korn=8), streu=0)
-    for i in range(27):
-        for j in range(17):
-            x, y, h = -1.35 + i * .104 + b.r.uniform(-.03, .03), -1.12 + j * .14 + b.r.uniform(-.02, .02), b.r.uniform(.34, .5)
-            if abs(x - .05) < .16:
-                continue
-            w = Matrix.Rotation(b.r.uniform(-.2, .2), 3, "Y")
-            b.kasten((x, y, h / 2), (.035, .03, h), korn, w, .28)
-            b.kasten((x + h * .1, y, h), (.06, .055, .13), korn, w, .28)
-    e = [(-1.55, -1.35), (1.55, -1.35), (1.55, 1.35), (-1.55, 1.35)]
+    b.kasten((0, 0, .04), (3.0, 2.5, .1), "acker", merkmal=0)
+    for j in range(6):                            # Reihen mit gezackten Ähren, in der Mitte ein Gang
+        y = .98 - j * .36
+        for x0, x1 in (((-1.4, 1.4),) if j < 2 else ((-1.4, -.22), (.34, 1.4))):
+            n = round((x1 - x0) / .23)
+            p, breit = [], (x1 - x0) / n
+            for i in range(n + 1):
+                h = b.r.uniform(.3, .4)
+                p += [(x0 + i * breit, y - .1, .05), (x0 + i * breit, y - .02, h)]
+                if i < n:
+                    p += [(x0 + (i + .5) * breit, y - .1, .05), (x0 + (i + .5 + b.r.uniform(-.15, .15)) * breit, y + .05, b.r.uniform(.66, .84))]
+            m = len(p) // 2
+            b.teil(p, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(m - 1)], "korn" if j % 2 else "#ffb52e", GLUT)
+            for i in range(n):
+                q = Vector(p[4 * i + 3])
+                b.balken(q + Vector((0, -.06, -.12)), q + Vector((0, -.12, -.34)), .04, "#e8952a" if j % 2 else "#dd8420", OHNE_LINIE | GLUT)
+                if bau.winter:
+                    b.kugel(q + Vector((0, -.02, -.06)), (.1, .09, .09), "schnee", 6)
+    e = [(-1.6, -1.32), (1.6, -1.32), (1.6, 1.3), (-1.6, 1.3)]
     for k in range(4):
         a, c = Vector((*e[k], 0)), Vector((*e[(k + 1) % 4], 0))
-        n = 6 if k % 2 == 0 else 5
+        n = 4
         for i in range(n):
             p, q = a.lerp(c, i / n), a.lerp(c, (i + 1) / n)
-            b.balken(p, p + Vector((0, 0, .5)), .075, brett())
-            if k == 0 and i == 3:
-                continue
-            for h in (.2, .4):
-                b.balken(p + Vector((0, 0, h)), q + Vector((0, 0, h)), .045, brett())
-    v = Vector((.05, .35, 0))      # Vogelscheuche
-    b.balken(v, v + Vector((0, 0, 1.25)), .06, balken())
-    b.balken(v + Vector((-.4, 0, .9)), v + Vector((.4, 0, .9)), .05, balken())
-    b.kasten(v + Vector((0, 0, .78)), (.42, .2, .42), material("kittel", "#5b2f22", "#744132", korn=9), oben=.75)
-    b.kugel(v + Vector((0, 0, 1.22)), (.13, .13, .14), stroh(), 8)
-    b.rohr(v + Vector((0, 0, 1.3)), v + Vector((0, 0, 1.33)), .24, .24, balken(), 12)
-    b.rohr(v + Vector((0, 0, 1.33)), v + Vector((0, 0, 1.52)), .13, .07, balken(), 10)
+            if not (k == 0 and i == 2):
+                for h in (.24, .46):
+                    b.balken(p + Vector((0, 0, h)), q + Vector((0, 0, h + b.r.uniform(-.04, .04))), .075, "brett")
+            b.kasten(p + Vector((0, 0, .32)), (.15, .15, .7), "brett2", oben=.8)
+    v = Vector((.06, -.12, 0))                    # Vogelscheuche
+    b.balken(v, v + Vector((0, 0, 1.7)), .09, "balken")
+    b.balken(v + Vector((-.58, 0, 1.2)), v + Vector((.58, 0, 1.28)), .08, "balken")
+    b.kasten(v + Vector((0, 0, 1.04)), (.5, .3, .56), "dach_blau", oben=.7, merkmal=0)
+    for s in (-1, 1):
+        b.kasten(v + Vector((s * .36, 0, 1.24)), (.34, .24, .24), "dach_blau", merkmal=0)
+        b.kugel(v + Vector((s * .62, 0, 1.25)), (.11, .1, .1), "korn", 7)
+    b.kugel(v + Vector((0, 0, 1.62)), (.24, .22, .24), "putz2", 10)
+    for s in (-1, 1):
+        b.kugel(v + Vector((s * .09, -.2, 1.64)), .04, "dunkel", 6, merkmal=OHNE_LINIE)
+    b.profil(v + Vector((0, .1, 1.74)), [(.34, 0), (.33, .05), (.2, .1), (.15, .3), (.04, .38)], "dach_rot", 32, Matrix.Rotation(-.45, 3, "X"))
     b.objekt(ort)
 
 
 def baeckerei(ort):
-    haus("baeckerei", 2.3, 1.65, 1.05, 1.15, schiefer(), saat=8, tor=True).objekt(an(ort, -.25, .3), -.1)
+    haus("baeckerei", 2.2, 1.45, 1.45, 1.15, "dach_orange", saat=8, schlotx=-.5, mit_tuer=.22).objekt(an(ort, -.3, .4), .3)
     b = Bau("ofen", 7)
-    for i in range(5):              # Kuppelofen
-        z, q = i * .15, .5 * math.cos(i / 5 * 1.35)
-        n = 14 - i * 2
-        for j in range(n):
-            a = (j + i % 2 * .5) * math.tau / n
-            b.kasten((1.3 + math.cos(a) * q, -.55 + math.sin(a) * q, z + .1), (.17, q * math.tau / n * .95, .16), ziegel(), Matrix.Rotation(a, 3, "Z"), .2)
-    b.kugel((1.3, -.55, .1), (.46, .46, .62), ziegel(), 10)
-    b.kasten((1.3, -1.02, .22), (.26, .14, .26), glut())
-    b.kasten((1.3, -1.04, .38), (.38, .16, .07), stein())
-    b.rohr((1.42, -.4, .5), (1.42, -.4, 1.05), .1, .09, stein(), 10)
-    b.kasten((-.55, -1.12, .38), (.85, .4, .06), brett())   # Brottisch
-    for x in (-.9, -.2):
-        for y in (-1.27, -.97):
-            b.balken((x, y, 0), (x, y, .37), .05, balken())
-    laib = material("brot", "#a5682a", "#c98d44", korn=12)
-    for i in range(6):
-        b.kugel((-.85 + (i % 3) * .29, -1.2 + (i // 3) * .17, .46), (.12, .075, .065), laib, 8)
+    b.profil((1.35, -.55, 0), [(.66, 0), (.66, .3), (.6, .55), (.42, .82), (.14, .95)], "#e8593c", 48)
+    b.kasten((1.28, -1.18, .34), (.56, .16, .54), "hellstein", drehz(-.1))
+    b.kasten((1.27, -1.27, .32), (.36, .08, .36), "glut2", drehz(-.1), merkmal=GLUT | LICHT)
+    b.kasten((1.27, -1.32, .26), (.16, .04, .16), "glut", drehz(-.1), merkmal=GLUT | OHNE_LINIE)
+    schlot(b, 1.48, -.38, .7, 1.45)
+    # Brezel als Ladenschild auf dem Dach
+    o, kipp = Vector((-.35, -.55, 2.72)), Matrix.Rotation(-.55, 3, "X")
+    form = [(-.3, -.3), (-.12, -.16), (.1, .1), (.3, .3), (.52, .2), (.5, -.1), (.26, -.36), (0, -.42), (-.26, -.36), (-.5, -.1), (-.52, .2), (-.3, .3), (-.1, .1), (.12, -.16), (.3, -.3)]
+    linie = glatt(form)
+    n = len(linie)
+    b.schlauch([o + kipp @ Vector((q.x, -.07 * math.sin(i / n * math.tau * 1.0), q.y)) for i, q in enumerate(linie)], [.075 + .045 * math.sin(math.pi * i / (n - 1)) for i in range(n)], "#d4752a")
+    b.balken(o + Vector((0, .15, -.2)), o + Vector((0, .15, -.9)), .1, "balken")
+    b.kasten((-.75, -1.2, .42), (.95, .5, .1), "brett")       # Brottisch
+    for x in (-1.12, -.38):
+        b.kasten((x, -1.2, .2), (.1, .4, .4), "brett2")
+    for i in range(3):
+        b.kugel((-1.05 + i * .3, -1.24, .55), (.15, .12, .12), "#e08a35", 8)
     b.objekt(ort)
 
 
-def wachturm(ort, fahne="#8e2a1f"):
-    turm("wachturm", 2.9, .72, fahne, 7).objekt(ort)
+def wachturm(ort, ton=ROT):
+    turm("wachturm", 2.75, .76, ton, 7).objekt(ort)
     b = Bau("lager", 3)
-    for x, y in ((1.05, -.5), (1.3, -.2)):
-        b.rohr((x, y, 0), (x, y, .4), .16, .16, brett(), 11)
-        b.rohr((x, y, .1), (x, y, .14), .17, .17, eisen(), 11)
-    if not WINTER:                  # Zuber mit nassen Schwämmen
-        b.rohr((-.95, -.5, 0), (-.95, -.5, .3), .26, .3, brett(), 14)
-        b.rohr((-.95, -.5, .2), (-.95, -.5, .24), .3, .3, eisen(), 14)
-        b.rohr((-.95, -.5, .3), (-.95, -.5, .31), .26, .26, material("nass", "#2f6070", rau=.1), 14)
-        for dx, dy, w in ((-.1, .02, .3), (.1, -.06, 1.2), (.03, .12, 2)):
-            b.kasten((-.95 + dx, -.5 + dy, .36), (.2, .15, .12), schwamm(), Matrix.Rotation(w, 3, "Z"), .05)
-    for i in range(7 if WINTER else 0):   # Vorrat an Schneebällen
-        b.kugel((-1.05 + (i % 3) * .2 + (.1 if i > 5 else 0), -.55 + (i // 3 % 2) * .19, .1 + (.16 if i > 5 else 0)), (.11,) * 3, schnee(), 8)
+    if bau.winter:                                # Vorrat an Schneebällen
+        for x, y, z in ((0, 0, .15), (.3, 0, .15), (.15, .24, .15), (.15, .08, .4)):
+            b.kugel((-1.3 + x, -.55 + y, z), .17, "schnee", 9)
+    else:                                         # Zuber mit nassen Schwämmen
+        b.profil((-1.12, -.55, 0), [(.32, 0), (.4, .4)], "brett", 14)
+        b.profil((-1.12, -.55, .4), [(.33, 0), (.33, .02)], "dach_blau", 14)
+        for dx, dy, w in ((-.12, .04, .3), (.13, -.05, 1.2)):
+            b.kasten((-1.12 + dx, -.55 + dy, .5), (.26, .2, .16), "korn", drehz(w))
+    b.profil((1.15, -.5, 0), [(.2, 0), (.26, .25), (.2, .5)], "brett2", 14)
     b.objekt(ort)
 
 
 def baustelle(ort):
     b = Bau("baustelle", 4)
-    for i in range(9):
-        for s in (-1, 1):
-            b.kasten((-1 + i * .25, s * .75, .09), (.24, .18, .2), stein(), streu=.2)
-    for i in range(6):
-        for s in (-1, 1):
-            b.kasten((s * 1.05, -.62 + i * .25, .09), (.18, .24, .2), stein(), streu=.2)
-    for x in (-1, 0, 1):
+    for s in (-1, 1):
+        b.kasten((0, s * .75, .16), (2.3, .3, .36), "stein")
+        b.kasten((s * 1.05, 0, .16), (.3, 1.4, .36), "hellstein")
+    for x in (-1.02, 0, 1.02):
         for y in (-.75, .75):
-            b.balken((x, y, .1), (x, y, 1.35), .1, brett())
-        b.balken((x, -.75, 1.3), (x, .75, 1.3), .08, brett())
+            b.kasten((x, y, .85), (.16, .16, 1.5), "brett")
+        b.balken((x, -.85, 1.6), (x, .85, 1.6), .13, "brett2")
     for y in (-.75, .75):
-        b.balken((-1, y, 1.32), (1, y, 1.32), .09, brett())
-        b.balken((-1, y, .3), (0, y, 1.2), .06, brett())
-    b.balken((1.5, -1.0, 0), (1.12, -.75, 1.4), .06, balken())
-    b.balken((1.72, -.85, 0), (1.3, -.62, 1.4), .06, balken())
-    for i in range(6):
-        t = (i + .5) / 6
-        b.balken((1.5 - .38 * t, -1 + .25 * t, 1.4 * t), (1.72 - .42 * t, -.85 + .23 * t, 1.4 * t), .045, balken())
-    stapel(b, -.9, -1.5, 2, .5)
+        b.balken((-1.2, y, 1.66), (1.2, y, 1.66), .15, "brett")
+    b.balken((-1.0, -.86, .3), (0, -.86, 1.5), .1, "brett2")
+    for i in range(5):                            # Leiter
+        t = (i + .6) / 5.5
+        b.balken((.75, -1.45 + .55 * t, 1.75 * t), (1.15, -1.45 + .55 * t, 1.75 * t), .07, "korn")
+    for x in (.75, 1.15):
+        b.balken((x, -1.45, 0), (x, -.9, 1.85), .08, "korn")
+    b.kasten((.2, .1, 1.76), (.9, .5, .06), "putz", drehz(.2))        # Bauplan
+    b.kasten((.2, .1, 1.8), (.5, .06, .02), "dach_blau", drehz(.2), merkmal=OHNE_LINIE)
+    stapel(b, -1.0, -1.35, 2, .4, .16)
     b.objekt(ort)
 
 
 def wohnhaus(i):
-    deck = (ziegel, stroh, schiefer)[i]
-    return lambda ort: haus(f"wohnhaus{i}", 2.1, 1.6, 1.0, 1.1, deck(), saat=40 + i).objekt(ort, (.2, -.25, .3)[i])
+    deck, wand = (("dach_blau", "putz"), ("dach_gelb", "#ffe0d0"), ("dach_rot", "#e8f0dc"))[i]
+    return lambda ort: haus(f"wohnhaus{i}", 1.95, 1.4, 1.4, 1.1, deck, wand, saat=40 + i, schlotx=(-.5, .5, -.4)[i]).objekt(ort, (.3, -.45, .35)[i])
 
 
-if teil in ("gebaeude", "ausschneiden"):
-    namen = ["holzfaeller", "steinbruch", "feld", "baeckerei", "turm", "baustelle", "haus-0", "haus-1", "haus-2"] + [f"muehle-{i}" for i in range(8)]
-    motive = [holzfaeller, steinbruch, feld, baeckerei, wachturm, baustelle] + [wohnhaus(i) for i in range(3)]
-    motive += [lambda ort, i=i: muehle(winkel=i * math.pi / 16).objekt(ort, -.25) for i in range(8)]
-    datei = ziel / "raster-gebaeude.png"
-    if teil == "gebaeude":
-        leeren()
-        bau.winter = WINTER
-        raster(motive, 6, ZB, ZH, LINKS, UNTEN, datei)
-    bild = Image.open(datei).convert("RGBA")
+def ablegen(ziel, name, bilder, px, zelle, bodenpunkt, daten):
+    """Schneidet alle Bilder auf denselben Kasten zu und merkt sich Größe und Bodenpunkt in CSS-Pixeln."""
+    ks = [b.getbbox() for b in bilder]
+    k = (min(q[0] for q in ks), min(q[1] for q in ks), max(q[2] for q in ks), max(q[3] for q in ks))
+    w, h = k[2] - k[0], k[3] - k[1]
+    aus = Image.new("RGBA", (w * len(bilder), h))
+    for i, b in enumerate(bilder):
+        aus.paste(b.crop(k), (i * w, 0))
+    aus.save(ziel / f"{name}.png")
+    fest = bilder[0].getchannel("A").point(lambda a: 255 if a > 245 else 0).getbbox()
+    daten[name] = {"b": round(w / FEIN, 1), "h": round(h / FEIN, 1), "x": round((bodenpunkt[0] - k[0]) / FEIN, 1), "y": round((bodenpunkt[1] - k[1]) / FEIN, 1),
+                   # Ausschnitt ohne Schatten für die Bauleiste
+                   "kern": [round(v / FEIN, 1) for v in (fest[0] - k[0], fest[1] - k[1], fest[2] - fest[0], fest[3] - fest[1])]}
+
+
+if __name__ == "__main__":
+    teil, ziel = sys.argv[1], Path(sys.argv[2])
+    WINTER = bau.winter = "winter" in sys.argv
+    JAHR = "winter" if WINTER else "sommer"
+    if teil in ("gebaeude", "truppen"):
+        ziel = ziel / JAHR
+    ziel.mkdir(parents=True, exist_ok=True)
+    comic.leeren()
+
+if __name__ == "__main__" and teil == "gebaeude":
+    ZB, ZH, LINKS, UNTEN = 7, 6, 2.6, 1.7
+    namen = ["holzfaeller", "steinbruch", "feld", "baeckerei", "turm", "turm-gerda", "baustelle", "haus-0", "haus-1", "haus-2"]
+    motive = [holzfaeller, steinbruch, feld, baeckerei, wachturm, lambda ort: wachturm(ort, LILA), baustelle] + [wohnhaus(i) for i in range(3)]
+    motive += [lambda ort, i=i: muehle(winkel=i * math.pi / 16).objekt(ort, -.22) for i in range(8)]
+    bild = raster(motive, 6, ZB, ZH, LINKS, UNTEN, JAHR, schnee=.8)
     px, daten = FEIN * EINHEIT, {}
-    # Hauch von Umgebungsschatten entfernen, damit die Bilder klein bleiben
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
-
-    def zelle(i):
-        x, y = i % 6 * ZB * px, i // 6 * ZH * px
-        aus = Image.new("RGBA", (round(ZB * px), round(ZH * px)))
-        innen = (50, 110, 500, 435)
-        aus.paste(bild.crop([round(v) for v in (x + innen[0], y + innen[1], x + innen[2], y + innen[3])]), innen[:2])
-        return aus
-
-    def kasten(b, grenze=12):
-        return b.getchannel("A").point(lambda a: 255 if a > grenze else 0).getbbox()
-
-    def ablegen(name, bilder):
-        ks = [kasten(b) for b in bilder]
-        k = (min(q[0] for q in ks), min(q[1] for q in ks), max(q[2] for q in ks), max(q[3] for q in ks))
-        w, h = k[2] - k[0], k[3] - k[1]
-        aus = Image.new("RGBA", (w * len(bilder), h))
-        for i, b in enumerate(bilder):
-            aus.paste(b.crop(k), (i * w, 0))
-        aus.save(ziel / f"{name}.png")
-        fest = kasten(bilder[0], 245)
-        daten[name] = {"b": round(w / FEIN, 1), "h": round(h / FEIN, 1), "x": round((LINKS * px - k[0]) / FEIN, 1), "y": round(((ZH - UNTEN) * px - k[1]) / FEIN, 1),
-                       # Ausschnitt ohne Schatten für die Bauleiste
-                       "kern": [round(v / FEIN, 1) for v in (fest[0] - k[0], fest[1] - k[1], fest[2] - fest[0], fest[3] - fest[1])]}
-
-    for i, n in enumerate(namen[:10]):
-        ablegen(n, [zelle(i)])
-    ablegen("muehle", [zelle(10 + i) for i in range(8)])
-    # Die Maße gelten für beide Jahreszeiten getrennt.
+    zelle = lambda i: bild.crop([round(v * px) for v in (i % 6 * ZB, i // 6 * ZH, (i % 6 + 1) * ZB, (i // 6 + 1) * ZH)])
+    punkt = (LINKS * px, (ZH - UNTEN) * px)
+    # Beide Türme liegen im selben Kasten, damit sie beim Erobern nicht springen.
+    for i, n in enumerate(namen):
+        ablegen(ziel, n, [zelle(i)], px, (ZB, ZH), punkt, daten)
+    assert daten["turm"] == daten.pop("turm-gerda")
+    ablegen(ziel, "muehle", [zelle(10 + i) for i in range(8)], px, (ZB, ZH), punkt, daten)
     js = Path(__file__).parent.parent / "js" / "bilder.js"
     alle = json.loads(re.search(r"= ({.*});", js.read_text())[1]) if js.exists() else {}
-    alle = {j: alle.get(j, {}) for j in ("sommer", "winter")} | {ziel.name: daten}
-    text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n"
-    js.write_text(text)
+    alle = {j: alle.get(j, {}) for j in ("sommer", "winter")} | {JAHR: daten}
+    js.write_text("// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n")
 
-GERDA = "#33501f"
-WURF = "schnee" if WINTER else "schwamm"
-arten = {"tiere": (("biber", biber), ("maulwurf", maulwurf), ("hamster", hamster), ("eule", eule), ("gans", lambda p: gans(phase=p))),
-         "gegner": (("wache", widder), ("wache-gerda", lambda p: widder(p, GERDA)),
-                    ("werfer", lambda p: eichhoernchen(p, wurf=WURF)), ("werfer-gerda", lambda p: eichhoernchen(p, GERDA, WURF)))}
-
-
-def weich_auslaufen(bild, von, auf, spalten=8, rand=20):
-    """Schneidet Zellen der Breite von auf die Breite auf (in Einheiten) und blendet den rechten Rand aus."""
-    alt, neu = round(von * FEIN * EINHEIT), round(auf * FEIN * EINHEIT)
-    aus = Image.new("RGBA", (spalten * neu, bild.height))
-    blende = Image.new("L", (neu, 1))
-    blende.putdata([min(255, round((neu - 1 - x) / rand * 255)) for x in range(neu)])
-    blende = blende.resize((neu, bild.height))
-    for i in range(spalten):
-        z = bild.crop((i * alt, 0, i * alt + neu, bild.height))
-        z.putalpha(ImageChops.multiply(z.getchannel("A"), blende))
-        aus.paste(z, (i * neu, 0))
-    return aus
-
-
-if teil in arten:
-    # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), Zelle 2 x 1,6 Einheiten
-    for name, bauen in arten[teil]:
-        leeren()
-        bau._mat.clear()
+if __name__ == "__main__" and teil in ("tiere", "truppen"):
+    import tiere
+    # 8 Richtungen (Spalten, ab Osten gegen den Uhrzeigersinn) mal 4 Schritte (Zeilen), siehe ZB und ZH in js/figuren.js
+    wurf = "schnee" if WINTER else "schwamm"
+    arten = {"biber": tiere.biber, "maulwurf": tiere.maulwurf, "hamster": tiere.hamster, "eule": tiere.eule, "gans": tiere.gans} if teil == "tiere" else {
+        "wache": tiere.widder, "wache-gerda": lambda p: tiere.widder(p, ton=LILA),
+        "werfer": lambda p: tiere.eichhoernchen(p, wurf=wurf), "werfer-gerda": lambda p: tiere.eichhoernchen(p, ton=LILA, wurf=wurf)}
+    nur = [a[4:] for a in sys.argv if a.startswith("nur=")]
+    for name, bauen in arten.items():
+        if nur and name not in nur:
+            continue
+        comic.leeren()
         motive = []
         for schritt in range(4):
-            netz = bauen(schritt * math.pi / 2).netz(glatt=True)
-            hoch = 1.0 if name == "eule" else .94 if name.startswith("werfer") else 1.15
-            motive += [lambda ort, n=netz, r=r, h=hoch: setze(n, ort, r * math.pi / 4, h) for r in range(8)]
-        datei = ziel / f"tier-{name}.png"
-        if teil == "tiere":
-            raster(motive, 8, 2, 1.6, .95, .55, datei)
-        else:                       # Truppen werfen lange Schatten: mit Abstand rendern, Zellen zuschneiden, Schatten rechts weich auslaufen lassen
-            weich_auslaufen(raster(motive, 8, 3, 1.6, .95, .55, datei), 3, 2).save(datei)
+            netz = bauen(schritt * math.pi / 2).netz()
+            motive += [lambda ort, n=netz, r=r: setze(n, ort, r * math.pi / 4, GROESSE.get(name, 1)) for r in range(8)]
+        raster(motive, 8, *ZELLE, JAHR, fein=1.75, strich=1.05).save(ziel / f"tier-{name}.png")
 
 
-# ---------- Rohstoffsymbole und Banner für Ausbauten ----------
+def portraet(b, drehung, jahr="sommer", breite=2.3, hoehe=2.35, px=150, strich=2.3):
+    """Ein Tier groß und fast auf Augenhöhe, ohne Boden."""
+    comic.leeren()
+    b.objekt((0, 0, 0), drehung)
+    d = comic.rohdaten(round(breite * px * MAL), round(hoehe * px * MAL), breite, (0, 0, .98), 80, sonne=(48, 0, -38))
+    return comic.verkleinern(*comic.zeichnen(d, jahr, strich * MAL, strich * .6 * MAL), MAL)
+
+
+if __name__ == "__main__" and teil == "figuren":
+    import tiere
+    # Je Tier drei Haltungen nebeneinander: abwartend, jubelnd, nachdenklich
+    alle = {"biber": tiere.biber, "maulwurf": tiere.maulwurf, "hamster": tiere.hamster, "eule": tiere.eule,
+            "wache": lambda **k: tiere.widder(**k), "werfer": lambda **k: tiere.eichhoernchen(wurf="schwamm", **k)}
+    for name, bauen in alle.items():
+        bilder = [portraet(bauen(phase=.6, pose=p, nick=.06), -math.pi / 2 + w) for p, w in (("steht", .42), ("jubel", .2), ("denkt", .42))]
+        aus = Image.new("RGBA", (sum(b.width for b in bilder), bilder[0].height))
+        for i, b in enumerate(bilder):
+            aus.paste(b, (i * b.width, 0))
+        aus.save(ziel / f"figur-{name}.png")
+    for name in ("gerda", "ferdl", "franzi"):
+        portraet(tiere.nachbar(name), -math.pi / 2 + .35).save(ziel / f"{name}.png")
+
+
+# ---------- Rohstoffe, Banner für Ausbauten, Fahne der eigenen Burg ----------
 def symbol_holz(ort):
     b = Bau("symbol-holz", 5)
-    stapel(b, 0, -.25, 2, .52)
-    b.objekt(ort, -.35)
+    stapel(b, 0, 0, 2, .55, .3)
+    b.objekt(ort, -.6)
 
 
 def symbol_stein(ort):
     b = Bau("symbol-stein", 6)
-    for x, y, z, w in ((-.27, 0, .17, .1), (.27, .03, .17, -.08), (0, .02, .5, .2)):
-        b.kasten((x, y, z), (.5, .42, .32), stein(), Matrix.Rotation(w, 3, "Z"), .15)
-    b.objekt(ort, .15, fase=.03)
+    for x, y, z, w, t in ((-.34, 0, .24, .1, "stein"), (.34, .03, .24, -.08, "hellstein"), (0, .02, .7, .25, "hellstein")):
+        b.kasten((x, y, z), (.62, .5, .46), t, drehz(w))
+    b.objekt(ort, .35)
 
 
 def symbol_brot(ort):
     b = Bau("symbol-brot", 7)
-    laib, schnitt = material("brot", "#a5682a", "#c98d44", korn=12), material("krume", "#dcbc82", "#ecd6a6", korn=9)
-    b.kugel((0, 0, .22), (.56, .32, .27), laib, 14)
-    for x in (-.26, 0, .26):
-        oben = lambda q, y: .23 + .27 * math.sqrt(max(0, 1 - (y / .32) ** 2 - (q / .56) ** 2))
-        ys = [-.24 + k * .06 for k in range(6)]
-        for y, y2 in zip(ys, ys[1:]):
-            b.balken((x + y * .3, y, oben(x, y)), (x + y2 * .3, y2, oben(x, y2)), .06, schnitt)
+    b.kugel((0, 0, .3), (.72, .42, .38), "#e0893a", 18)
+    for x in (-.32, 0, .32):
+        q = [(x + y * .45, y, .3 + .39 * math.sqrt(max(0, 1 - (y / .42) ** 2 - ((x + y * .45) / .72) ** 2))) for y in (-.27, -.2, -.12, -.04, .04, .12)]
+        b.schlauch(q, [.03, .06, .07, .07, .06, .03], "#ffdf9e", 8, OHNE_LINIE)
     b.objekt(ort, .3)
 
 
 def banner(ort):
     b = Bau("banner", 3)
-    tuch = material("tuch", "#a87a1e", "#dcae48", korn=9, bump=.1)
-    b.rohr((0, 0, 0), (0, 0, 2.0), .045, .035, balken(), 9)
-    b.kugel((0, 0, 2.05), (.07, .07, .08), gold(), 9)
-    b.rohr((-.06, -.02, 1.88), (.62, -.02, 1.88), .025, .025, balken(), 8)
-    for i in range(6):              # Stoffbahn in Falten, unten spitz
-        x, z = .07 + i * .1, .95 + abs(i - 2.5) * .09
-        b.kasten((x, -.03 + .03 * math.sin(i * 1.9), (1.86 + z) / 2), (.104, .02, 1.86 - z), tuch, Matrix.Rotation(.25 * math.cos(i * 1.9), 3, "Z"), .05)
-    for z in (1.42, 1.58):          # Winkel als Zeichen des Ausbaus
-        for s in (-1, 1):
-            b.balken((.32 + s * .2, -.085, z - .1), (.32, -.085, z + .04), .045, material("rot", "#7d2418", "#97301f"))
-    for i in range(6):
-        w = i * math.tau / 6
-        b.kasten((math.cos(w) * .12, math.sin(w) * .12, .06), (.13, .11, .12), stein(), Matrix.Rotation(w, 3, "Z"), .2)
+    b.rohr((0, 0, 0), (0, 0, 2.1), .06, .05, "balken", 12)
+    b.kugel((0, 0, 2.15), .1, "dach_rot", 9)
+    b.rohr((-.08, -.03, 1.95), (.78, -.03, 1.95), .04, .04, "balken", 10)
+    b.teil([(.08, -.06, 1.92), (.74, -.06, 1.92), (.74, -.06, 1.0), (.41, -.06, 1.24), (.08, -.06, 1.0)], [(0, 4, 3, 2, 1)], "gold", GLUT)
+    stern = [(.41 + math.sin(i * math.pi / 5) * (.23 if i % 2 == 0 else .1), -.08, 1.56 + math.cos(i * math.pi / 5) * (.25 if i % 2 == 0 else .11)) for i in range(10)]
+    b.teil(stern, [tuple(range(10))[::-1]], "dach_rot", GLUT)
+    b.kasten((0, 0, .08), (.34, .3, .18), "stein")
     b.objekt(ort)
 
 
-if teil == "beiwerk":
-    leeren()
-    bild = raster([symbol_holz, symbol_stein, symbol_brot, banner], 4, 3, 2.4, .7, .6, ziel / "raster-beiwerk.png")
+if __name__ == "__main__" and teil == "beiwerk":
     px = FEIN * EINHEIT
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else a))
-    for i, name in enumerate(("symbol-holz", "symbol-stein", "symbol-brot", "banner")):
+    bild = raster([symbol_holz, symbol_stein, symbol_brot], 3, 3, 2.4, 1.3, .7, "sommer", strich=2.1)
+    for i, name in enumerate(("holz", "stein", "brot")):
         z = bild.crop((round(i * 3 * px), 0, round((i + 1) * 3 * px), bild.height))
-        if name != "banner":        # Symbole ohne Schatten eng zuschneiden, Banner behält die Zelle
-            z.putalpha(z.getchannel("A").point(lambda a: 0 if a < 200 else a))
-            z = z.crop(z.getbbox())
-        z.save(ziel / f"{name}.png")
-
-if teil == "gegner":                # Gerdas Turm, deckungsgleich mit turm.webp
-    leeren()
-    bau._mat.clear()
-    bau.winter = WINTER
-    bild = raster([lambda ort: wachturm(ort, GERDA)], 1, ZB, ZH, LINKS, UNTEN, ziel / "raster-gegner.png")
-    bild.putalpha(bild.getchannel("A").point(lambda a: 0 if a < 14 else round((a - 14) * 255 / 241)))
-    text = (Path(__file__).parent.parent / "js" / "bilder.js").read_text()
-    m = json.loads(text[text.index("{"):text.rindex("}") + 1])[ziel.name]["turm"]
-    px = FEIN * EINHEIT
-    x, y = round(LINKS * px - m["x"] * FEIN), round((ZH - UNTEN) * px - m["y"] * FEIN)
-    bild.crop((x, y, x + round(m["b"] * FEIN), y + round(m["h"] * FEIN))).save(ziel / "turm-gerda.png")
+        z.putalpha(z.getchannel("A").point(lambda a: 0 if a < 130 else a))
+        z.crop(z.getbbox()).resize([round(v * .8) for v in z.crop(z.getbbox()).size], Image.LANCZOS).save(ziel / f"symbol-{name}.png")
+    comic.leeren()
+    raster([banner], 1, 3, 2.4, .7, .6, "sommer").save(ziel / "banner.png")
+    # Nur die Fahne des Bergfrieds: Nach dem Sieg liegt sie deckungsgleich über Gerdas Fahne auf der Karte.
+    comic.leeren()
+    b = bergfried(ROT)
+    behalten = {f for f in range(len(b.f)) if all(b.v[p][2] > 3.7 and b.farbe[p][:3] == comic.farbe(ROT) for p in b.f[f])}
+    b.f, b.weich = [f for i, f in enumerate(b.f) if i in behalten], [w for i, w in enumerate(b.weich) if i in behalten]
+    b.objekt((2, 1 / COS, 0))
+    d = comic.rohdaten(round(5 * px * MAL), round(6 * px * MAL), 5, (2.5, 3 / COS, 0), NEIGUNG)
+    bild = comic.verkleinern(*comic.zeichnen(d, "sommer", 1.3 * FEIN * MAL, .8 * FEIN * MAL), MAL)
+    k = bild.getbbox()
+    bild.crop(k).save(ziel / "burgfahne.png")
+    print("FAHNE für js/feld.js:", {"b": (k[2] - k[0]) / FEIN, "h": (k[3] - k[1]) / FEIN, "x": (2 * px - k[0]) / FEIN, "y": (5 * px - k[1]) / FEIN})

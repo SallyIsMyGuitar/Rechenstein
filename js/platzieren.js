@@ -4,8 +4,10 @@ import { GELAENDE } from "./gelaende.js";
 import { eignung, hindernis, naechsterOrt, empfehlung, ertrag, turmguete } from "./bauland.js";
 import { weich } from "./gebiet.js";
 
-const FARBEN = [[186, 52, 34], [232, 184, 60], [104, 188, 70]];   // schlecht, mittel, gut
-const DECKUNG = 0.52;
+const FARBEN = [[255, 84, 66], [255, 214, 61], [18, 178, 110]];   // schlecht, mittel, gut
+const DECKUNG = 0.74;
+const FEIN = 5;               // Bildpunkte der Farbfläche je Geländezelle
+const STUFEN = 5;             // Farbflächen mit klaren Rändern statt Verlauf
 
 function farbe(wert) {
   const t = weich(0.2, 1, wert) * 2, i = Math.min(1, Math.floor(t));
@@ -17,8 +19,8 @@ export function platzieren(spiel) {
   const { ebene, blick } = spiel;
   const flaeche = document.createElement("canvas");
   flaeche.className = "eignung";
-  flaeche.width = GELAENDE.spalten;
-  flaeche.height = GELAENDE.zeilen;
+  flaeche.width = GELAENDE.spalten * FEIN;
+  flaeche.height = GELAENDE.zeilen * FEIN;
   flaeche.hidden = true;
   spiel.boden.after(flaeche);
   const stift = flaeche.getContext("2d");
@@ -31,9 +33,25 @@ export function platzieren(spiel) {
 
   function malen() {
     const bild = stift.createImageData(flaeche.width, flaeche.height);
-    zellen.forEach((z, n) => {
-      if (z) bild.data.set([...farbe(z.wert), 255 * DECKUNG * weich(0.05, 0.7, z.land)], n * 4);
-    });
+    // Zwischen den Mittelpunkten der Zellen wird gemittelt, das gibt runde Ränder.
+    const { spalten, zeilen } = GELAENDE, palette = Array.from({ length: STUFEN }, (_, i) => farbe(0.2 + 0.8 * i / (STUFEN - 1)));
+    for (let y = 0; y < flaeche.height; y++) for (let x = 0; x < flaeche.width; x++) {
+      const u = (x + 0.5) / FEIN - 0.5, v = (y + 0.5) / FEIN - 0.5, i = Math.floor(u), j = Math.floor(v);
+      let da = 0, wert = 0, land = 0;
+      for (let k = 0; k < 4; k++) {
+        const a = i + (k & 1), b = j + (k >> 1), z = a >= 0 && b >= 0 && a < spalten && b < zeilen && zellen[b * spalten + a];
+        if (!z) continue;
+        const g = (k & 1 ? u - i : 1 - u + i) * (k >> 1 ? v - j : 1 - v + j);
+        da += g;
+        wert += g * z.wert;
+        land += g * z.land;
+      }
+      if (da < 0.5 || land / da < 0.12) continue;
+      const stufe = Math.max(0, Math.min(STUFEN - 1, Math.round((wert / da - 0.2) / 0.8 * (STUFEN - 1))));
+      const n = (y * flaeche.width + x) * 4;
+      [bild.data[n], bild.data[n + 1], bild.data[n + 2]] = palette[stufe];
+      bild.data[n + 3] = 255 * DECKUNG * (land / da < 0.3 ? 0.6 : 1);
+    }
     stift.putImageData(bild, 0, 0);
   }
 

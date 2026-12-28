@@ -1,5 +1,8 @@
+import { hintergrund } from "./bildquelle.js";
+
 // Laufende Tiere. Jedes Bild enthält 8 Richtungen (ab Osten gegen den Uhrzeigersinn) mal 4 Schritte.
-const ZB = 88, ZH = 70.4, FUSS_X = 41.8, FUSS_Y = 46.2;
+// Zellgröße und Bodenpunkt in CSS-Pixeln, siehe ZELLE in werkzeuge/figuren.py
+const ZB = 110, ZH = 105.6, FUSS_X = 50.6, FUSS_Y = 74.8;
 const STAUCHUNG = 0.669;   // Tiefe wirkt in der Schrägansicht kürzer
 
 const figuren = new Set();
@@ -7,7 +10,7 @@ const figuren = new Set();
 export function figur(ebene, art, { tempo = 26, flughoehe = 0, ordner = "grafik" } = {}) {
   const el = document.createElement("div");
   el.className = "figur";
-  el.style.backgroundImage = `url("${ordner}/tier-${art}.webp")`;
+  el.style.backgroundImage = hintergrund(`${ordner}/tier-${art}.webp`);
   ebene.append(el);
   const f = {
     el, tempo, flughoehe, x: 0, y: 0, ziel: [], pause: 0, strecke: 0, bild: "", fertig: null,

@@ -1,6 +1,7 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
 import { JAHRESZEITEN, jahreszeitHeute, jahreszeitLesen } from "./jahreszeit.js";
 import { laden, speichern } from "./speicher.js";
+import { wetter } from "./wetter.js";
 import { einfuehrung } from "./einfuehrung.js";
 
 const STUFEN = [
@@ -58,10 +59,9 @@ function option(name, wert, gewaehlt, inhalt, klasse) {
   return label;
 }
 
-function wappen(datei) {
-  const bild = element("img");
-  bild.src = `grafik/${datei}.webp`;
-  bild.alt = "";
+function portraet(datei) {
+  const bild = element("span", "portraet");
+  bild.style.backgroundImage = `url("grafik/${datei}.webp")`;
   return bild;
 }
 
@@ -69,8 +69,8 @@ function zeichneFest() {
   el("klassen").append(
     ...KLASSEN.map((k) =>
       option("klasse", k, k === wahl.klasse,
-        [wappen(`klasse-${k}`), element("span", "wappen-text", `Klasse ${k}`)],
-        "wappen")),
+        [element("span", "", "Klasse"), element("strong", "", k)],
+        "klasse")),
   );
   el("gruppen").append(
     ...GRUPPEN.map((g) => option("gruppe", g, g === wahl.gruppe, [`WPFG ${g}`], "gruppe")),
@@ -87,7 +87,7 @@ function zeichneFest() {
   );
   el("gegner").append(
     ...GEGNER.map((g) => {
-      const inhalt = [wappen(g.id), element("span", "gegner-name", g.name)];
+      const inhalt = [portraet(g.id), element("span", "", g.kurz)];
       if (!g.fertig) inhalt.push(element("span", "in-arbeit", "In Arbeit"));
       return option("gegner", g.id, g.id === wahl.gegner, inhalt, "gegner");
     }),
@@ -123,9 +123,16 @@ function nachricht() {
   }[wahl.stufe];
 }
 
+let jahreszeitJetzt = "";
 function aktualisieren() {
   el("nachricht").textContent = nachricht();
-  el("tal").src = `grafik/${wahl.jahreszeit}/tal.jpg`;
+  if (jahreszeitJetzt !== wahl.jahreszeit) {
+    jahreszeitJetzt = wahl.jahreszeit;
+    el("tal").src = `grafik/${wahl.jahreszeit}/titelbild.webp`;
+    document.body.classList.remove(...Object.keys(JAHRESZEITEN));
+    document.body.classList.add(wahl.jahreszeit);
+    wetter(el("wetter"), wahl.jahreszeit);
+  }
   el("start").disabled = !(thema().fertig && gegner().fertig);
   speichern("menue", wahl);
 }

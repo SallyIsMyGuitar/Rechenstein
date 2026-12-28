@@ -5,6 +5,7 @@ import { MASSE } from "./bilder.js";
 import { GEBAEUDE } from "./gebaeude.js";
 import { ARTEN } from "./truppen.js";
 import { laden, speichern } from "./speicher.js";
+import { hintergrund } from "./bildquelle.js";
 
 function element(tag, klasse, ...inhalt) {
   const e = document.createElement(tag);
@@ -21,23 +22,23 @@ const pfeil = () => {
 const mitText = (bild, name, text) => element("figure", "", bild, element("figcaption", "", element("strong", "", name), text));
 
 // Die Bilder des Spiels, auf das Gebäude zugeschnitten
-function gebaeude(jahreszeit, typ, datei = typ) {
-  const m = MASSE[jahreszeit][typ], [x, y, b, h] = m.kern, s = 104 / Math.max(h, b * 0.8), bild = element("span", "einf-bild");
+function gebaeude(jahreszeit, typ, datei = typ, gross = typ === "turm") {
+  const m = MASSE[jahreszeit][typ], [x, y, b, h] = m.kern, s = (gross ? 168 : 116) / Math.max(h, b * 0.8), bild = element("span", "einf-bild");
   Object.assign(bild.style, {
-    width: `${b * s}px`, height: `${h * s}px`, backgroundImage: `url("grafik/${jahreszeit}/${datei}.webp")`,
+    width: `${b * s}px`, height: `${h * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/${datei}.webp`),
     backgroundSize: `${m.b * s * (typ === "muehle" ? 8 : 1)}px ${m.h * s}px`, backgroundPosition: `${-x * s}px ${-y * s}px`,
   });
   return bild;
 }
-function einheit(jahreszeit, art) {
-  const bild = element("span", "einf-bild einf-tier");
-  bild.style.backgroundImage = `url("grafik/${jahreszeit}/tier-${art}.webp")`;
+function einheit(art) {
+  const bild = element("span", "tier einf-tier");
+  bild.style.backgroundImage = hintergrund(`grafik/figur-${art}.webp`);
   return bild;
 }
 // Gerdas Burg steht auf der rechten oberen Kachel der Karte.
 function burg(jahreszeit) {
-  const bild = element("span", "einf-bild einf-burg"), s = 0.72, kb = KARTE.breite / 3 * s, kh = KARTE.hoehe / 2 * s, [x, y] = KARTE.gerda.map((n) => n * s);
-  Object.assign(bild.style, { backgroundImage: `url("grafik/${jahreszeit}/karte-2.jpg")`, backgroundSize: `${kb}px ${kh}px`, backgroundPosition: `${180 - (x - 2 * kb)}px ${138 - y}px` });
+  const bild = element("span", "einf-bild einf-burg"), s = 1, kb = KARTE.breite / 3 * s, kh = KARTE.hoehe / 2 * s, [x, y] = KARTE.gerda.map((n) => n * s);
+  Object.assign(bild.style, { backgroundImage: hintergrund(`grafik/${jahreszeit}/karte-2.webp`), backgroundSize: `${kb}px ${kh}px`, backgroundPosition: `${560 - (x - 2 * kb)}px ${182 - y}px` });
   return bild;
 }
 
@@ -68,7 +69,7 @@ const SEITEN = [
     titel: "Truppen ausbilden",
     bilder: (j) => [
       mitText(gebaeude(j, "turm"), GEBAEUDE.turm.name, "bildet aus"), pfeil(),
-      ...Object.entries(ARTEN).map(([art, a]) => mitText(einheit(j, art), a.name, a.klasse)),
+      ...Object.entries(ARTEN).map(([art, a]) => mitText(einheit(art), a.name, a.klasse)),
     ],
     text: [
       "Baue einen Turm und tippe ihn an. Dort bildest du Widder für den Nahkampf und Eichhörnchen für den Fernkampf aus. Gemischte Truppen ergänzen sich gut.",
@@ -90,7 +91,7 @@ const SEITEN = [
 
 // geoeffnet(), geschlossen(): zum Anhalten des Spiels. jahreszeit(): bestimmt die Bilder.
 export function einfuehrung({ jahreszeit, geoeffnet, geschlossen }) {
-  const fenster = element("dialog", "einfuehrung"), titel = element("h2"), stand = element("p", "einf-stand"), blatt = element("section", "blatt");
+  const fenster = element("dialog", "einfuehrung"), titel = element("h2", "kasten"), stand = element("p", "einf-stand"), blatt = element("section", "blatt");
   const knopf = (text, klasse, tun) => {
     const k = element("button", klasse, text);
     k.type = "button";
