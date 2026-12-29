@@ -787,7 +787,8 @@ if (partie?.wahl) {
   el("boden").append(...Array.from({ length: 6 }, (_, i) => Object.assign(new Image(), { src: quelle(`${ORDNER}/karte-${i}.webp`), alt: "", draggable: false })));
   const blick = ansicht(el("ansicht"), el("welt"), KARTE.breite, KARTE.hoehe,
     { oben: 0, unten: () => el("leiste").offsetHeight - 14 });
-  blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10, 0.92);
+  blick.zentrieren(KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 130, 0.92);
+  bild("burg-eigen", KARTE.burg);
   for (const bau of bauten.values()) {
     knopfZeigen(bau);
     gebaeudeZeigen(bau, false);
@@ -828,7 +829,7 @@ if (partie?.wahl) {
   el("trupptafel-nein").addEventListener("click", () => { truppe.waehlen(null); melden(TIPP); });
   // Der Knopf springt vom Dorf zu Gerdas Türmen, weiter zu ihrer Burg und zurück.
   el("grenzknopf").addEventListener("click", () => {
-    const orte = [[KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 10], [GERDATUERME[1].ort[0] - 200, GERDATUERME[1].ort[1]], [GERDABURG.ort[0] - 180, GERDABURG.ort[1]]];
+    const orte = [[KARTE.dorfplatz[0] + 70, KARTE.dorfplatz[1] - 130], [GERDATUERME[1].ort[0] - 200, GERDATUERME[1].ort[1]], [GERDABURG.ort[0] - 180, GERDABURG.ort[1] - 70]];
     const [x] = blick.mitte(), hier = orte.filter((o, i) => i && x > (o[0] + orte[i - 1][0]) / 2).length;
     blick.zentrieren(...orte[(hier + 1) % orte.length], undefined, true);
   });

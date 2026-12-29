@@ -1,6 +1,6 @@
 """Gebäude und Tiere als freigestellte Bilder mit Schatten, passend zu karte.py.
-Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, tiere, beiwerk, truppen, gegner, portraets)
-Gebäude, Truppen und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
+Aufruf: python figuren.py teil zielordner [proben] [winter]   (teil: gebaeude, ausschneiden, burgen, tiere, beiwerk, truppen, gegner, portraets)
+Gebäude, Burgen, Truppen und Gegner gibt es je Jahreszeit, die Bilder landen dann in zielordner/sommer oder zielordner/winter.
 Alle Motive stehen in einem Raster in derselben Szene und werden danach ausgeschnitten."""
 import json
 import math
@@ -14,12 +14,13 @@ from PIL import Image, ImageChops
 
 import bau
 from bau import *
+from burgen import BURGEN, ROT
 from karte import EINHEIT, NEIGUNG
 
 teil, ziel = sys.argv[1], Path(sys.argv[2])
 proben = int(sys.argv[3]) if len(sys.argv) > 3 else 32
 WINTER = "winter" in sys.argv
-if teil in ("gebaeude", "ausschneiden", "truppen", "gegner"):
+if teil in ("gebaeude", "ausschneiden", "burgen", "truppen", "gegner"):
     ziel = ziel / ("winter" if WINTER else "sommer")
     ziel.mkdir(parents=True, exist_ok=True)
 FEIN = 1.5                       # Bildpunkte je CSS-Pixel
@@ -220,6 +221,33 @@ def wohnhaus(i):
     return lambda ort: haus(f"wohnhaus{i}", 2.1, 1.6, 1.0, 1.1, deck(), saat=40 + i).objekt(ort, (.2, -.25, .3)[i])
 
 
+def masse_schreiben(daten):
+    """Ergänzt js/bilder.js. Die Maße gelten für beide Jahreszeiten getrennt."""
+    js = Path(__file__).parent.parent / "js" / "bilder.js"
+    alle = json.loads(re.search(r"= ({.*});", js.read_text())[1]) if js.exists() else {}
+    alle = {j: alle.get(j, {}) for j in ("sommer", "winter")}
+    alle[ziel.name] |= daten
+    js.write_text("// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n")
+
+
+if teil == "burgen":                # die eigene und je Nachbardorf zwei: mit seiner Fahne und nach dem Sieg mit der roten
+    namen = ["burg-eigen"] + [f"burg-{n}{sieg}" for n in BURGEN if n != "eigen" for sieg in ("", "-sieg")]
+    leeren()
+    bau.winter = WINTER
+    motive = [lambda ort, n=n: BURGEN[n.split("-")[1]](*[ROT] * n.endswith("-sieg")).objekt(ort) for n in namen]
+    bb, bh, links, unten, px, daten = 11, 9, 3.2, 1.9, FEIN * EINHEIT, {}
+    bild = raster(motive, 4, bb, bh, links, unten, ziel / "raster-burgen.png")
+    ohne_hauch(bild)
+    if WINTER:
+        bild = schnee_aufhellen(bild)
+    for i, name in enumerate(namen):
+        x, y = round(i % 4 * bb * px), round(i // 4 * bh * px)
+        z = bild.crop((x, y, x + round(bb * px), y + round(bh * px)))
+        k = z.getchannel("A").point(lambda a: 255 if a > 12 else 0).getbbox()
+        z.crop(k).save(ziel / f"{name}.png")
+        daten[name] = {"b": round((k[2] - k[0]) / FEIN, 1), "h": round((k[3] - k[1]) / FEIN, 1), "x": round((links * px - k[0]) / FEIN, 1), "y": round(((bh - unten) * px - k[1]) / FEIN, 1)}
+    masse_schreiben(daten)
+
 if teil in ("gebaeude", "ausschneiden"):
     namen = ["holzfaeller", "steinbruch", "feld", "baeckerei", "turm", "baustelle", "haus-0", "haus-1", "haus-2"] + [f"muehle-{i}" for i in range(8)]
     motive = [holzfaeller, steinbruch, feld, baeckerei, wachturm, baustelle] + [wohnhaus(i) for i in range(3)]
@@ -263,12 +291,7 @@ if teil in ("gebaeude", "ausschneiden"):
     for i, n in enumerate(namen[:9]):
         ablegen(n, [zelle(i)])
     ablegen("muehle", [zelle(9 + i) for i in range(8)])
-    # Die Maße gelten für beide Jahreszeiten getrennt.
-    js = Path(__file__).parent.parent / "js" / "bilder.js"
-    alle = json.loads(re.search(r"= ({.*});", js.read_text())[1]) if js.exists() else {}
-    alle = {j: alle.get(j, {}) for j in ("sommer", "winter")} | {ziel.name: daten}
-    text = "// Erzeugt von werkzeuge/figuren.py. b, h: Größe in CSS-Pixeln, x, y: Bodenpunkt im Bild.\nexport const MASSE = " + json.dumps(alle, separators=(",", ":")) + ";\n"
-    js.write_text(text)
+    masse_schreiben(daten)
 
 DOERFER = {"gerda": "#2f7d2a", "ferdl": "#1f66b0", "franzi": "#e8960c"}    # Farben der Nachbardörfer, siehe js/nachbarn.js
 DOERFER = {n: f for n, f in DOERFER.items() if n in sys.argv} or DOERFER    # Namen im Aufruf wählen einzelne Dörfer aus
