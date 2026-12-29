@@ -1,6 +1,6 @@
 // Übersicht aller Aufgabentypen für Lehrkräfte.
 import { GRUPPEN } from "./lehrplan.js";
-import { SPIELBAR, typenVon } from "./aufgaben/themen.js";
+import { spielbar, typenVon } from "./aufgaben/themen.js";
 import { stellen } from "./aufgaben/stellen.js";
 import { zahl } from "./aufgaben/satz.js";
 
@@ -26,8 +26,15 @@ function zeigen() {
   el("typen").innerHTML = Object.entries(typenVon(el("lernbereich").value, el("gruppe").value)).map(([ort, typ]) =>
     `<h2>${typ.titel}<span>${ORTE[ort]}</span></h2><div class="stufen">${[1, 2, 3].map((s) => blatt(typ, s)).join("")}</div>`).join("");
 }
-el("lernbereich").append(...SPIELBAR.map((t) => new Option(t)));
+// Die Gruppen haben verschiedene Lernbereiche, der gewählte bleibt möglichst stehen.
+function bereiche() {
+  const titel = spielbar(el("gruppe").value), bisher = el("lernbereich").value;
+  el("lernbereich").replaceChildren(...titel.map((t) => new Option(t)));
+  if (titel.includes(bisher)) el("lernbereich").value = bisher;
+}
 el("gruppe").append(...GRUPPEN.map((g) => new Option(g)));
-for (const id of ["lernbereich", "gruppe"]) el(id).addEventListener("change", zeigen);
+bereiche();
+el("lernbereich").addEventListener("change", zeigen);
+el("gruppe").addEventListener("change", () => { bereiche(); zeigen(); });
 el("neu").addEventListener("click", zeigen);
 zeigen();

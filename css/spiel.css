@@ -403,7 +403,8 @@ button.schild:active { transform: translateY(2px); }
 .aufgabe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .aufgabe-mitte:has(.aufgabe-wahl:not(:empty)) + .aufgabe-meldung { margin-top: 12px; }
 /* Vergleichszeichen stehen nebeneinander */
-.aufgabe-wahl:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.aufgabe:not(.mit-bild) .aufgabe-wahl:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.antwort .zeichnung { height: 128px; }
 .luecke { display: inline-block; min-width: 1.7em; margin: 0 .2em; border: 2px dashed rgb(80 50 18 / .6); border-radius: 5px; text-align: center; }
 .aufgabe-wahl:empty { display: none; }
 .antwort { min-height: 62px; padding: 8px; border: 2px solid rgb(80 50 18 / .6); border-radius: 4px; background: #fffaea; color: var(--tinte); font-size: 24px; font-weight: 700; cursor: pointer; }

@@ -1,5 +1,5 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
-import { SPIELBAR, stufentext } from "./aufgaben/themen.js";
+import { stufentext } from "./aufgaben/themen.js";
 import { JAHRESZEITEN, jahreszeitLesen } from "./jahreszeit.js";
 import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
@@ -106,13 +106,8 @@ function zeichneThemen() {
   el("themen").scrollTop = 0;
 }
 
-const THEMENLISTE = SPIELBAR.map((t) => `„${t}“`).join(" und ");
 function nachricht() {
-  if (!thema().fertig) {
-    return wahl.klasse === 7
-      ? `„${thema().titel}“ ist noch in Arbeit. Spielbar sind ${THEMENLISTE}.`
-      : `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar sind ${THEMENLISTE} in Klasse 7.`;
-  }
+  if (!thema().fertig) return `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar sind alle Lernbereiche der Klasse 7.`;
   return `${stufentext(thema().titel, wahl.stufe)} ${NACHBARN[wahl.gegner].art}`;
 }
 

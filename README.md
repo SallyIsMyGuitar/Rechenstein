@@ -8,14 +8,29 @@ Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Part
 
 ## Stand
 
-- Spielbar sind in Klasse 7 die Lernbereiche Potenzen und Parallelverschiebung, für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen.
-- Bei der Parallelverschiebung unterscheiden sich die Gruppen: Vektoraddition, Fünfecke und Winkelsummen im Vieleck gibt es nur in WPFG I.
+- Spielbar sind alle Lernbereiche der Klasse 7 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern:
+
+  | Lernbereich | WPFG I | WPFG II/III |
+  | --- | --- | --- |
+  | Potenzen | 7.1 | 7.1 |
+  | Parallelverschiebung | 7.2 | 7.2 |
+  | Dreiecke | 7.3 | nicht in Klasse 7 |
+  | Raumgeometrie | 7.4 | nicht in Klasse 7 |
+  | Geometrische Ortslinien und Ortsbereiche | 7.5 | 7.3 |
+  | Terme, Gleichungen und Ungleichungen | 7.6 | 7.4 |
+  | Proportionalitäten | 7.7 | 7.5 |
+  | Auswertung von Daten | 7.8 | 7.6 |
+
+- Unterschiede zwischen den Gruppen im selben Lernbereich, sonst sind die Aufgabentypen gleich:
+  - Parallelverschiebung: Vektoraddition, Fünfecke und Winkelsummen im Vieleck gibt es nur in WPFG I.
+  - Ortslinien: Tangenten von einem Punkt außerhalb, Schwerpunkt und Verknüpfungen mit ∧ und ∨ gibt es nur in WPFG I. In WPFG II/III kommen dafür Winkel an Sehne und Tangente und Bedingungen mit „und zugleich“.
+- Zeichnen mit Zirkel und Geodreieck und frei formulierte Begründungen kann das Spiel nicht prüfen. Dafür gibt es Aufgaben zum Antippen, zum Auswählen von Konstruktionsschritten und zum Ergänzen von Beweisen. Das Konstruieren selbst gehört ins Heft.
 - Es gibt je Lernbereich neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
 - Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
   - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
   - **Freche Franzi** (Orange) überfällt früh und oft, meist mit Eichhörnchen. Ihre Burg ist schwächer bewacht.
-- Alle anderen Lernbereiche zeigt das Menü mit dem Hinweis „In Arbeit“.
+- Die Lernbereiche der Klassen 8 bis 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
 - Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Der Winter ist im Menü derzeit ausgegraut, weil Felder, Mühle und Brot nicht zum Schnee passen (`gesperrt` in `js/jahreszeit.js`).
 
 Lehrkräfte finden unter `aufgaben.html` alle Aufgabentypen mit Lösungen, Tipps und Hinweisen zu typischen Fehlern.
@@ -62,7 +77,10 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 **Lernen**
 - `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
 - `js/aufgaben/themen.js`: ordnet Lernbereichen ihre Aufgabentypen zu; neue Themen hier eintragen
-- `js/aufgaben/potenzen.js`, `parallelverschiebung.js`: Aufgabenvorlagen; `zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG; `stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche und Vektoren
+- `js/aufgaben/potenzen.js`, `parallelverschiebung.js`, `dreiecke.js`, `raumgeometrie.js`, `ortslinien.js`, `terme.js`, `proportionalitaeten.js`, `daten.js`: Aufgabenvorlagen je Lernbereich. Der Aufbau einer Vorlage steht am Anfang von `potenzen.js`
+- `js/aufgaben/vorlagen.js`: gemeinsame Bausteine wie Auswahlaufgaben, Wertetabellen und das Zusammensetzen der neun Aufgabentypen
+- `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche, Vektoren und Streckenlängen
+- `js/aufgaben/zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG, `skizze.js` Zahlengeraden, Diagramme, Kreise, Dreiecke und Körper
 - `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tipps und Prüfung
 - `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben, Empfehlung
 - `js/uebersicht.js`: Seite für Lehrkräfte
