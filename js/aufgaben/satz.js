@@ -22,3 +22,11 @@ export const bruch = (zaehler, nenner) =>
 export const inKlammern = (zaehler, nenner) =>
   `<span class="hoehe">(</span>${bruch(zaehler, nenner)}<span class="hoehe">)</span>`;
 export const zehner = (zahlwert, exponent) => `${text(zahlwert)} · ${hoch("10", exponent)}`;
+
+// ---------- Geometrie ----------
+export const punkt = (name, x, y) => `<span class="ganz">${name}(${text(x)}<i class="strich">|</i>${text(y)})</span>`;
+export const vek = (x, y) => `<span class="vek"><span>${text(x)}</span><span>${text(y)}</span></span>`;
+export const pfeil = (name) => `<span class="mit-pfeil">${name}</span>`;
+export const determinante = (ax, bx, ay, by) =>
+  `<span class="determinante">${[ax, bx, ay, by].map((n) => `<span>${text(n)}</span>`).join("")}</span>`;
+export const angabe = (...teile) => `<span class="angabe">${teile.map((t) => `<span class="ganz">${t}</span>`).join("")}</span>`;

@@ -14,6 +14,9 @@
   <link rel="stylesheet" href="css/einfuehrung.css?v=2026.12.29-d">
   <link rel="modulepreload" href="js/aufgabe.js?v=2026.12.29-d">
   <link rel="modulepreload" href="js/aufgaben/potenzen.js?v=2026.12.29-d">
+  <link rel="modulepreload" href="js/aufgaben/parallelverschiebung.js?v=2026.12.29-d">
+  <link rel="modulepreload" href="js/aufgaben/themen.js?v=2026.12.29-d">
+  <link rel="modulepreload" href="js/aufgaben/zeichnung.js?v=2026.12.29-d">
   <link rel="modulepreload" href="js/aufgaben/satz.js?v=2026.12.29-d">
   <link rel="modulepreload" href="js/aufgaben/stellen.js?v=2026.12.29-d">
   <link rel="modulepreload" href="js/ansicht.js?v=2026.12.29-d">
@@ -148,8 +151,13 @@
     <section class="blatt">
       <p id="aufgabe-auftrag" class="aufgabe-auftrag"></p>
       <p id="aufgabe-frage"></p>
-      <div id="aufgabe-zeilen" class="aufgabe-zeilen"></div>
-      <div id="aufgabe-wahl" class="aufgabe-wahl"></div>
+      <div class="aufgabe-mitte">
+        <div class="aufgabe-antwort">
+          <div id="aufgabe-zeilen" class="aufgabe-zeilen"></div>
+          <div id="aufgabe-wahl" class="aufgabe-wahl"></div>
+        </div>
+        <div id="aufgabe-bild" class="aufgabe-bild"></div>
+      </div>
       <p id="aufgabe-meldung" class="aufgabe-meldung" aria-live="polite"></p>
       <ol id="aufgabe-tipps" class="aufgabe-tipps"></ol>
     </section>

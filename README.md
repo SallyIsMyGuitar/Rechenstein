@@ -8,8 +8,9 @@ Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Part
 
 ## Stand
 
-- Spielbar ist Klasse 7, Lernbereich Potenzen, für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen.
-- Es gibt neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
+- Spielbar sind in Klasse 7 die Lernbereiche Potenzen und Parallelverschiebung, für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen.
+- Bei der Parallelverschiebung unterscheiden sich die Gruppen: Vektoraddition, Fünfecke und Winkelsummen im Vieleck gibt es nur in WPFG I.
+- Es gibt je Lernbereich neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
 - Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
   - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
@@ -60,7 +61,8 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 
 **Lernen**
 - `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
-- `js/aufgaben/potenzen.js`: Aufgabenvorlagen; `stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen und Brüche
+- `js/aufgaben/themen.js`: ordnet Lernbereichen ihre Aufgabentypen zu; neue Themen hier eintragen
+- `js/aufgaben/potenzen.js`, `parallelverschiebung.js`: Aufgabenvorlagen; `zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG; `stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche und Vektoren
 - `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tipps und Prüfung
 - `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben, Empfehlung
 - `js/uebersicht.js`: Seite für Lehrkräfte

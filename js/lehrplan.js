@@ -10,7 +10,7 @@ export const LEHRPLAN = {
   7: {
     "I": [
       { nr: 1, titel: "Potenzen", stunden: 10, fertig: true },
-      { nr: 2, titel: "Parallelverschiebung", stunden: 23 },
+      { nr: 2, titel: "Parallelverschiebung", stunden: 23, fertig: true },
       { nr: 3, titel: "Dreiecke", stunden: 14 },
       { nr: 4, titel: "Raumgeometrie", stunden: 10 },
       { nr: 5, titel: "Geometrische Ortslinien und Ortsbereiche", stunden: 12 },
@@ -20,7 +20,7 @@ export const LEHRPLAN = {
     ],
     "II/III": [
       { nr: 1, titel: "Potenzen", stunden: 10, fertig: true },
-      { nr: 2, titel: "Parallelverschiebung", stunden: 21 },
+      { nr: 2, titel: "Parallelverschiebung", stunden: 21, fertig: true },
       { nr: 3, titel: "Geometrische Ortslinien und Ortsbereiche", stunden: 10 },
       { nr: 4, titel: "Terme, Gleichungen und Ungleichungen", stunden: 22 },
       { nr: 5, titel: "Proportionalitäten", stunden: 12 },
