@@ -1,6 +1,8 @@
 // Aufgabenfenster: Tastenfeld, Prüfung, Tippleiter. Das Thema liefert die Vorlagen.
 import { stellen, pruefen, kennung } from "./aufgaben/stellen.js";
+import { zahl } from "./aufgaben/satz.js";
 import { anhalten } from "./figuren.js";
+import { gitterpunkt, punktSetzen } from "./aufgaben/zeichnung.js";
 import { funken } from "./funken.js";
 
 const el = (id) => document.getElementById(id);
@@ -49,6 +51,8 @@ function zeigen(optionen) {
     k.addEventListener("click", () => zustand === "offen" && auswerten([i], k));
     return k;
   }));
+  el("aufgabe-bild").innerHTML = aufgabe.bild ?? "";
+  fenster.classList.toggle("mit-bild", Boolean(aufgabe.bild));
   el("aufgabe-tipps").replaceChildren();
   fenster.classList.toggle("mit-wahl", Boolean(aufgabe.wahl));
   melden("");
@@ -63,6 +67,11 @@ function auffrischen() {
     f.classList.toggle("aktiv", zustand === "offen" && i === aktiv);
     f.classList.toggle("falsch", falsch.includes(i));
     f.classList.toggle("stimmt", zustand === "geloest");
+  }
+  if (aufgabe.tippen) {
+    const [x, y] = eingaben.map(alsZahl), bild = el("aufgabe-bild").firstElementChild;
+    punktSetzen(bild, x, y);
+    bild.classList.toggle("fertig", zustand !== "offen");
   }
   haupt.textContent = { offen: "Prüfen", neu: "Neue Zahlen", geloest: lauf.knopf }[zustand];
   haupt.hidden = zustand === "offen" && Boolean(aufgabe.wahl);
@@ -182,6 +191,13 @@ felder.addEventListener("click", (e) => {
   const f = e.target.closest(".feld");
   if (!f || zustand !== "offen") return;
   aktiv = Number(f.dataset.feld);
+  auffrischen();
+});
+// Im Gitter setzt ein Tipp den Punkt, die Koordinaten stehen dann in den Feldern.
+el("aufgabe-bild").addEventListener("click", (e) => {
+  if (!aufgabe?.tippen || zustand !== "offen") return;
+  eingaben = gitterpunkt(el("aufgabe-bild").firstElementChild, e.clientX, e.clientY).map(zahl);
+  falsch = [];
   auffrischen();
 });
 el("tasten").addEventListener("click", (e) => {

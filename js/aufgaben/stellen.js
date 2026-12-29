@@ -7,14 +7,15 @@ const stimmt = (a, w) => (a.richtig ? a.richtig(w) : a.loesung.every((_, i) => s
 // vorher: letzte Aufgabe. Es kommen nie dieselben Zahlen, mit gleicheArt bleibt die Aufgabenart erhalten.
 // meiden: zuletzt gestellte Aufgabenarten, sie kommen nur wieder dran, wenn sich keine andere findet.
 // gesperrt: Kennungen von Aufgaben, die nicht noch einmal kommen sollen, solange es andere gibt.
-export const kennung = (a) => [a.frage ?? "", ...a.zeilen, ...(a.wahl ?? []).map((w) => w.html).sort()].join("|");
+// daten steht für die Zahlen einer Zeichnung.
+export const kennung = (a) => [a.frage ?? "", ...a.zeilen, ...(a.wahl ?? []).map((w) => w.html).sort(), ...(a.daten ? [a.daten] : [])].join("|");
 export function stellen(typ, stufe, { vorher = null, gleicheArt = false, meiden = [], gesperrt = [] } = {}) {
   for (let versuch = 0; ; versuch += 1) {
     const a = typ.stufen[stufe]();
     if (!a) continue;
     // Träfe ein typischer Fehler zufällig die Lösung, wären die Zahlen ungeeignet.
     if (!a.wahl && a.fehler.some(([wenn]) => wenn(a.loesung))) continue;
-    if (vorher && a.zeilen.join() === vorher.zeilen.join() && a.frage === vorher.frage) continue;
+    if (vorher && a.zeilen.join() === vorher.zeilen.join() && a.frage === vorher.frage && a.daten === vorher.daten && !(a.wahl && !a.zeilen.length && kennung(a) !== kennung(vorher))) continue;
     if (versuch < 200 && gesperrt.includes(kennung(a))) continue;
     if (versuch < 60 && a.variante && meiden.includes(a.variante)) continue;
     if (vorher && gleicheArt && a.variante !== vorher.variante) continue;

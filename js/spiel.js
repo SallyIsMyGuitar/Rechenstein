@@ -23,7 +23,7 @@ import { ARTEN, amPosten, truppenLesen, truppenSichern } from "./truppen.js";
 import { feld, truppText } from "./feld.js";
 import { aufgabeStellen } from "./aufgabe.js";
 import { einfuehrung } from "./einfuehrung.js";
-import { TYPEN } from "./aufgaben/potenzen.js";
+import { typenZurWahl } from "./aufgaben/themen.js";
 import { lernstandLesen, lernstandZeigen, geloest, summe, uebungstyp, siegel, siegelSetzen } from "./lernstand.js";
 import { laden, speichern } from "./speicher.js";
 
@@ -43,6 +43,7 @@ if (partie?.gerda?.erobert?.kb) {
   speichern("partie", null);
 }
 if (!partie?.wahl) location.replace("index.html");
+const TYPEN = typenZurWahl(partie?.wahl);
 // Dörfer aus der Zeit der festen Bauplätze passen nicht mehr auf die Karte und beginnen neu.
 if (partie?.wahl && !Array.isArray(partie.bauten)) partie = { wahl: partie.wahl, bauten: [] };
 const jahreszeit = jahreszeitLesen(partie?.wahl?.jahreszeit), jahr = JAHRESZEITEN[jahreszeit];

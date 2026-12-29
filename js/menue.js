@@ -1,4 +1,5 @@
 import { KLASSEN, GRUPPEN, lernbereiche } from "./lehrplan.js";
+import { SPIELBAR, stufentext } from "./aufgaben/themen.js";
 import { JAHRESZEITEN, jahreszeitLesen } from "./jahreszeit.js";
 import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
@@ -105,18 +106,14 @@ function zeichneThemen() {
   el("themen").scrollTop = 0;
 }
 
+const THEMENLISTE = SPIELBAR.map((t) => `„${t}“`).join(" und ");
 function nachricht() {
   if (!thema().fertig) {
     return wahl.klasse === 7
-      ? `„${thema().titel}“ ist noch in Arbeit. Spielbar wird zuerst „Potenzen“.`
-      : `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar wird zuerst „Potenzen“ in Klasse 7.`;
+      ? `„${thema().titel}“ ist noch in Arbeit. Spielbar sind ${THEMENLISTE}.`
+      : `Klasse ${wahl.klasse} ist noch in Arbeit. Spielbar sind ${THEMENLISTE} in Klasse 7.`;
   }
-  const inhalt = {
-    1: "Potenzen, leicht: ein Rechenschritt, kleine Exponenten.",
-    2: "Potenzen, mittel: negative Exponenten und Potenzwerte.",
-    3: "Potenzen, schwer: Variablen, Platzhalter und Sachaufgaben.",
-  }[wahl.stufe];
-  return `${inhalt} ${NACHBARN[wahl.gegner].art}`;
+  return `${stufentext(thema().titel, wahl.stufe)} ${NACHBARN[wahl.gegner].art}`;
 }
 
 let jahreszeitJetzt = "";
@@ -136,11 +133,12 @@ function aktualisieren() {
 document.addEventListener("change", (e) => {
   const { name, value } = e.target;
   if (!(name in wahl)) return;
+  const bisher = thema().titel;
   wahl[name] = typeof STANDARD[name] === "number" ? Number(value) : value;
   if (name === "klasse" || name === "gruppe") {
-    // Beim Wechsel zuerst ein spielbares Thema anbieten, sonst das erste der Liste.
+    // Beim Wechsel bleibt das Thema, wenn es dort spielbar ist. Sonst kommt das erste spielbare oder das erste der Liste.
     const liste = lernbereiche(wahl.klasse, wahl.gruppe);
-    wahl.thema = (liste.find((t) => t.fertig) ?? liste[0]).nr;
+    wahl.thema = (liste.find((t) => t.fertig && t.titel === bisher) ?? liste.find((t) => t.fertig) ?? liste[0]).nr;
     zeichneThemen();
   }
   aktualisieren();

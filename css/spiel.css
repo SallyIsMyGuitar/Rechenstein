@@ -365,6 +365,17 @@ button.schild:active { transform: translateY(2px); }
 .aufgabe-zeilen { display: grid; gap: 14px; margin: 18px 0; }
 .aufgabe-zeilen p { font-size: 31px; font-weight: 700; line-height: 1.5; }
 .aufgabe-tipps .bruch { font-size: .88em; }
+.aufgabe-tipps li:has(.vek, .determinante, .bruch) { line-height: 1.9; }
+.klein { font-size: .8em; }
+/* Mit Zeichnung stehen Felder oder Antworten links und das Bild rechts */
+.mit-bild .aufgabe-mitte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 348px); gap: 16px; align-items: center; margin: 10px 0 12px; }
+.mit-bild .aufgabe-zeilen { margin: 0; }
+.mit-bild .aufgabe-zeilen:not(:empty) + .aufgabe-wahl { margin-top: 12px; }
+.mit-bild .aufgabe-wahl { grid-template-columns: 1fr; gap: 10px; }
+.mit-bild .antwort { min-height: 54px; font-size: 20px; line-height: 1.2; }
+.aufgabe-bild:empty { display: none; }
+.tippbar { cursor: pointer; touch-action: manipulation; }
+.tippbar.fertig { cursor: default; }
 
 .feld {
   min-width: 1.75em;
@@ -390,7 +401,7 @@ button.schild:active { transform: translateY(2px); }
 .leer { display: inline-block; width: .8em; height: .8em; border: 2px solid; vertical-align: -.08em; }
 
 .aufgabe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.aufgabe-wahl:not(:empty) + .aufgabe-meldung { margin-top: 12px; }
+.aufgabe-mitte:has(.aufgabe-wahl:not(:empty)) + .aufgabe-meldung { margin-top: 12px; }
 /* Vergleichszeichen stehen nebeneinander */
 .aufgabe-wahl:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
 .luecke { display: inline-block; min-width: 1.7em; margin: 0 .2em; border: 2px dashed rgb(80 50 18 / .6); border-radius: 5px; text-align: center; }
