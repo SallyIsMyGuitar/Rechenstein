@@ -1,4 +1,4 @@
-"""Spielkarte ohne Gebäude und die Maße dazu.
+"""Spielkarte ohne Gebäude und Burgen und die Maße dazu.
 Aufruf: python karte.py ziel.png [breite] [proben] [winter]   schreibt auch ../js/karte.js
 Ohne Argumente werden nur die Maße geschrieben."""
 import json
@@ -58,6 +58,12 @@ FELSEN = [(-30.4, -5.6, 1.1, .9), (8.6, 4.8, 1, .7), (17.6, -13, 1.3, 1), (6.4, 
 WG = {k: glatt(w) for k, w in STRASSEN.items()}
 FLACH = [p for _, p, *_ in PLAETZE.values()] + [p for p, _ in HAEUSER + GERDA] + [BURG, GERDABURG, S] + list(GRENZTUERME.values())
 HOEFE = [p for p, _ in HAEUSER + GERDA] + [BURG, GERDABURG, S] + list(GRENZTUERME.values())
+
+
+
+def im_burghof(x, y, breit, vorn, hinten):
+    """Liegt der Ort in einem Rechteck um eine der beiden Burgen? Die Burgen selbst zeichnet burgen.py."""
+    return np.any([(np.abs(x - a) < breit) & (y > b - vorn) & (y < b + hinten) for a, b in (BURG, GERDABURG)], axis=0)
 
 
 # ---------- Gelände als Felder ----------
@@ -180,7 +186,7 @@ def bewuchs():
         if 0 < min(float(ellipse(w, x, y)) for w in WAELDER) < 1.3 and frei(x, y, 2.4):
             buesche.append((x, y, zufall.uniform(.22, .42)))
     halme = [(x, y) for x, y in ((zufall.uniform(-37, 37), zufall.uniform(-30, 33)) for _ in range(20000)) if frei(x, y, 1.2, .5)]
-    return baeume, felsen, buesche, halme
+    return [[p for p in liste if not im_burghof(p[0], p[1], 3.2, 2.7, 3.3)] for liste in (baeume, felsen, buesche, halme)]
 
 
 # ---------- Gelände für das Spiel ----------
@@ -210,13 +216,13 @@ def gelaende_schreiben():
     # Hinter einem Berg wäre das Gebäude nicht zu sehen.
     verdeckt = np.max([ab(HOCH, x, y - k) - hoch - k * .9 for k in np.arange(1, 8, .5)], axis=0) > 0
     zum_hof = np.min([np.hypot(x - a, y - b) for a, b in HOEFE if (a, b) != S], axis=0)
-    # Auch der Bergfried verdeckt, was hinter ihm steht.
-    verdeckt |= np.any([(np.abs(x - a) < 3) & (y > b) & (y < b + 5.2) for a, b in (BURG, GERDABURG)], axis=0)
+    # Platz für die Burgen, sie verdecken auch, was hinter ihnen steht.
+    verdeckt |= im_burghof(x, y, 3.8, 3.4, 6)
     zum_brunnen = np.hypot(x - S[0], y - S[1])
     boden = np.full(x.shape, 2)                                            # 2 Wiese ohne Bauland
     boden[zum_baum[..., 0] < .8] = 1                                       # 1 Wald, nur langsam zu durchqueren
     boden[weg < .5] = 4                                                    # 4 Straße
-    boden[(wasser < 1.4) | (berg < .1) | (zum_hof < 1.1)] = 0              # 0 unpassierbar
+    boden[(wasser < 1.4) | (berg < .1) | (zum_hof < 1.1) | im_burghof(x, y, 2.6, 1.35, 2.5)] = 0              # 0 unpassierbar
     bauland = (wasser > 2.5) & (berg > 1.2) & (zum_baum[..., 0] > 1.7) & ~davor & (zum_stein > 1.5) & (weg > 1.05) & ~verdeckt \
         & (zum_hof > 3) & (zum_brunnen > 2.6) & (px > 80) & (px < KB - 80) & (py > 130) & (py < KH - 60)
     boden[bauland] = 3                                                     # 3 Bauland
@@ -245,7 +251,7 @@ def karte_rendern(ziel, breite, proben):
     f = misch(f, gras2, .5 + .5 * rausch(.5, .5, 0) + .3 * rausch(2.7, 2.7, 4))
     f = misch(f, gras3, rausch(.23, .23, 9))
     f = misch(f, erde, .7 * (1 - weich(.12, .5, DW + .22 * rausch(1.9, 1.9, 2))))
-    f = misch(f, erde, .65 * (1 - weich(1.2, 2.0, punktfeld(HOEFE) + .5 * rausch(1.3, 1.3, 5))))
+    f = misch(f, erde, .65 * (1 - weich(1.2, 2.0, np.minimum(punktfeld(HOEFE), punktfeld([(a, b + .3) for a, b in (BURG, GERDABURG)]) - 1.2) + .5 * rausch(1.3, 1.3, 5))))
     f = misch(f, sand, 1 - weich(1.1, np.where(MEER < 4, 2.6, 1.8), DF + .3 * rausch(1.4, 1.4, 8)))
     f = misch(f, tief, 1 - weich(-1.6, .7, DF))
     gx, gy = np.gradient(HOCH, SCHRITT)
@@ -265,22 +271,6 @@ def karte_rendern(ziel, breite, proben):
     setze(me, (0, 0, 0))
     wasserflaeche([(X0, Y0, -.62), (X1, Y0, -.62), (X1, Y1, -.62), (X0, Y1, -.62)], .72)
 
-    # Burgen
-    def burg(ort, fahne, saat):
-        x, y = ort
-        turm("bergfried", 3.5, .95, fahne, saat).objekt(auf(x, y))
-        b = Bau("mauer", saat)
-        for s in (-1, 1):
-            for i in range(9):
-                q = Vector((x + s * (1.05 + i * .3), y + .1 + .02 * i))
-                z = hoehe(q.x, q.y)
-                for k in range(6):
-                    b.kasten((q.x + (k % 2) * .1, q.y, z + k * .22 - .1), (.29, .42, .21), stein(), streu=.22)
-                if i % 2:
-                    b.kasten((q.x, q.y - .1, z + 1.32), (.3, .2, .24), stein(), streu=.2)
-        b.objekt()
-    burg(BURG, "#c62c1c", 2)
-    burg(GERDABURG, "#2f7d2a", 4)
     brunnen(auf(S[0] - .4, S[1] + 1.2))
 
     tannen = [tanne(f"tanne{i}", i).netz() for i in range(4)]

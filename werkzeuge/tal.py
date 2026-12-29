@@ -8,6 +8,7 @@ from mathutils import Vector, noise
 
 import bau
 from bau import *
+from burgen import burg_eigen
 
 ziel = sys.argv[1]
 breite = int(sys.argv[2]) if len(sys.argv) > 2 else 800
@@ -23,7 +24,8 @@ WEGE = [[(-5.5, -24), (-3.6, -14), (-3.0, -8), (-1.6, -4.8), (-.6, -1.6), (.2, .
 
 
 FL, WG = glatt(FLUSS), [glatt(w) for w in WEGE]
-PLAETZE = [(-2.6, 2.3), (1.9, -1.7), (4.4, .1), (-4.6, -1.1), (2.4, 6.2), (-.4, 4.4)]
+BURG, BURGHOEHE = (3.1, 7.2), .9
+PLAETZE = [(-2.6, 2.3), (1.9, -1.7), (4.4, .1), (-4.6, -1.1), BURG, (-.4, 4.4)]
 
 
 def hoehe(x, y, df=None):
@@ -32,6 +34,8 @@ def hoehe(x, y, df=None):
     h *= stufe(2, 8, math.hypot(x, y - .5)) * .9 + .1
     h += 2.6 * stufe(4.5, 9.5, y + .25 * x) * stufe(-13, -3, x) * (.8 + .5 * noise.noise(Vector((x * .3, y * .3, 1))))
     h += 1.5 * stufe(6, 12, -x + .3 * y)
+    eben = 1 - stufe(2.6, 4.2, math.hypot(x - BURG[0], y - BURG[1] - .3))      # Bauplatz der Burg
+    h += (BURGHOEHE - h) * eben
     return h - 1.15 * (1 - stufe(.75, 1.9, df))
 
 
@@ -74,23 +78,8 @@ haus("baeckerei", 2.7, 1.9, deck=schiefer(), saat=8, tor=True).objekt(auf(1.9, -
 haus("kate", 1.9, 1.5, .95, 1.1, deck=stroh(), saat=5).objekt(auf(-4.6, -1.1), .5)
 haus("scheune", 2.2, 1.7, 1.1, 1.1, saat=12, tor=True).objekt(auf(-.4, 4.4), -.15)
 muehle().objekt(auf(4.6, .3), -.35)
-turm("bergfried", 3.5, .95, "#c62c1c", dachform=False).objekt(auf(2.4, 6.2))
+burg_eigen().objekt(auf(*BURG))
 turm("wachturm", 2.2, .62, "#1f4a73", 7).objekt(auf(9.4, 6.6))
-
-# Mauer am Bergfried
-b = Bau("mauer", 4)
-for a, c in (((3.3, 6.2), (6.6, 6.6)), ((1.5, 6.3), (-1.6, 7.2))):
-    a, c = Vector((*a, 0)), Vector((*c, 0))
-    n = int((c - a).length / .3)
-    w = math.atan2(c.y - a.y, c.x - a.x)
-    for i in range(n):
-        q = a.lerp(c, (i + .5) / n)
-        z = hoehe(q.x, q.y)
-        for k in range(6):
-            b.kasten((q.x + (k % 2) * .1, q.y, z + k * .22 - .1), (.29, .42, .21), stein(), Matrix.Rotation(w, 3, "Z"), .22)
-        if i % 2:
-            b.kasten((q.x, q.y - .1, z + 1.32), (.3, .2, .24), stein(), Matrix.Rotation(w, 3, "Z"), .2)
-b.objekt()
 
 bruecke(Vector((-2.55, -6.5, .1)), Vector((-1.2, -3.55, .1)))
 
@@ -147,7 +136,7 @@ belegt = PLAETZE + [(9.4, 6.6), (4.6, -7.2), (3.6, -7.6), (5.6, -6.6), (4.8, -5.
 
 
 def frei(x, y, abstand):
-    return (min(math.hypot(x - a, y - b) for a, b in belegt) > abstand and nah(FL, x, y) > 1.45
+    return (min(math.hypot(x - a, y - b) for a, b in belegt) > abstand and not (abs(x - BURG[0]) < 3.1 and -4 < y - BURG[1] < 3.2) and nah(FL, x, y) > 1.45
             and min(nah(w, x, y) for w in WG) > .75)
 
 

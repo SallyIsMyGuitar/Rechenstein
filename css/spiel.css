@@ -50,9 +50,9 @@
   cursor: pointer;
 }
 .platz.belegt { height: 130px; margin-top: -100px; border-radius: 12px; }
-.platz.burgknopf { width: 220px; height: 250px; margin: -212px 0 0 -110px; }
+.platz.burgknopf { width: 230px; height: 285px; margin: -245px 0 0 -115px; }
 .gehisst { animation: hissen 1.6s ease-out; }
-@keyframes hissen { from { translate: 0 34px; opacity: 0; } }
+@keyframes hissen { from { opacity: 0; } }
 .platziert .platz, .platziert .schildchen { pointer-events: none; }
 
 /* Freies Bauen: Farbflächen, Vorschau und Bestätigung */

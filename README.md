@@ -98,6 +98,7 @@ Klassisches Aufbauspiel mit eigener 3D-Grafik, leicht comicartig: satte Farben, 
 | Hell | `#fff1d0` | Schrift auf Holz |
 
 - **Dörfer:** Das eigene Dorf trägt Rot, Gerdas Dorf Grün, Ferdls Blau, Franzis Orange.
+- **Burgen:** Die eigene ist klassisch aus grauem Stein mit Zinnen. Gerda wohnt in runden Feldsteintürmen mit Moosdächern und Efeu, Ferdl in einer strengen Klinkerburg mit blauen Spitzdächern und Baugerüst, Franzi in einer Räuberburg mit Palisaden und gestreiften Zeltdächern. Nach dem Sieg wehen dort rote Fahnen.
 - **Schriften:** Grenze Gotisch (600) für Überschriften und Knöpfe, Alegreya Sans (500, 700, 800) für Texte und Mathematik.
 - **Formen:** wenige dicke Schindeln, hohe Wände, leuchtende Fenster. Tiere sind im Verhältnis zu den Häusern groß und haben deutliche Augen.
 - **Kontur:** feine Linie in Dunkelbraun um alles, was sich vom Hintergrund abhebt (`konturieren` in `werkzeuge/bau.py`).
@@ -117,6 +118,7 @@ mkdir -p ../../bilder
 python karte.py ../../bilder/karte-sommer.png 4650 14          # Karte, für den Winter karte-winter.png und am Ende "winter"
 python tal.py ../../bilder/tal-sommer.png 2048 20              # Hintergrund des Menüs, ebenso mit "winter"
 python figuren.py gebaeude ../../bilder 32                     # ebenso mit "winter", schreibt js/bilder.js
+python figuren.py burgen ../../bilder 32                       # alle vier Burgen, ebenso mit "winter", ergänzt js/bilder.js
 python figuren.py truppen ../../bilder 32                      # eigene Truppen, ebenso mit "winter"
 python figuren.py gegner ../../bilder 32                       # Truppen und Türme der Nachbardörfer, ebenso mit "winter", nach gebaeude
                                                                # einzelne Dörfer: Namen anhängen, zum Beispiel "ferdl"
@@ -125,7 +127,6 @@ python figuren.py portraets ../../bilder 48                    # große Tiere f�
 python figuren.py beiwerk ../../bilder 48                      # Symbole und Banner
 python bedienung.py tafel ../../bilder schrift.ttf             # ebenso knoepfe, wappen, titel
 python uebernehmen.py ../../bilder                             # verkleinert alles, legt es in grafik/ ab, schreibt js/dateien.js
-python burgfahne.py                                            # schneidet die rote Fahne aus der Karte und färbt sie um, danach uebernehmen.py wiederholen
 ```
 
 - Die Zahl am Ende ist die Zahl der Proben: wenige für einen schnellen Versuch, mehr für ein sauberes Bild. Bei `karte.py` und `tal.py` steht davor die Breite in Bildpunkten.
@@ -133,6 +134,7 @@ python burgfahne.py                                            # schneidet die r
 - `bedienung.py` braucht Grenze Gotisch als TTF. Aus der Datei im Repo entsteht sie mit
   `python -c "from fontTools.ttLib import TTFont; f = TTFont('../schrift/grenze-gotisch-latin-600-normal.woff2'); f.flavor = None; f.save('schrift.ttf')"`.
 - `bau.py` enthält Bauteile, Häuser, Bäume und Tiere, dazu Licht, Kontur und das Aufhellen des Schnees.
+- `burgen.py` enthält je Burg eine Funktion. Grundfläche, Bauverbot und Bewuchs rundum legt `im_burghof` in `karte.py` fest.
 - `python karte.py` ohne weitere Angaben schreibt nur `js/karte.js` und `js/gelaende.js`, also Orte, Wege und Bauland. Wer dort etwas ändert, ändert das Spiel und muss Positionen und Tippflächen prüfen.
 
 ## Ladebildschirm

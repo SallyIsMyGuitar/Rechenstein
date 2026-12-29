@@ -80,7 +80,8 @@ function zeichneFest() {
     }),
   );
   el("jahreszeiten").append(
-    ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit, [j.name], "stufe", j.gesperrt)),
+    ...Object.entries(JAHRESZEITEN).map(([id, j]) => option("jahreszeit", id, id === wahl.jahreszeit,
+      [element("span", "", j.name), ...(j.gesperrt ? [element("span", "in-arbeit", "In Arbeit")] : [])], "stufe", j.gesperrt)),
   );
   el("gegner").append(
     ...Object.entries(NACHBARN).map(([id, n]) =>

@@ -29,12 +29,12 @@ export function feld(spiel, stand) {
     set ausbau(ja) { stand.ausbau[k.id] = ja; },
   }]));
   const burg = { id: GERDABURG.id, typ: "burg", ort: GERDABURG.ort, teile: [] };
-  // Die Burg steht schon mit Gerdas grüner Fahne auf der Karte. Andere Fahnen liegen darüber, nach dem Sieg die eigene.
-  const FAHNE = { b: 64, h: 40, x: 8, y: 166 };
+  // Jedes Nachbardorf hat seine eigene Burg. Nach dem Sieg wehen dort die roten Fahnen.
   function burgZeigen(neu) {
-    for (const e of burg.teile.splice(0)) e.remove();
-    const fahne = stand.sieg ? "burgfahne" : stand.nachbar === "gerda" ? "" : `burgfahne-${stand.nachbar}`;
-    if (fahne) burg.teile.push(spiel.bild(fahne, KARTE.gerda, neu ? "gehisst" : "", FAHNE));
+    const alt = burg.teile.splice(0), weg = () => alt.forEach((e) => e.remove());
+    burg.teile.push(spiel.bild(`burg-${stand.nachbar}${stand.sieg ? "-sieg" : ""}`, KARTE.gerda, neu ? "gehisst" : ""));
+    if (neu) setTimeout(weg, 1600);   // so lange blendet die neue Burg über die alte
+    else weg();
   }
   const ziel = (id) => (id === burg.id ? burg : tuerme.get(id));
   function turmZeigen(t, neu) {

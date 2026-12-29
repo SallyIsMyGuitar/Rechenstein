@@ -11,7 +11,7 @@
 .einf-bilder figcaption strong { display: block; font-size: 19px; font-weight: 800; }
 .einf-bild { display: block; flex: none; background: center / 100% 100% no-repeat; }
 .einf-tier { width: 140px; height: 128px; background: center bottom / contain no-repeat; }
-.einf-burg { position: relative; width: 360px; height: 190px; border-radius: 4px; box-shadow: 0 0 0 2px rgb(80 50 18 / .7), 0 3px 6px rgb(0 0 0 / .4); }
-.einf-fahne { position: absolute; background-size: 100% 100%; }
+.einf-burg { position: relative; overflow: hidden; width: 360px; height: 190px; border-radius: 4px; box-shadow: 0 0 0 2px rgb(80 50 18 / .7), 0 3px 6px rgb(0 0 0 / .4); }
+.einf-burgbild { position: absolute; background-size: 100% 100%; }
 .einf-pfeil { align-self: center; font-size: 28px; font-weight: 800; color: #7c2a1e; }
 .einf-trenner { align-self: stretch; width: 1px; margin: 8px 4px; background: rgb(80 50 18 / .4); }

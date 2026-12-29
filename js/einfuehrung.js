@@ -33,15 +33,13 @@ function einheit(art) {
   bild.style.backgroundImage = hintergrund(`grafik/figur-${art}.webp`);
   return bild;
 }
-// Die gegnerische Burg steht mit grüner Fahne auf der rechten oberen Kachel der Karte. Ferdls und Franzis Fahne liegt darüber.
+// Die gegnerische Burg vor der rechten oberen Kachel der Karte
 function burg(jahreszeit, nachbar) {
-  const bild = element("span", "einf-bild einf-burg"), s = 0.72, kb = KARTE.breite / 3 * s, kh = KARTE.hoehe / 2 * s, [x, y] = KARTE.gerda.map((n) => n * s);
-  Object.assign(bild.style, { backgroundImage: hintergrund(`grafik/${jahreszeit}/karte-2.webp`), backgroundSize: `${kb}px ${kh}px`, backgroundPosition: `${180 - (x - 2 * kb)}px ${138 - y}px` });
-  if (nachbar !== "gerda") {
-    const fahne = element("span", "einf-fahne");
-    Object.assign(fahne.style, { left: `${180 - 8 * s}px`, top: `${138 - 166 * s}px`, width: `${64 * s}px`, height: `${40 * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/burgfahne-${nachbar}.webp`) });
-    bild.append(fahne);
-  }
+  const bild = element("span", "einf-bild einf-burg"), s = 0.62, m = MASSE[jahreszeit][`burg-${nachbar}`], kb = KARTE.breite / 3 * s, kh = KARTE.hoehe / 2 * s, [x, y] = KARTE.gerda.map((n) => n * s);
+  Object.assign(bild.style, { backgroundImage: hintergrund(`grafik/${jahreszeit}/karte-2.webp`), backgroundSize: `${kb}px ${kh}px`, backgroundPosition: `${180 - (x - 2 * kb)}px ${158 - y}px` });
+  const davor = element("span", "einf-burgbild");
+  Object.assign(davor.style, { left: `${180 - m.x * s}px`, top: `${158 - m.y * s}px`, width: `${m.b * s}px`, height: `${m.h * s}px`, backgroundImage: hintergrund(`grafik/${jahreszeit}/burg-${nachbar}.webp`) });
+  bild.append(davor);
   return bild;
 }
 
