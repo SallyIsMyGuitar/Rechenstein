@@ -4,6 +4,7 @@ import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden, speichern } from "./speicher.js";
 import { wetter } from "./wetter.js";
 import { einfuehrung } from "./einfuehrung.js";
+import { quelle } from "./bildquelle.js";
 
 const STUFEN = [
   { id: 1, sterne: "★", name: "leicht" },
@@ -57,7 +58,7 @@ function option(name, wert, gewaehlt, inhalt, klasse, gesperrt = false) {
 
 function wappen(datei) {
   const bild = element("img");
-  bild.src = `grafik/${datei}.webp`;
+  bild.src = quelle(`grafik/${datei}.webp`);
   bild.alt = "";
   return bild;
 }
@@ -123,7 +124,7 @@ function aktualisieren() {
   el("nachricht").textContent = nachricht();
   if (jahreszeitJetzt !== wahl.jahreszeit) {
     jahreszeitJetzt = wahl.jahreszeit;
-    el("tal").src = `grafik/${wahl.jahreszeit}/tal.webp`;
+    el("tal").src = quelle(`grafik/${wahl.jahreszeit}/tal.webp`);
     document.body.classList.remove(...Object.keys(JAHRESZEITEN));
     document.body.classList.add(wahl.jahreszeit);
     wetter(el("wetter"), wahl.jahreszeit);

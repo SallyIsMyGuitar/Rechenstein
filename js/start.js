@@ -5,6 +5,7 @@ import { jahreszeitLesen } from "./jahreszeit.js";
 import { NACHBARN, nachbarLesen } from "./nachbarn.js";
 import { laden } from "./speicher.js";
 
+const VERSION = new URL(import.meta.url).search;   // siehe bildquelle.js
 const STILLSTAND = 10000;   // Kommt so viele Millisekunden lang nichts mehr an, startet das Spiel ohne den Rest.
 const schirm = document.getElementById("laden"), balken = document.getElementById("laden-balken"), prozent = document.getElementById("laden-prozent");
 
@@ -32,7 +33,7 @@ async function vorladen(dateien) {
     let da = 0;
     try {
       // Bricht eine Verbindung gleich ab, lohnt ein zweiter Versuch.
-      const holen = () => fetch(pfad, { signal: abbruch.signal }), antwort = await holen().catch(holen);
+      const holen = () => fetch(pfad + VERSION, { signal: abbruch.signal }), antwort = await holen().catch(holen);
       if (!antwort.ok) throw new Error(antwort.status);
       const leser = antwort.body.getReader(), teile = [];
       for (;;) {
@@ -63,6 +64,25 @@ async function vorladen(dateien) {
 const ohneFremde = (dateien, nachbar) => Object.fromEntries(Object.entries(dateien)
   .filter(([pfad]) => !Object.keys(NACHBARN).some((n) => n !== nachbar && pfad.includes(`-${n}`))));
 
+// Passen Dateien im Zwischenspeicher nicht zusammen, holt das Spiel sie einmal frisch vom Server und beginnt von vorn.
+async function frischLaden() {
+  try {
+    if (sessionStorage.getItem("frisch")) {
+      sessionStorage.removeItem("frisch");   // „versuche es noch einmal“ darf wieder frisch laden
+      return false;
+    }
+    sessionStorage.setItem("frisch", "ja");
+    const adressen = [location.href, ...[...document.querySelectorAll("link[rel=modulepreload], link[rel=stylesheet], script[src]")].map((e) => e.href || e.src)];
+    const antworten = await Promise.all(adressen.map((a) => fetch(a, { cache: "reload", signal: AbortSignal.timeout(STILLSTAND) })));
+    if (antworten.some((a) => !a.ok)) return false;
+    await Promise.all(antworten.map((a) => a.arrayBuffer()));
+    location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const wahl = laden("partie", null)?.wahl;
 try {
   // Ohne Partie führt spiel.js sofort zurück ins Menü.
@@ -77,7 +97,8 @@ try {
     schirm.remove();
     document.body.classList.remove("laedt");
   }));
+  sessionStorage.removeItem("frisch");
 } catch (fehler) {
   console.error(fehler);
-  schirm.classList.add("fehler");
+  if (!(await frischLaden())) schirm.classList.add("fehler");
 }
