@@ -143,6 +143,7 @@ python uebernehmen.py ../../bilder                             # verkleinert all
 - Der Balken zählt die wirklich angekommenen Bytes der Grafiken. Schriften zählen, sobald sie geladen sind.
 - Aus dem Cache geht es sofort weiter, eine künstliche Wartezeit gibt es nicht.
 - Bricht eine Verbindung ab, wird die Grafik einmal neu angefragt. Fehlt eine Datei ganz, startet das Spiel ohne sie. Kommt 10 Sekunden lang nichts mehr an (`STILLSTAND`), startet es ebenfalls.
+- Startet das Spiel wegen unpassender Dateien nicht, holt es sie einmal frisch vom Server und lädt neu. Erst wenn auch das scheitert, erscheint die Fehlermeldung.
 - Wer Grafiken oder Schriften austauscht, ruft danach `uebernehmen.py` auf, sonst stimmen die Größen nicht.
 
 Datenmenge ohne Komprimierung durch den Server: Menü rund 0,8 MB im Sommer und 1,0 MB im Winter, Start einer Partie rund 2,6 und 2,9 MB.
@@ -153,6 +154,7 @@ GitHub Pages zeigt den Stand von `main`: https://sallyismyguitar.github.io/Reche
 
 1. Vor dem Merge nach `main` die Versionsnummer setzen: `python werkzeuge/version.py`. Sie steht unten im Hauptmenü.
    Form: JJJJ.MM.TT, bei weiteren Veröffentlichungen am selben Tag JJJJ.MM.TT-a, -b, -c.
+   Das Skript hängt die Nummer auch als `?v=…` an alle Skripte und Stile, die Grafiken übernehmen sie von dort. So mischt der Browser nach einem Deploy keine alten und neuen Dateien. Neue Dateien in `js/` kommen dabei von selbst dazu.
 2. Änderung committen und mergen.
 3. Prüfen, ob die neue Nummer auf der Seite erscheint.
 
