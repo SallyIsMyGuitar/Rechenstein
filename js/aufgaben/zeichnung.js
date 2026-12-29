@@ -3,9 +3,9 @@
 import { zahl } from "./satz.js";
 
 const KASTEN = 30, RAND = 16;
-const r1 = (n) => Math.round(n * 10) / 10;
-const schrift = (x, y, text, klasse = "", mehr = "") => `<text x="${r1(x)}" y="${r1(y)}" class="${klasse}"${mehr}>${text}</text>`;
-const svg = (b, h, klasse, name, inhalt, mehr = "") =>
+export const r1 = (n) => Math.round(n * 10) / 10;
+export const schrift = (x, y, text, klasse = "", mehr = "") => `<text x="${r1(x)}" y="${r1(y)}" class="${klasse}"${mehr}>${text}</text>`;
+export const svg = (b, h, klasse, name, inhalt, mehr = "") =>
   `<svg class="zeichnung ${klasse}" viewBox="0 0 ${r1(b)} ${r1(h)}" role="img" aria-label="${name}"${mehr}>${inhalt}</svg>`;
 
 function pfeilform(x1, y1, x2, y2, klasse) {
@@ -15,18 +15,25 @@ function pfeilform(x1, y1, x2, y2, klasse) {
 }
 
 // bereich: [x von, x bis, y von, y bis], figuren: [{ ecken, offen, klasse }], strecken: [[Punkt, Punkt]],
-// pfeile: [{ von, nach, name, klasse }], punkte: [{ name, ort, weg }], weg: Richtung, in der die Beschriftung steht,
+// pfeile: [{ von, nach, name, klasse }], punkte: [{ name, ort, weg, nurName }], weg: Richtung, in der die Beschriftung steht,
 // tippen: Der Punkt lässt sich im Gitter setzen.
-export function gitter({ bereich: [xa, xe, ya, ye] = [-5, 5, -5, 5], figuren = [], strecken = [], pfeile = [], punkte = [], tippen = null }) {
+// flaechen: [[Ring, Ring ...]] eingefärbte Bereiche, doppelt Überdecktes bleibt frei, außer mit vereint: true,
+// linien: [{ zug: Punkte, klasse }], kreise: [{ m, r, klasse }],
+// alles in Koordinaten und schon auf den Bereich zugeschnitten (siehe skizze.js).
+export function gitter({ bereich: [xa, xe, ya, ye] = [-5, 5, -5, 5], figuren = [], strecken = [], pfeile = [], punkte = [], tippen = null, flaechen = [], linien: zuege = [], kreise = [], name: titel = "Koordinatensystem" }) {
   const X = (x) => RAND + (x - xa) * KASTEN, Y = (y) => RAND + (ye - y) * KASTEN, b = X(xe) + RAND, h = Y(ya) + RAND;
   const teile = [];
   let linien = "";
   for (let x = xa; x <= xe; x += 1) linien += `M${X(x)} ${Y(ye)}V${Y(ya)}`;
   for (let y = ya; y <= ye; y += 1) linien += `M${X(xa)} ${Y(y)}H${X(xe)}`;
+  const zug = (orte) => orte.map(([x, y]) => `${r1(X(x))} ${r1(Y(y))}`).join("L");
   teile.push(`<path class="karo" d="${linien}"/>`);
+  for (const ringe of flaechen) teile.push(`<path class="ortsbereich" fill-rule="${ringe.vereint ? "nonzero" : "evenodd"}" d="${ringe.map((r) => `M${zug(r)}Z`).join("")}"/>`);
   teile.push(pfeilform(X(xa) - 6, Y(0), b - 2, Y(0), "achse"), pfeilform(X(0), Y(ya) + 6, X(0), 2, "achse"));
   for (const f of figuren) teile.push(`<path class="figur ${f.klasse ?? ""}" d="M${f.ecken.map(([x, y]) => `${X(x)} ${Y(y)}`).join("L")}${f.offen ? "" : "Z"}"/>`);
   for (const [p, q] of strecken) teile.push(`<path class="hilfslinie" d="M${X(p[0])} ${Y(p[1])}L${X(q[0])} ${Y(q[1])}"/>`);
+  for (const l of zuege) teile.push(`<path class="ort ${l.klasse ?? ""}" d="M${zug(l.zug)}"/>`);
+  for (const { m, r, klasse = "" } of kreise) teile.push(`<circle class="ort ${klasse}" cx="${r1(X(m[0]))}" cy="${r1(Y(m[1]))}" r="${r1(r * KASTEN)}"/>`);
   for (let x = xa; x < xe; x += 1) if (x) teile.push(schrift(X(x), Y(0) + 14, zahl(x), "skala"));
   for (let y = ya; y < ye; y += 1) if (y) teile.push(schrift(X(0) - 11, Y(y) + 4, zahl(y), "skala"));
   teile.push(schrift(b - 8, Y(0) + 15, "x", "skala"), schrift(X(0) - 11, 12, "y", "skala"));
@@ -35,14 +42,15 @@ export function gitter({ bereich: [xa, xe, ya, ye] = [-5, 5, -5, 5], figuren = [
     teile.push(pfeilform(X(x1), Y(y1), X(x2), Y(y2), p.klasse ?? ""));
     if (p.name) teile.push(schrift((X(x1) + X(x2)) / 2 - (y2 - y1) / l * 13, (Y(y1) + Y(y2)) / 2 - (x2 - x1) / l * 13 + 5, p.name, "pfeilname"));
   }
-  for (const { name, ort: [x, y], weg = [0.7, 0.7] } of punkte) {
+  for (const { name, ort: [x, y], weg = [0.7, 0.7], nurName } of punkte) {
     const l = Math.hypot(...weg) || 1;
-    teile.push(`<circle class="punkt" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`, schrift(X(x) + weg[0] / l * 15, Y(y) - weg[1] / l * 15 + 5, name, "name"));
+    if (!nurName) teile.push(`<circle class="punkt" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`);
+    teile.push(schrift(X(x) + weg[0] / l * 15, Y(y) - weg[1] / l * 15 + 5, name, "name"));
   }
   if (tippen) teile.push(`<g class="gesetzt" display="none"><circle r="6"/>${schrift(12, -9, tippen, "name")}</g>`);
-  const inhalt = [...punkte.map((p) => `${p.name}(${zahl(p.ort[0])}|${zahl(p.ort[1])})`),
+  const inhalt = [...punkte.filter((p) => !p.nurName).map((p) => `${p.name}(${zahl(p.ort[0])}|${zahl(p.ort[1])})`),
     ...pfeile.map((p) => `Pfeil ${p.name ?? ""} von (${zahl(p.von[0])}|${zahl(p.von[1])}) nach (${zahl(p.nach[0])}|${zahl(p.nach[1])})`)];
-  return svg(b, h, tippen ? "gitter tippbar" : "gitter", `Koordinatensystem: ${inhalt.join(", ")}`, teile.join(""), tippen ? ` data-gitter="${[xa, ye, b, h]}"` : "");
+  return svg(b, h, tippen ? "gitter tippbar" : "gitter", `${titel}: ${inhalt.join(", ")}`, teile.join(""), tippen ? ` data-gitter="${[xa, ye, b, h]}"` : "");
 }
 
 // Beschriftung von Eckpunkten: weg von der Mitte der Figur
@@ -66,9 +74,9 @@ export function punktSetzen(bild, x, y) {
   if (da) g.setAttribute("transform", `translate(${px} ${py})`);
 }
 
-const grad = (w) => (w * Math.PI) / 180;
+export const grad = (w) => (w * Math.PI) / 180;
 // Winkelfeld am Scheitel [x, y] zwischen den Richtungen von und bis (Grad, gegen den Uhrzeigersinn)
-function winkelfeld([x, y], von, bis, text, klasse = "", radius = 25) {
+export function winkelfeld([x, y], von, bis, text, klasse = "", radius = 25) {
   const p = (w, r) => `${r1(x + Math.cos(grad(w)) * r)} ${r1(y - Math.sin(grad(w)) * r)}`, halb = (bis - von) / 2, mitte = von + halb;
   const abstand = Math.max(radius + 15, Math.min(66, 15 / Math.sin(grad(Math.min(90, halb)))));
   return [`<path class="winkel ${klasse}" d="M${r1(x)} ${r1(y)}L${p(von, radius)}A${radius} ${radius} 0 ${bis - von > 180 ? 1 : 0} 0 ${p(bis, radius)}Z"/>`,

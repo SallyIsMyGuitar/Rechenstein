@@ -30,3 +30,6 @@ export const pfeil = (name) => `<span class="mit-pfeil">${name}</span>`;
 export const determinante = (ax, bx, ay, by) =>
   `<span class="determinante">${[ax, bx, ay, by].map((n) => `<span>${text(n)}</span>`).join("")}</span>`;
 export const angabe = (...teile) => `<span class="angabe">${teile.map((t) => `<span class="ganz">${t}</span>`).join("")}</span>`;
+export const ueber = (name) => `<span class="ueber">${name}</span>`;
+export const laenge = (name) => `<span class="ganz"><i class="strich">|</i>${ueber(name)}<i class="strich">|</i></span>`;
+export const tief = (name, index) => `${name}<sub>${index}</sub>`;
