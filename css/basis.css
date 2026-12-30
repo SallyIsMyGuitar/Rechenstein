@@ -112,6 +112,10 @@ sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
 .vek { display: inline-grid; justify-items: center; margin: 0 .1em; padding: .04em .32em; border: solid; border-width: 0 2px; border-radius: .55em / 50%; line-height: 1.2; vertical-align: middle; }
 .vek .feld { margin: .1em 0; }
 .determinante { display: inline-grid; grid-template-columns: auto auto; justify-items: center; gap: 0 .6em; margin: 0 .15em; padding: 0 .3em; border: solid; border-width: 0 2px; line-height: 1.2; vertical-align: middle; }
+.nwurzel { white-space: nowrap; }
+.nwurzel > sup { margin-right: -.35em; }
+.nwurzel > span { border-top: .07em solid; padding: 0 .1em; }
+.matrix { display: inline-grid; grid-template-columns: auto auto; justify-items: center; gap: 0 .55em; margin: 0 .1em; padding: .04em .4em; border: solid; border-width: 0 2px; border-radius: .55em / 50%; line-height: 1.2; vertical-align: middle; white-space: nowrap; }
 .mit-pfeil { position: relative; display: inline-block; margin-top: .22em; padding: 0 .06em; border-top: 2px solid; line-height: 1.05; white-space: nowrap; }
 .mit-pfeil::after { content: ""; position: absolute; top: -5px; right: -2px; border: solid transparent; border-width: 4px 0 4px 7px; border-left-color: currentcolor; }
 .abbildung { display: inline-grid; justify-items: center; margin: 0 .25em; line-height: .8; vertical-align: middle; }

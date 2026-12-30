@@ -15,6 +15,13 @@ import { typenFuer as terme8 } from "./terme8.js";
 import { typenFuer as bruchterme } from "./bruchterme.js";
 import { typenFuer as funktionen } from "./funktionen.js";
 import { typenFuer as zufall } from "./zufall.js";
+import { typenFuer as trigonometrie } from "./trigonometrie.js";
+import { typenFuer as abbildungen } from "./abbildungen.js";
+import { typenFuer as potenzen10 } from "./potenzen10.js";
+import { typenFuer as exponential } from "./exponential.js";
+import { typenFuer as raum10 } from "./raum10.js";
+import { typenFuer as quadratisch10 } from "./quadratisch10.js";
+import { typenFuer as zufall10 } from "./zufall10.js";
 
 const KLASSE7 = {
   Potenzen: {
@@ -98,7 +105,20 @@ const KLASSE8 = Object.fromEntries([
   bereich("Funktionen", funktionen, "Funktionen erkennen, Werte ablesen und berechnen.", "Steigung, Nullstellen und Gleichungen bestimmen.", "Punkte und Geraden kombinieren, Sachaufgaben."),
   bereich("Daten und Zufall", zufall, "Ergebnisse zählen und Häufigkeiten ablesen.", "Baumdiagramme, Vierfeldertafeln und Ereignisse.", "Anteile vergleichen und Gewinnchancen beurteilen."),
 ]);
-const THEMEN = { 7: KLASSE7, 8: KLASSE8 };
+const KLASSE10 = Object.fromEntries([
+  ["Trigonometrie", { typen: trigonometrie, stufen: {
+    I: { 1: "Trigonometrie, leicht: Werte am Einheitskreis und einfache Dreiecke.", 2: "Trigonometrie, mittel: Sinussatz, Kosinussatz und Skalarprodukt.", 3: "Trigonometrie, schwer: trigonometrische Gleichungen, Additionstheoreme und mehrere Schritte." },
+    "II/III": { 1: "Trigonometrie, leicht: Werte am Einheitskreis und einfache Dreiecke.", 2: "Trigonometrie, mittel: Sinussatz, Kosinussatz und Flächeninhalte.", 3: "Trigonometrie, schwer: Vermessen, Körper und mehrere Schritte." },
+  } }],
+  bereich("Abbildungen", abbildungen, "Bildpunkte berechnen und Matrizen erkennen.", "Drehungen und Spiegelungen mit Matrizen.", "Urpunkte, Verknüpfungen und Trägergraphen."),
+  bereich("Potenzen und Potenzfunktionen", potenzen10, "Wurzeln als Potenzen und einfache Graphen.", "Potenzgesetze, Gleichungen und verschobene Graphen.", "Umkehrfunktionen und mehrere Schritte."),
+  bereich("Exponentialfunktionen, Logarithmen und Logarithmusfunktionen", exponential, "Funktionswerte und Logarithmen im Kopf.", "Exponentialgleichungen und Wachstum.", "Logarithmensätze, Umkehrfunktionen und Sachaufgaben."),
+  bereich("Exponentialfunktionen, Logarithmen", exponential, "Funktionswerte und Logarithmen im Kopf.", "Exponentialgleichungen und Wachstum.", "Zeiten berechnen, Gleichungen aufstellen und Sachaufgaben."),
+  bereich("Raumgeometrie", raum10, "Volumen und Rotationskörper.", "Oberflächen und zusammengesetzte Körper.", "Maße zurückrechnen und Abhängigkeiten."),
+  bereich("Quadratische Funktionen und quadratische Gleichungen", quadratisch10, "Scheitel ablesen und einfache Gleichungen.", "Formen umwandeln und Lösungsformel.", "Gleichungen bestimmen, Parameter und Extremwerte."),
+  bereich("Daten und Zufall", zufall10, "Pfade im Baumdiagramm und Gegenereignisse.", "Pfadregeln mit und ohne Zurücklegen.", "mehrere Pfade, Sachaufgaben und Rückschlüsse."),
+]);
+const THEMEN = { 7: KLASSE7, 8: KLASSE8, 10: KLASSE10 };
 
 // Klassen mit mindestens einem spielbaren Lernbereich
 export const FERTIGE_KLASSEN = KLASSEN.filter((k) => GRUPPEN.some((g) => lernbereiche(k, g).some((t) => t.fertig)));

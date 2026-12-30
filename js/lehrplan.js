@@ -69,18 +69,18 @@ export const LEHRPLAN = {
   },
   10: {
     "I": [
-      { nr: 1, titel: "Trigonometrie", stunden: 42 },
-      { nr: 2, titel: "Abbildungen", stunden: 30 },
-      { nr: 3, titel: "Potenzen und Potenzfunktionen", stunden: 16 },
-      { nr: 4, titel: "Exponentialfunktionen, Logarithmen und Logarithmusfunktionen", stunden: 22 },
-      { nr: 5, titel: "Daten und Zufall", stunden: 10 },
+      { nr: 1, titel: "Trigonometrie", stunden: 42, fertig: true },
+      { nr: 2, titel: "Abbildungen", stunden: 30, fertig: true },
+      { nr: 3, titel: "Potenzen und Potenzfunktionen", stunden: 16, fertig: true },
+      { nr: 4, titel: "Exponentialfunktionen, Logarithmen und Logarithmusfunktionen", stunden: 22, fertig: true },
+      { nr: 5, titel: "Daten und Zufall", stunden: 10, fertig: true },
     ],
     "II/III": [
-      { nr: 1, titel: "Trigonometrie", stunden: 21 },
-      { nr: 2, titel: "Raumgeometrie", stunden: 20 },
-      { nr: 3, titel: "Exponentialfunktionen, Logarithmen", stunden: 10 },
-      { nr: 4, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 35 },
-      { nr: 5, titel: "Daten und Zufall", stunden: 10 },
+      { nr: 1, titel: "Trigonometrie", stunden: 21, fertig: true },
+      { nr: 2, titel: "Raumgeometrie", stunden: 20, fertig: true },
+      { nr: 3, titel: "Exponentialfunktionen, Logarithmen", stunden: 10, fertig: true },
+      { nr: 4, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 35, fertig: true },
+      { nr: 5, titel: "Daten und Zufall", stunden: 10, fertig: true },
     ],
   },
 };
