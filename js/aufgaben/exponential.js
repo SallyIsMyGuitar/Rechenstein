@@ -148,7 +148,7 @@ const wachstumsfaktor = {
     };
   },
   3() {
-    const p = aus([5, 10, 15, 20, 25, 30, 40, 50]), auf = Math.random() < 0.5, a = auf ? 1 + p / 100 : 1 - p / 100, k = aus([400, 800, 1000, 2000, 4000, 8000, 10000, 20000]), e = rund(k * a * a), was = aus(auf ? ["Einwohnerzahl eines Orts", "Zahl der Mitglieder", "Fläche einer Algenschicht (in m²)"] : ["Wert einer Maschine (in Euro)", "Zahl der Brutpaare", "Wert eines Autos (in Euro)"]);
+    const p = aus([5, 10, 15, 20, 25, 30, 40, 50]), auf = Math.random() < 0.5, a = auf ? 1 + p / 100 : 1 - p / 100, k = aus([400, 800, 1000, 2000, 4000, 8000, 10000, 20000]), e = rund(k * a * a), was = aus(auf ? ["Zahl der Abonnements", "Zahl der Mitglieder eines neuen Vereins", "Fläche einer Algenschicht (in m²)"] : ["Wert einer Maschine (in Euro)", "Zahl der Brutpaare", "Wert eines Autos (in Euro)"]);
     if (!Number.isInteger(e)) return null;
     return {
       variante: auf ? "zunahme" : "abnahme", auftrag: `Berechne die jährliche ${auf ? "Zunahme" : "Abnahme"} in Prozent.`, frage: `${was}: anfangs ${zahl(k)}, nach zwei Jahren ${zahl(e)}. Die prozentuale Änderung war in beiden Jahren gleich.`, zeilen: ["{0} %"], loesung: [p],
@@ -324,7 +324,7 @@ const zeit = {
   3() {
     const T = aus([3, 5, 6, 8, 12, 15, 30]), p = aus([5, 10, 15, 20, 30, 35, 40, 60, 70, 80]), t = T * lg(0.5, p / 100), e = aus(["Stunden", "Tagen", "Jahren"]);
     return gerundet({
-      auftrag: `Nach wie vielen ${e} sind noch ${p} % vorhanden?`, frage: `Ein radioaktiver Stoff hat eine Halbwertszeit von ${T} ${e}.`, zeilen: ["t = {0}"], werte: [t],
+      auftrag: `Nach wie vielen ${e} sind noch ${p} % vorhanden?`, frage: `Ein radioaktiver Stoff hat eine Halbwertszeit von ${T} ${e}.`, zeilen: [`t = {0} ${e}`], werte: [t],
       irrtum: [[t / T, "Das ist die Zahl der Halbwertszeiten. Multipliziere noch mit der Halbwertszeit."], [T * lg(0.5, 1 - p / 100), "Es sind noch so viel Prozent vorhanden, nicht zerfallen."], [(1 - p / 100) * 2 * T, "Der Stoff zerfällt nicht gleichmäßig. In jeder Halbwertszeit halbiert sich der Rest."]],
       tipps: ["Wie viele Halbwertszeiten vergehen ungefähr?", `${hoch("0,5", bruch("t", "T"))} = Anteil, der noch vorhanden ist. Berechne den Exponenten mit dem Logarithmus.`, `T = 10, noch 25 %: ${hoch("0,5", bruch("t", 10))} = 0,25; t : 10 = 2; t = 20`],
     });
@@ -334,7 +334,7 @@ const zeit = {
 // ---------- WPFG II/III, Fernkampf: Gleichungen aufstellen ----------
 const aufstellen = {
   1() {
-    const p = aus([2, 3, 4, 5, 6, 8, 12, 15, 20, 25]), auf = Math.random() < 0.5, k = ganz(2, 60) * 50, a = rund(1 + (auf ? p : -p) / 100), was = aus(auf ? ["Ein Kapital von {k} Euro wächst jedes Jahr um {p} %.", "Ein Ort mit {k} Einwohnern wächst jedes Jahr um {p} %.", "Ein Wald mit {k} m³ Holz wächst jedes Jahr um {p} %."] : ["Ein Akku hat {k} Wh. Er verliert jedes Jahr {p} % seiner Kapazität.", "Ein Fahrrad für {k} Euro verliert jedes Jahr {p} % an Wert.", "Von {k} Litern verdunsten jede Woche {p} % des Rests."]);
+    const auf = Math.random() < 0.5, p = aus(auf ? [2, 3, 4, 5, 6, 7, 8] : [2, 3, 4, 5, 6, 8, 12, 15, 20, 25]), k = ganz(2, 60) * 50, a = rund(1 + (auf ? p : -p) / 100), was = aus(auf ? ["Ein Kapital von {k} Euro wächst jedes Jahr um {p} %.", "Ein Ort mit {k} Einwohnern wächst jedes Jahr um {p} %.", "Ein Wald mit {k} m³ Holz wächst jedes Jahr um {p} %."] : ["Ein Akku hat {k} Wh. Er verliert jedes Jahr {p} % seiner Kapazität.", "Ein Fahrrad für {k} Euro verliert jedes Jahr {p} % an Wert.", "Von {k} Litern verdunsten jede Woche {p} % des Rests."]);
     return auswahl({
       variante: auf ? "zunahme" : "abnahme", auftrag: "Welche Gleichung passt?", frage: was.replace("{k}", zahl(k)).replace("{p}", p), richtig: eg(k, a),
       falsch: [[eg(k, rund(2 - a)), auf ? "Bei einer Zunahme ist der Faktor größer als 1." : "Bei einer Abnahme ist der Faktor kleiner als 1."], [eg(k, rund(p / 100)), "Das ist nur die Änderung. Wie viel Prozent sind nach einem Schritt da?"], [`y = ${zahl(k)} ${auf ? "+" : "−"} ${zahl(rund((k * p) / 100))} · x`, "Das wäre lineares Wachstum mit immer gleichem Betrag."]],

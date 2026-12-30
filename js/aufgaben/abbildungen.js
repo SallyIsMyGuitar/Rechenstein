@@ -3,7 +3,7 @@
 import { ganz, aus, mischen, zahl, hoch, punkt, vek, pfeil, tief } from "./satz.js";
 import { auswahl, bei, nichtNull, rund, themaTypen } from "./vorlagen.js";
 import { linear } from "./terme.js";
-import { auf, cos, gerundet, pm, sin, verschoben } from "./zehn.js";
+import { auf, cos, faktor, gerundet, pm, sin, verschoben } from "./zehn.js";
 
 const VORZ = "Der Betrag stimmt. Prüfe das Vorzeichen.";
 const matrix = (a, b, c, d) => `<span class="matrix">${[a, b, c, d].map((n) => `<span>${typeof n === "number" ? zahl(n) : n}</span>`).join("")}</span>`;
@@ -135,7 +135,7 @@ const spiegeln = {
   2() {
     const m = aus([2, -2, 0.5, -0.5, 3, -3]), M = spiegelM(m), p = P(9), l = mal(M, p);
     return {
-      auftrag: `P wird an der Geraden y = ${linear(m, 0)} gespiegelt. Berechne P'.`, frage: `Es gilt cos 2α = ${zahl(M[0])} und sin 2α = ${zahl(M[1])}.`, zeilen: [punkt("P", ...p), punkt("P'", "{0}", "{1}")], loesung: l,
+      auftrag: `P wird an der Geraden y = ${faktor(m)}x gespiegelt. Berechne P'.`, frage: `Es gilt cos 2α = ${zahl(M[0])} und sin 2α = ${zahl(M[1])}.`, zeilen: [punkt("P", ...p), punkt("P'", "{0}", "{1}")], loesung: l,
       fehler: nur(l, [bei(mal([M[0], -M[1], M[1], M[0]], p), "Das ist die Matrix der Drehung. Bei der Spiegelung steht das Minus rechts unten."), bei([l[0], -l[1]], "Die x-Koordinate stimmt. Rechts unten steht −cos 2α."), bei(mal([M[1], M[0], M[0], -M[1]], p), "Du hast Sinus und Kosinus vertauscht."), bei([l[0], null], "Die x-Koordinate stimmt. Prüfe die zweite Zeile der Matrix."), bei([null, l[1]], "Die y-Koordinate stimmt. Prüfe die erste Zeile der Matrix.")]),
       tipps: ["Welche Matrix gehört zur Achsenspiegelung?", REGEL_AS, "P(10|20), cos 2α = 0,8, sin 2α = 0,6: x' = 8 + 12 = 20, y' = 6 − 16 = −10"],
     };
@@ -185,7 +185,7 @@ const erkennen = {
     const [w, c, s] = aus([[53.13, 0.6, 0.8], [36.87, 0.8, 0.6], [126.87, -0.6, 0.8], [143.13, -0.8, 0.6], [306.87, 0.6, -0.8], [216.87, -0.8, -0.6]]), dreh = Math.random() < 0.5, l = dreh ? w : w / 2;
     if (!dreh && w > 180) return null;
     return { variante: dreh ? "drehung" : "spiegelung", ...gerundet({
-      auftrag: dreh ? "Die Matrix gehört zu einer Drehung um O. Berechne das Drehwinkelmaß α ∈ [0°; 360°[." : "Die Matrix gehört zur Spiegelung an einer Ursprungsgeraden. Berechne ihr Winkelmaß α zur positiven x-Achse.", zeilen: [dreh ? matrix(c, -s, s, c) : matrix(c, s, s, -c), "α = {0}°"], werte: [l],
+      auftrag: dreh ? "Die Matrix gehört zu einer Drehung um O. Berechne das Drehwinkelmaß α ∈ <span class="nwurzel">[0°; 360°[</span>." : "Die Matrix gehört zur Spiegelung an einer Ursprungsgeraden. Berechne ihr Winkelmaß α zur positiven x-Achse.", zeilen: [dreh ? matrix(c, -s, s, c) : matrix(c, s, s, -c), "α = {0}°"], werte: [l],
       irrtum: [[dreh ? w / 2 : w, dreh ? "In der Matrix der Drehung steht α, nicht 2α." : "Das ist 2α. Halbiere noch."], [dreh ? 360 - w : (360 - w) / 2, "Prüfe das Vorzeichen des Sinus."], [dreh ? 180 - w : (180 - w) / 2, "Prüfe das Vorzeichen des Kosinus."]],
       tipps: ["Welcher Eintrag ist der Kosinus, welcher der Sinus?", `${REGEL_MA} Die Vorzeichen von Sinus und Kosinus verraten den Quadranten.`, `Drehung ${matrix("0,28", "−0,96", "0,96", "0,28")}: cos α = 0,28, sin α > 0, α ≈ 73,7°`],
     }) };

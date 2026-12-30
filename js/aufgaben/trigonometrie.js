@@ -7,7 +7,7 @@ import { linear } from "./terme.js";
 import { acos, asin, atan, auf, beliebig, cos, dreieckbild, gerundet, pm, sin, tan, welle, wurzel } from "./zehn.js";
 
 const VORZ = "Der Betrag stimmt. Prüfe das Vorzeichen.";
-const VOLL = "α ∈ [0°; 360°[";
+const VOLL = "α ∈ <span class=\"nwurzel\">[0°; 360°[</span>";
 const FKT = { sin, cos, tan };
 const cm = (n) => `${zahl(n)}\u202fcm`;
 

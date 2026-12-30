@@ -29,7 +29,7 @@ const aeste = (r, b, mit) => { const n = r + b, m = mit ? n : n - 1; return [[r,
 // ---------- Holzfäller: Multiplikationsregel ----------
 const pfad = {
   1() {
-    const r = ganz(1, 7), b = ganz(1, 7), n = r + b, [i, j] = [ganz(0, 1), ganz(0, 1)], k = [r, b];
+    const r = ganz(2, 7), b = ganz(2, 7), n = r + b, [i, j] = [ganz(0, 1), ganz(0, 1)], k = [r, b];
     if (r === b) return null;
     return mitBruch(k[i] * k[j], n * n, [[k[i] + k[j], n, "Entlang eines Pfades wird multipliziert, nicht addiert."], [k[i], n, "Das ist nur die erste Ziehung."], [k[i] * k[j], n, "Auch die Nenner werden multipliziert."], [k[i] * k[j], n * (n - 1), "Die Kugel wird zurückgelegt. Der Nenner bleibt gleich."]], {
       variante: `${i}${j}`, auftrag: "Berechne die Wahrscheinlichkeit als Bruch.", frage: `${kugeln(r, b)} Es wird zweimal gezogen. ${ZIEHEN.true} E: erst ${F[i]}, dann ${F[j]}`, daten: [r, b, i, j].join(), bild: pfadbaum(aeste(r, b, true).map((a) => q(...a))),
@@ -37,10 +37,10 @@ const pfad = {
     });
   },
   2() {
-    const n = aus([4, 5, 6, 8, 10]), g = ganz(1, n - 1), m = aus([2, 3]), [z, t] = aus([[1, `${m}-mal Gewinn`], [0, `${m}-mal keinen Gewinn`]]), k = z ? g : n - g;
+    const n = aus([4, 5, 6, 8, 10]), g = ganz(1, n - 1), m = aus([2, 3]), [z, t] = aus([[1, `${m === 2 ? "zweimal" : "dreimal"} Gewinn`], [0, `${m === 2 ? "zweimal" : "dreimal"} kein Gewinn`]]), k = z ? g : n - g;
     if (2 * g === n) return null;
     return mitBruch(k ** m, n ** m, [[k * m, n, "Entlang eines Pfades wird multipliziert, nicht addiert."], [k, n, "Das gilt für eine einzelne Drehung."], [(n - k) ** m, n ** m, "Das ist die Wahrscheinlichkeit für das jeweils andere Feld."], [k ** m, n, "Auch der Nenner wird potenziert."]], {
-      variante: `${z}${m}`, auftrag: "Berechne die Wahrscheinlichkeit als Bruch.", frage: `Ein Glücksrad hat ${n} gleich große Felder, ${g} davon ${g === 1 ? "ist ein Gewinnfeld" : "sind Gewinnfelder"}. Es wird ${m}-mal gedreht. E: ${t}`,
+      variante: `${z}${m}`, auftrag: "Berechne die Wahrscheinlichkeit als Bruch.", frage: `Ein Glücksrad hat ${n} gleich große Felder, ${g} davon ${g === 1 ? "ist ein Gewinnfeld" : "sind Gewinnfelder"}. Es wird ${m === 2 ? "zweimal" : "dreimal"} gedreht. E: ${t}`,
       tipps: ["Wie groß ist die Wahrscheinlichkeit bei einer Drehung?", REGEL_M, `7 von 20 Feldern, zweimal Gewinn: ${bruch(7, 20)} · ${bruch(7, 20)} = ${bruch(49, 400)}`],
     });
   },
@@ -93,7 +93,7 @@ const addieren = {
     };
   },
   2() {
-    const r = ganz(2, 7), b = ganz(1, 7), mit = Math.random() < 0.5, n = r + b, N = n * (mit ? n : n - 1), z = 2 * r * b;
+    const r = ganz(2, 7), b = ganz(2, 7), mit = Math.random() < 0.5, n = r + b, N = n * (mit ? n : n - 1), z = 2 * r * b;
     return mitBruch(z, N, [[r * b, N, "Es gibt zwei Pfade: rot–blau und blau–rot."], [z, n * (mit ? n - 1 : n), mit ? "Die Kugel wird zurückgelegt. Der Nenner bleibt gleich." : "Ohne Zurücklegen wird der Nenner beim zweiten Zug kleiner."], [N - z, N, "Das ist die Wahrscheinlichkeit für zwei gleiche Farben."]], {
       variante: mit ? "mit" : "ohne", auftrag: "Berechne die Wahrscheinlichkeit als Bruch.", frage: `${kugeln(r, b)} Es wird zweimal gezogen. ${ZIEHEN[mit]} E: Eine Kugel ist rot, eine ist blau.`,
       tipps: ["Die Reihenfolge ist nicht vorgegeben. Welche Pfade gehören zu E?", `${REGEL_M} ${REGEL_A}`, `11 rote, 9 blaue, mit Zurücklegen: ${bruch(99, 400)} + ${bruch(99, 400)} = ${bruch(198, 400)}`],
@@ -126,7 +126,7 @@ const gegenereignis = {
     });
   },
   3() {
-    const p = aus([5, 8, 10, 12, 15, 20, 25, 30, 40]), n = ganz(3, 6), l = 100 * (1 - (1 - p / 100) ** n), [t, e] = aus([["Bei {p} % der Pakete fehlt ein Teil. {n} Pakete werden geprüft.", "Bei mindestens einem fehlt ein Teil."], ["{p} % aller Lose gewinnen. Mia kauft {n} Lose aus einer sehr großen Trommel.", "Mindestens ein Los gewinnt."], ["An einem Tag regnet es mit {p} % Wahrscheinlichkeit. Der Ausflug dauert {n} Tage.", "Es regnet an mindestens einem Tag."]]);
+    const p = aus([5, 8, 10, 12, 15, 20, 25, 30]), n = ganz(3, 6), l = 100 * (1 - (1 - p / 100) ** n), [t, e] = aus([["{p} % der Gäste bestellen ohne Fleisch. {n} Bestellungen werden zufällig ausgewählt.", "Mindestens eine ist ohne Fleisch."], ["{p} % aller Lose gewinnen. Mia kauft {n} Lose aus einer sehr großen Trommel.", "Mindestens ein Los gewinnt."], ["An einem Tag regnet es mit {p} % Wahrscheinlichkeit. Der Ausflug dauert {n} Tage.", "Es regnet an mindestens einem Tag."]]);
     return gerundet({
       auftrag: "Berechne die Wahrscheinlichkeit in Prozent.", frage: `${t.replace("{p}", p).replace("{n}", n)} E: ${e}`, zeilen: ["P(E) = {0} %"], werte: [l],
       irrtum: [[100 - l, "Das ist das Gegenereignis. Subtrahiere es noch von 100 %."], [p * n, "Einfach addieren geht nicht: Mehrere Erfolge werden sonst doppelt gezählt."], [100 * (p / 100) ** n, "Das gilt nur, wenn es jedes Mal eintritt."], [100 * (1 - (p / 100) ** n), "Beim Gegenereignis tritt es kein einziges Mal ein. Nutze die Gegenwahrscheinlichkeit."]],
@@ -187,7 +187,7 @@ const wuerfel = {
 };
 
 // ---------- Nahkampf: Sachaufgaben in Prozent ----------
-const SACH = [["{p} % der Kinder einer Schule fahren mit dem Rad. Von ihnen tragen {q} % einen Helm.", "Ein Kind wird zufällig ausgewählt. E: Es fährt Rad und trägt einen Helm."], ["{p} % der Gäste einer Hütte sind Wanderer. Davon bleiben {q} % über Nacht.", "Ein Gast wird zufällig befragt. E: Er ist Wanderer und bleibt über Nacht."], ["{p} % der Pumpen kommen von Werk A. Davon sind {q} % defekt.", "Eine Pumpe wird zufällig geprüft. E: Sie kommt von Werk A und ist defekt."]];
+const SACH = [["{p} % der Kinder einer Schule fahren mit dem Rad. Von ihnen tragen {q} % einen Helm.", "Ein Kind wird zufällig ausgewählt. E: Es fährt Rad und trägt einen Helm."], ["{p} % der Gäste einer Hütte sind Wanderer. Davon bleiben {q} % über Nacht.", "Ein Gast wird zufällig befragt. E: Er ist Wanderer und bleibt über Nacht."], ["{p} % der Pumpen kommen von Werk A. Davon stammen {q} % aus der Nachtschicht.", "Eine Pumpe wird zufällig geprüft. E: Sie kommt aus der Nachtschicht von Werk A."]];
 const sach = {
   1() {
     const p = ganz(4, 18) * 5, x = ganz(2, 18) * 5, [t, e] = aus(SACH), l = rund((p * x) / 100);

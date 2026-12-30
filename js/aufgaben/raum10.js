@@ -1,6 +1,6 @@
 // Aufgabenvorlagen zum Lernbereich „Raumgeometrie“ (Klasse 10, nur WPFG II/III).
 // Volumen und Oberfläche von Prisma, Pyramide, Zylinder, Kegel und Kugel, Axialschnitte, zusammengesetzte Körper, funktionale Abhängigkeiten.
-import { ganz, aus, zahl, bruch } from "./satz.js";
+import { ganz, aus, zahl, bruch, tief } from "./satz.js";
 import { auswahl, bei, rund, themaTypen } from "./vorlagen.js";
 import { blatt } from "./skizze.js";
 import { asin, atan, gerundet, wurzel } from "./zehn.js";
@@ -174,11 +174,11 @@ const kugel = {
 
 // ---------- Turm: zusammengesetzte Körper ----------
 function koerperbild(art, r, h, k) {
-  const B = blatt(art === "stift" ? [[-r, 0], [r, h + k]] : art === "tank" ? [[-r, -k], [r, h]] : [[-r, -r], [r, k]], { breite: 300, hoehe: 230, rand: 36 }), S = "umriss";
-  if (art === "stift") B.linie([-r, 0], [r, 0], S).linie([-r, 0], [-r, h], S).linie([r, 0], [r, h], S).linie([-r, h], [0, h + k], S).linie([r, h], [0, h + k], S).linie([-r, h], [r, h], "verdeckt").seite([r, 0], [r, h], cm(h), [0, h / 2]).seite([0, 0], [r, 0], cm(r), [0, h]).linie([0, 0], [0, h + k], "hilfslinie").seite([0, h], [0, h + k], cm(k), [r, h], "mass", 26);
+  const B = blatt(art === "stift" ? [[-r, 0], [r, h + k]] : [[-r, -r], [r, k]], { breite: 300, hoehe: 230, rand: 36 }), S = "umriss";
+  if (art === "stift") B.linie([-r, 0], [r, 0], S).linie([-r, 0], [-r, h], S).linie([r, 0], [r, h], S).linie([-r, h], [0, h + k], S).linie([r, h], [0, h + k], S).linie([-r, h], [r, h], "verdeckt").seite([r, 0], [r, h], "h₁", [0, h / 2]).seite([0, 0], [r, 0], "r", [0, h]).linie([0, 0], [0, h + k], "hilfslinie").seite([0, h], [0, h + k], "h₂", [r, h]);
   if (art === "eis") {
     for (let i = 0; i < 24; i += 1) { const p = (j) => [r * Math.cos((j * PI) / 24), -r * Math.sin((j * PI) / 24)]; B.linie(p(i), p(i + 1), S); }
-    B.linie([-r, 0], [0, k], S).linie([r, 0], [0, k], S).linie([-r, 0], [r, 0], "verdeckt").linie([0, 0], [0, k], "hilfslinie").seite([0, 0], [r, 0], cm(r), [0, k]).seite([0, 0], [0, k], cm(k), [r, 0], "mass", 26);
+    B.linie([-r, 0], [0, k], S).linie([r, 0], [0, k], S).linie([-r, 0], [r, 0], "verdeckt").linie([0, 0], [0, k], "hilfslinie").seite([0, 0], [r, 0], "r", [0, k]).seite([0, 0], [0, k], "h", [r, 0]);
   }
   return B.bild(art === "eis" ? "Axialschnitt: Halbkugel mit aufgesetztem Kegel" : "Axialschnitt: Zylinder mit aufgesetztem Kegel");
 }
@@ -186,15 +186,15 @@ const zusammengesetzt = {
   1() {
     const r = ganz(2, 6), h = ganz(4, 12), k = ganz(2, 8), Z = r * r * PI * h, K = (r * r * PI * k) / 3;
     return gerundet({
-      auftrag: "Der Körper besteht aus einem Zylinder und einem Kegel. Berechne sein Volumen.", daten: [r, h, k].join(), bild: koerperbild("stift", r, h, k), zeilen: ["V = {0} cm³"], werte: [Z + K],
+      auftrag: "Der Körper besteht aus einem Zylinder und einem Kegel. Berechne sein Volumen.", daten: [r, h, k].join(), bild: koerperbild("stift", r, h, k), zeilen: [`r = ${cm(r)}, ${tief("h", 1)} = ${cm(h)}, ${tief("h", 2)} = ${cm(k)}`, "V = {0} cm³"], werte: [Z + K],
       irrtum: [[Z, "Das ist nur der Zylinder."], [K, "Das ist nur der Kegel."], [Z + 3 * K, "Beim Kegel fehlt der Faktor ein Drittel."], [Z - K, "Der Kegel sitzt oben auf. Addiere."]],
-      tipps: ["Zerlege den Körper. Welche Maße gehören zu welchem Teil?", `V = r² · π · h<sub>Zylinder</sub> + ${bruch(1, 3)} · r² · π · h<sub>Kegel</sub>`, "r = 10 cm, Zylinder 20 cm, Kegel 30 cm: V = 6283,2 + 3141,6 = 9424,8 cm³"],
+      tipps: ["Zerlege den Körper. Welche Maße gehören zu welchem Teil?", `V = r² · π · h<sub>1</sub> + ${bruch(1, 3)} · r² · π · h<sub>2</sub>`, "r = 10 cm, Zylinder 20 cm, Kegel 30 cm: V = 6283,2 + 3141,6 = 9424,8 cm³"],
     });
   },
   2() {
     const r = ganz(2, 7), k = ganz(5, 14), H = (2 / 3) * r ** 3 * PI, K = (r * r * PI * k) / 3;
     return gerundet({
-      auftrag: "Der Körper besteht aus einer Halbkugel und einem Kegel. Berechne sein Volumen.", daten: [r, k].join(), bild: koerperbild("eis", r, 0, k), zeilen: ["V = {0} cm³"], werte: [H + K],
+      auftrag: "Der Körper besteht aus einer Halbkugel und einem Kegel. Berechne sein Volumen.", daten: [r, k].join(), bild: koerperbild("eis", r, 0, k), zeilen: [`r = ${cm(r)}, h = ${cm(k)}`, "V = {0} cm³"], werte: [H + K],
       irrtum: [[2 * H + K, "Es ist nur eine halbe Kugel."], [H, "Das ist nur die Halbkugel."], [K, "Das ist nur der Kegel."], [H + 3 * K, "Beim Kegel fehlt der Faktor ein Drittel."]],
       tipps: ["Zerlege den Körper. Wie groß ist die halbe Kugel?", `V = ${bruch(2, 3)} · r³ · π + ${bruch(1, 3)} · r² · π · h`, "r = 10 cm, h = 30 cm: V = 2094,4 + 3141,6 = 5236,0 cm³"],
     });
@@ -204,7 +204,7 @@ const zusammengesetzt = {
     if (art) {
       const s = Math.hypot(r, h), O = r * PI * s + 2 * r * r * PI;
       return { variante: "O", ...gerundet({
-        auftrag: "Der Körper besteht aus einer Halbkugel und einem Kegel. Berechne seinen Oberflächeninhalt.", daten: [r, h].join(), bild: koerperbild("eis", r, 0, h), zeilen: ["O = {0} cm²"], werte: [O],
+        auftrag: "Der Körper besteht aus einer Halbkugel und einem Kegel. Berechne seinen Oberflächeninhalt.", daten: [r, h].join(), bild: koerperbild("eis", r, 0, h), zeilen: [`r = ${cm(r)}, h = ${cm(h)}`, "O = {0} cm²"], werte: [O],
         irrtum: [[O + r * r * PI, "Die Kreisfläche im Inneren gehört nicht zur Oberfläche."], [O + 2 * r * r * PI, "Es ist nur eine halbe Kugel, und die Kreisfläche liegt innen."], [r * PI * h + 2 * r * r * PI, "Für den Kegelmantel brauchst du die Mantellinie s, nicht die Höhe."]],
         tipps: ["Welche Flächen kann man von außen berühren?", `O = Kegelmantel + halbe Kugeloberfläche = r · π · s + 2 · r² · π mit s = ${wurzel("r² + h²")}`, "r = 20 cm, h = 21 cm: s = 29 cm; O = 1822,1 + 2513,3 = 4335,4 cm²"],
       }) };
