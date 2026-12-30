@@ -32,4 +32,6 @@ export const determinante = (ax, bx, ay, by) =>
 export const angabe = (...teile) => `<span class="angabe">${teile.map((t) => `<span class="ganz">${t}</span>`).join("")}</span>`;
 export const ueber = (name) => `<span class="ueber">${name}</span>`;
 export const laenge = (name) => `<span class="ganz"><i class="strich">|</i>${ueber(name)}<i class="strich">|</i></span>`;
+// Vorlagen schreiben Streckenlängen schlicht als [AB] = 6 cm oder [AB]: {0} cm. Hier wird daraus |AB| mit Strich über AB.
+export const mitLaengen = (html) => html.replace(/\[([A-Z]{2})\](?: =|:) (?=[\d{<])/g, (_, name) => `${laenge(name)} = `);
 export const tief = (name, index) => `${name}<sub>${index}</sub>`;

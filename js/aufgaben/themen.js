@@ -1,5 +1,5 @@
-// Ordnet jedem spielbaren Lernbereich seine Aufgabentypen zu. Schlüssel ist der Titel aus lehrplan.js.
-import { lernbereiche } from "../lehrplan.js";
+// Ordnet jedem spielbaren Lernbereich seine Aufgabentypen zu. Schlüssel sind die Klasse und der Titel aus lehrplan.js.
+import { GRUPPEN, KLASSEN, LEHRPLAN, lernbereiche } from "../lehrplan.js";
 import { TYPEN as potenzen } from "./potenzen.js";
 import { typenFuer as parallelverschiebung } from "./parallelverschiebung.js";
 import { typenFuer as dreiecke } from "./dreiecke.js";
@@ -8,8 +8,15 @@ import { typenFuer as ortslinien } from "./ortslinien.js";
 import { typenFuer as terme } from "./terme.js";
 import { typenFuer as proportionalitaeten } from "./proportionalitaeten.js";
 import { typenFuer as daten } from "./daten.js";
+import { typenFuer as vierecke } from "./vierecke.js";
+import { typenFuer as drehung } from "./drehung.js";
+import { typenFuer as koerper8 } from "./koerper8.js";
+import { typenFuer as terme8 } from "./terme8.js";
+import { typenFuer as bruchterme } from "./bruchterme.js";
+import { typenFuer as funktionen } from "./funktionen.js";
+import { typenFuer as zufall } from "./zufall.js";
 
-const THEMEN = {
+const KLASSE7 = {
   Potenzen: {
     typen: () => potenzen,
     stufen: {
@@ -76,12 +83,30 @@ const THEMEN = {
   },
 };
 
-// Titel der spielbaren Lernbereiche einer Gruppe. Einige Titel gibt es auch in höheren Klassen, dort zählt nur fertig.
-export const spielbar = (gruppe) => lernbereiche(7, gruppe).filter((t) => t.fertig).map((t) => t.titel);
-export const stufentext = (titel, stufe) => THEMEN[titel].stufen[stufe];
-export const typenVon = (titel, gruppe) => THEMEN[titel].typen(gruppe);
+const bereich = (titel, typen, leicht, mittel, schwer) => [titel, { typen, stufen: { 1: `${titel}, leicht: ${leicht}`, 2: `${titel}, mittel: ${mittel}`, 3: `${titel}, schwer: ${schwer}` } }];
+const KLASSE8 = Object.fromEntries([
+  bereich("Vierecke", vierecke, "Vierecke erkennen, Winkel berechnen und Ecken setzen.", "Eigenschaften nutzen, konstruieren und mit Koordinaten rechnen.", "Aussagen prüfen, Fehler finden und Gleichungen aufstellen."),
+  bereich("Drehung", drehung, "Drehungen am Gitter und Drehsymmetrie.", "um ein beliebiges Zentrum drehen und Vektoren nutzen.", "Zentrum, Winkel und Urpunkte bestimmen."),
+  bereich("Dreiecke und Vierecke", vierecke, "Dreiecksungleichung, Kongruenzsätze und Vierecke erkennen.", "konstruieren, Winkel und Koordinaten berechnen.", "Fehler finden, Aussagen prüfen und mehrere Schritte."),
+  ["Raumgeometrie", { typen: koerper8, stufen: {
+    I: { 1: `Raumgeometrie, leicht: Symmetrie, Rotationskörper und Punkte im Raum erkennen.`, 2: `Raumgeometrie, mittel: Achsen zählen, Axialschnitte und Koordinaten berechnen.`, 3: `Raumgeometrie, schwer: Körper abbilden, zerlegen und im Raum bewegen.` },
+    "II/III": { 1: `Raumgeometrie, leicht: Kanten im Schrägbild und Figuren in wahrer Größe.`, 2: `Raumgeometrie, mittel: wahre Längen und Stützdreiecke finden.`, 3: `Raumgeometrie, schwer: Schrägbilder beurteilen und Winkel berechnen.` },
+  } }],
+  bereich("Terme, Gleichungen und Ungleichungen", terme8, "Klammern auflösen und einfache Gleichungen.", "binomische Formeln, Extremwerte und Ungleichungen.", "mehrere Umformungen und Sachaufgaben."),
+  bereich("Terme und Gleichungen", terme8, "Klammern auflösen und einfache Gleichungen.", "binomische Formeln, Extremwerte und Zahlenrätsel.", "mehrere Umformungen und Sachaufgaben."),
+  bereich("Bruchterme und Bruchgleichungen", bruchterme, "Definitionsmenge und einfache Verhältnisse.", "Verhältnisgleichungen und Bruchgleichungen lösen.", "Klammern, leere Lösungsmengen und Sachaufgaben."),
+  bereich("Funktionen", funktionen, "Funktionen erkennen, Werte ablesen und berechnen.", "Steigung, Nullstellen und Gleichungen bestimmen.", "Punkte und Geraden kombinieren, Sachaufgaben."),
+  bereich("Daten und Zufall", zufall, "Ergebnisse zählen und Häufigkeiten ablesen.", "Baumdiagramme, Vierfeldertafeln und Ereignisse.", "Anteile vergleichen und Gewinnchancen beurteilen."),
+]);
+const THEMEN = { 7: KLASSE7, 8: KLASSE8 };
+
+// Klassen mit mindestens einem spielbaren Lernbereich
+export const FERTIGE_KLASSEN = KLASSEN.filter((k) => GRUPPEN.some((g) => lernbereiche(k, g).some((t) => t.fertig)));
+export const spielbar = (klasse, gruppe) => lernbereiche(klasse, gruppe).filter((t) => t.fertig).map((t) => t.titel);
+export const stufentext = (klasse, gruppe, titel, stufe) => { const { stufen } = THEMEN[klasse][titel]; return (stufen[gruppe] ?? stufen)[stufe]; };
+export const typenVon = (klasse, gruppe, titel) => THEMEN[klasse][titel].typen(gruppe);
 // Aufgabentypen zur Wahl im Menü. Alte oder beschädigte Spielstände landen bei den Potenzen.
 export function typenZurWahl(wahl) {
-  const titel = lernbereiche(wahl?.klasse ?? 7, wahl?.gruppe ?? "I")?.find((t) => t.nr === wahl?.thema && t.fertig)?.titel;
-  return typenVon(titel in THEMEN ? titel : "Potenzen", wahl?.gruppe);
+  const { klasse = 7, gruppe = "I", thema } = wahl ?? {}, titel = LEHRPLAN[klasse]?.[gruppe]?.find((t) => t.nr === thema && t.fertig)?.titel;
+  return THEMEN[klasse]?.[titel] ? typenVon(klasse, gruppe, titel) : typenVon(7, "I", "Potenzen");
 }

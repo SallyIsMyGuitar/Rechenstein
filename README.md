@@ -4,36 +4,58 @@ Ein Aufbauspiel zum Mathelernen für die Realschule in Bayern, gemacht für das 
 Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg des gewählten Nachbardorfs erobert ist.
 
 ![Das eigene Dorf im Sommer](doku/spiel.webp)
-![Aufgabe mit Tipp im Winter](doku/aufgabe.webp)
+![Aufgabe zu Baumdiagrammen aus Klasse 8](doku/aufgabe.webp)
 
 ## Stand
 
-- Spielbar sind alle Lernbereiche der Klasse 7 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern:
-
-  | Lernbereich | WPFG I | WPFG II/III |
-  | --- | --- | --- |
-  | Potenzen | 7.1 | 7.1 |
-  | Parallelverschiebung | 7.2 | 7.2 |
-  | Dreiecke | 7.3 | nicht in Klasse 7 |
-  | Raumgeometrie | 7.4 | nicht in Klasse 7 |
-  | Geometrische Ortslinien und Ortsbereiche | 7.5 | 7.3 |
-  | Terme, Gleichungen und Ungleichungen | 7.6 | 7.4 |
-  | Proportionalitäten | 7.7 | 7.5 |
-  | Auswertung von Daten | 7.8 | 7.6 |
-
-- Unterschiede zwischen den Gruppen im selben Lernbereich, sonst sind die Aufgabentypen gleich:
-  - Parallelverschiebung: Vektoraddition, Fünfecke und Winkelsummen im Vieleck gibt es nur in WPFG I.
-  - Ortslinien: Tangenten von einem Punkt außerhalb, Schwerpunkt und Verknüpfungen mit ∧ und ∨ gibt es nur in WPFG I. In WPFG II/III kommen dafür Winkel an Sehne und Tangente und Bedingungen mit „und zugleich“.
-- Zeichnen mit Zirkel und Geodreieck und frei formulierte Begründungen kann das Spiel nicht prüfen. Dafür gibt es Aufgaben zum Antippen, zum Auswählen von Konstruktionsschritten und zum Ergänzen von Beweisen. Das Konstruieren selbst gehört ins Heft.
-- Es gibt je Lernbereich neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
+- Spielbar sind alle Lernbereiche der Klassen 7 und 8 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern. Aufgabenformate, Fachsprache und Reihenfolge orientieren sich an den eingeführten Schulbüchern, alle Zahlen und Texte sind eigene.
+- Je Lernbereich gibt es neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
+- Die Lernbereiche der Klassen 9 und 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
+- Zeichnen mit Zirkel und Geodreieck und frei formulierte Begründungen kann das Spiel nicht prüfen. Dafür gibt es Aufgaben zum Antippen, zum Auswählen von Konstruktionsschritten und Schrägbildern und zum Ergänzen von Beweisen. Das Konstruieren selbst gehört ins Heft.
 - Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
   - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
   - **Freche Franzi** (Orange) überfällt früh und oft, meist mit Eichhörnchen. Ihre Burg ist schwächer bewacht.
-- Die Lernbereiche der Klassen 8 bis 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
 - Sommer und Winter haben eigene Karten und Grafiken, aber dieselben Regeln. Der Winter ist im Menü derzeit ausgegraut, weil Felder, Mühle und Brot nicht zum Schnee passen (`gesperrt` in `js/jahreszeit.js`).
 
-Lehrkräfte finden unter `aufgaben.html` alle Aufgabentypen mit Lösungen, Tipps und Hinweisen zu typischen Fehlern.
+Lehrkräfte finden unter `aufgaben.html` alle Aufgabentypen mit Lösungen, Tipps und Hinweisen zu typischen Fehlern, wählbar nach Klasse, Wahlpflichtfächergruppe und Lernbereich.
+
+## Lernbereiche
+
+### Klasse 7
+
+| Lernbereich | WPFG I | WPFG II/III |
+| --- | --- | --- |
+| Potenzen | 7.1 | 7.1 |
+| Parallelverschiebung | 7.2 | 7.2 |
+| Dreiecke | 7.3 | nicht in Klasse 7 |
+| Raumgeometrie | 7.4 | nicht in Klasse 7 |
+| Geometrische Ortslinien und Ortsbereiche | 7.5 | 7.3 |
+| Terme, Gleichungen und Ungleichungen | 7.6 | 7.4 |
+| Proportionalitäten | 7.7 | 7.5 |
+| Auswertung von Daten | 7.8 | 7.6 |
+
+Unterschiede zwischen den Gruppen im selben Lernbereich, sonst sind die Aufgabentypen gleich:
+- Parallelverschiebung: Vektoraddition, Fünfecke und Winkelsummen im Vieleck gibt es nur in WPFG I.
+- Ortslinien: Tangenten von einem Punkt außerhalb, Schwerpunkt und Verknüpfungen mit ∧ und ∨ gibt es nur in WPFG I. In WPFG II/III kommen dafür Winkel an Sehne und Tangente und Bedingungen mit „und zugleich“.
+
+### Klasse 8
+
+| Lernbereich | WPFG I | WPFG II/III |
+| --- | --- | --- |
+| Vierecke, in II/III: Dreiecke und Vierecke | 8.1 | 8.1 |
+| Drehung | 8.2 | nicht in Klasse 8 |
+| Raumgeometrie | 8.3 | 8.2 |
+| Terme, Gleichungen und Ungleichungen, in II/III: Terme und Gleichungen | 8.4 | 8.3 |
+| Bruchterme und Bruchgleichungen | 8.5 | 8.4 |
+| Funktionen | 8.6 | 8.5 |
+| Daten und Zufall | 8.7 | 8.6 |
+
+Unterschiede zwischen den Gruppen. Bruchterme und Daten und Zufall sind gleich:
+- Vierecke: WPFG II/III übt zusätzlich Dreiecksungleichung, Kongruenzsätze und Dreieckskonstruktionen. Das ist in WPFG I Stoff der Klasse 7.
+- Raumgeometrie: ganz verschieden. WPFG I hat Symmetrie von Körpern, Rotationskörper, Axialschnitte und das räumliche Koordinatensystem, WPFG II/III Schrägbilder, wahre Größe, Stützdreiecke und Neigungswinkel.
+- Terme: Ungleichungen gibt es nur in WPFG I, in WPFG II/III stehen dafür Zahlenrätsel. Extremwerte haben beide.
+- Funktionen: WPFG I rechnet mit y = mx + t, parallelen und orthogonalen Geraden und Flächeninhalten in Abhängigkeit von x, WPFG II/III mit Ursprungsgeraden y = mx.
 
 ## Lokal starten
 
@@ -76,10 +98,13 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 
 **Lernen**
 - `js/lehrplan.js`: Lernbereiche laut LehrplanPLUS, `fertig: true` macht ein Thema spielbar
-- `js/aufgaben/themen.js`: ordnet Lernbereichen ihre Aufgabentypen zu; neue Themen hier eintragen
-- `js/aufgaben/potenzen.js`, `parallelverschiebung.js`, `dreiecke.js`, `raumgeometrie.js`, `ortslinien.js`, `terme.js`, `proportionalitaeten.js`, `daten.js`: Aufgabenvorlagen je Lernbereich. Der Aufbau einer Vorlage steht am Anfang von `potenzen.js`
+- `js/aufgaben/themen.js`: ordnet jeder Klasse und jedem Lernbereich Aufgabentypen und Stufentexte zu; neue Themen hier eintragen
+- Aufgabenvorlagen je Lernbereich in `js/aufgaben/`. Der Aufbau einer Vorlage steht am Anfang von `potenzen.js`:
+  - Klasse 7: `potenzen.js`, `parallelverschiebung.js`, `dreiecke.js`, `raumgeometrie.js`, `ortslinien.js`, `terme.js`, `proportionalitaeten.js`, `daten.js`
+  - Klasse 8: `vierecke.js`, `drehung.js`, `koerper8.js` (Raumgeometrie), `terme8.js`, `bruchterme.js`, `funktionen.js`, `zufall.js`. WPFG II/III nutzt für Dreiecke und Schrägbilder auch Typen aus `dreiecke.js` und `raumgeometrie.js`
+- Hinweise zu Fehlern dürfen nie auch auf die richtige Lösung zutreffen, sonst verwirft `stellen.js` jede Aufgabe
 - `js/aufgaben/vorlagen.js`: gemeinsame Bausteine wie Auswahlaufgaben, Wertetabellen und das Zusammensetzen der neun Aufgabentypen
-- `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche, Vektoren und Streckenlängen
+- `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche, Vektoren und Streckenlängen. In Vorlagen genügt `[AB] = 6 cm`, `mitLaengen` macht daraus die Schreibweise mit Längenstrich
 - `js/aufgaben/zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG, `skizze.js` Zahlengeraden, Diagramme, Kreise, Dreiecke und Körper
 - `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tipps und Prüfung
 - `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben, Empfehlung

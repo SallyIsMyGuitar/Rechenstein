@@ -8,19 +8,19 @@ const LOESE = "Löse die Gleichung.";
 const PROBE = "Mach die Probe: Setze dein Ergebnis in die Gleichung ein.";
 const MENGE = "L = {{0}}";
 // Glied mit Variable: 1x schreibt man x
-const glied = (k, v = "x") => `${k === 1 ? "" : k === -1 ? "−" : zahl(k)}${v}`;
+export const glied = (k, v = "x") => `${k === 1 ? "" : k === -1 ? "−" : zahl(k)}${v}`;
 // Summe aus Gliedern [Zahl, Variable oder ""]
-const summe = (...glieder) => glieder.map(([k, v], i) => {
+export const summe = (...glieder) => glieder.map(([k, v], i) => {
   const s = v ? glied(Math.abs(k), v) : zahl(Math.abs(k));
   return i ? `${k < 0 ? " − " : " + "}${s}` : `${k < 0 ? "−" : ""}${s}`;
 }).join("");
-const linear = (a, b) => summe([a, "x"], [b, ""]);
+export const linear = (a, b) => summe([a, "x"], [b, ""]);
 
 // ---------- Holzfäller: Terme zusammenfassen ----------
 const REGEL_GLEICHARTIG = "Gleichartige Glieder haben dieselbe Variable mit demselben Exponenten. Nur ihre Koeffizienten werden addiert oder subtrahiert.";
 const REGEL_POTENZ = `Ordne: Zahlen zu Zahlen, Variablen zu Variablen. Bei gleicher Basis gilt ${hoch("x", "m")} · ${hoch("x", "n")} = ${hoch("x", "m + n")} und ${hoch("x", "m")} : ${hoch("x", "n")} = ${hoch("x", "m − n")}.`;
 // Geschweifte Klammern um eine einzelne Ziffer würden als Eingabefeld gelesen.
-const mengeAus = (inhalt) => `&#123;${inhalt}&#125;`;
+export const mengeAus = (inhalt) => `&#123;${inhalt}&#125;`;
 const G_OHNE = `G = ℚ∖${mengeAus(0)}`;
 
 const zusammenfassen = {

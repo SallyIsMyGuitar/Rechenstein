@@ -186,8 +186,16 @@ sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
 .wertetabelle { display: inline-grid; max-width: 100%; border: solid rgb(80 50 18 / .6); border-width: 1px 0 0 1px; font-size: .72em; line-height: 1.25; vertical-align: middle; }
 .wertetabelle > span { display: grid; place-items: center; min-width: 2.1em; padding: .22em .42em; border: solid rgb(80 50 18 / .6); border-width: 0 1px 1px 0; }
 .wertetabelle .zeilenkopf { background: rgb(38 92 140 / .14); font-weight: 800; }
+.gleichung p:has(> .wertetabelle) { margin-bottom: .4em; }
 .datenliste { font-size: .85em; }
 .zeichnung .ortsbereich { fill: rgb(38 92 140 / .24); }
+.zeichnung .figur.rot { fill: rgb(191 50 34 / .16); stroke: #bf3222; }
+.zeichnung .radfeld { fill: #e9d9b4; stroke: #4a3216; stroke-width: 1.6; }
+.zeichnung .radfeld.f0 { fill: #a9c48b; }
+.zeichnung .radfeld.f2 { fill: #9db9d1; }
+.zeichnung .radfeld.f3 { fill: #dda08f; }
+.zeichnung .radzeiger { fill: #4a3216; }
+.zeichnung .baumfeld { fill: #f6ead0; stroke: #4a3216; stroke-width: 1.3; }
 .zeichnung .ort { fill: none; stroke: #bf3222; stroke-width: 2.8; }
 .zeichnung .ort.neben { stroke: #265c8c; }
 .zeichnung .ort.rand { stroke-dasharray: 5 5; }

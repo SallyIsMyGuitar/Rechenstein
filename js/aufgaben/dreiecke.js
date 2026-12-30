@@ -26,7 +26,7 @@ function dreieck(orte, { seiten = [], winkel = [], gesucht = [], gleiche = [], r
 
 // ---------- Holzfäller: Dreiecksungleichung ----------
 const REGEL_UNGLEICHUNG = "Dreiecksungleichung: Zwei Seiten sind zusammen immer länger als die dritte.";
-const ungleichung = {
+export const ungleichung = {
   1() {
     const x = halbe(2, 9), y = halbe(2, 9), art = ganz(0, 2), z = rund([Math.max(x, y) + ganz(1, 2 * Math.min(x, y) - 1) / 2, x + y, x + y + ganz(1, 5) / 2][art]), [a, b, c] = mischen([x, y, z]);
     if (z <= Math.max(x, y)) return null;
@@ -76,7 +76,7 @@ const dreiWinkel = () => passend(() => { const a = ganz(25, 110), b = ganz(25, 1
 const kette = (namen, werte, zeichen = " < ") => namen.map((n, i) => [n, werte[i]]).sort((p, q) => p[1] - q[1]).map((p) => p[0]).join(zeichen);
 const ketten = (namen) => [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((r) => r.map((i) => namen[i]).join(" < "));
 const umgedreht = (k) => k.split(" < ").reverse().join(" < ");
-const gegenueber = {
+export const gegenueber = {
   1() {
     const hin = Math.random() < 0.5, gross = Math.random() < 0.6, w = hin ? dreiSeiten() : dreiWinkel(), i = w.indexOf((gross ? Math.max : Math.min)(...w)), ziel = hin ? WINKEL : SEITEN;
     return einordnen({
@@ -160,7 +160,7 @@ const dreiecksarten = {
 };
 
 // ---------- Mühle: Kongruenzsätze ----------
-const REGEL_SATZ = "SSS: drei Seiten. SWS: zwei Seiten und der eingeschlossene Winkel. WSW: eine Seite und die beiden anliegenden Winkel. SsW: zwei Seiten und der Winkel, der der größeren Seite gegenüberliegt.";
+const REGEL_SATZ = "SSS: drei Seiten. SWS: zwei Seiten und der eingeschlossene Winkel. WSW: eine Seite und die beiden anliegenden Winkel. SsW, oft auch SSW<sub>g</sub>: zwei Seiten und der Winkel, der der größeren Seite gegenüberliegt.";
 const SAETZE = ["SSS", "SWS", "WSW", "SsW"];
 const SATZHINWEIS = {
   SSS: "Für SSS müssen alle drei Seiten gegeben sein.", SWS: "Für SWS muss der Winkel von den beiden gegebenen Seiten eingeschlossen sein.",
@@ -176,7 +176,7 @@ function stuecke(satz) {
   return [s(i, gross), s(j, klein), w(i, ganz(25, 120))];
 }
 const stueckText = ([n, w, e]) => `${n} = ${zahl(w)}${e === "°" ? "°" : "\u202fcm"}`;
-const kongruenz = {
+export const kongruenz = {
   1() {
     const satz = aus(SAETZE), st = stuecke(satz);
     return einordnen({
@@ -238,7 +238,7 @@ function konstruktion() {
   return { satz, st, folge: schritte(satz, st) };
 }
 const TIPP_KONSTRUKTION = "a = [BC], b = [AC], c = [AB]. α liegt bei A, β bei B, γ bei C. Punkte mit festem Abstand liegen auf einem Kreis.";
-const konstruieren = {
+export const konstruieren = {
   1() {
     const satz = aus(SAETZE), st = stuecke(satz), rot = st.map((s) => s[0]), schluessel = (r) => [...r].sort().join(), da = new Set([schluessel(rot)]), falsch = [];
     // genau ein Stück vertauscht, damit jede Zeichnung genau geprüft werden muss

@@ -1,5 +1,5 @@
 // Lernbereiche laut LehrplanPLUS Realschule Bayern, Mathematik.
-// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de
+// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de, Klasse 8 am 30.12.2026 erneut abgeglichen
 // Muster: /fachlehrplan/realschule/{klasse}/mathematik/{wpfg1|wpfg2-3}
 // fertig: true macht ein Thema spielbar, alle anderen zeigt das Menü als "In Arbeit".
 
@@ -29,21 +29,21 @@ export const LEHRPLAN = {
   },
   8: {
     "I": [
-      { nr: 1, titel: "Vierecke", stunden: 12 },
-      { nr: 2, titel: "Drehung", stunden: 6 },
-      { nr: 3, titel: "Raumgeometrie", stunden: 13 },
-      { nr: 4, titel: "Terme, Gleichungen und Ungleichungen", stunden: 40 },
-      { nr: 5, titel: "Bruchterme und Bruchgleichungen", stunden: 7 },
-      { nr: 6, titel: "Funktionen", stunden: 26 },
-      { nr: 7, titel: "Daten und Zufall", stunden: 8 },
+      { nr: 1, titel: "Vierecke", stunden: 12, fertig: true },
+      { nr: 2, titel: "Drehung", stunden: 6, fertig: true },
+      { nr: 3, titel: "Raumgeometrie", stunden: 13, fertig: true },
+      { nr: 4, titel: "Terme, Gleichungen und Ungleichungen", stunden: 40, fertig: true },
+      { nr: 5, titel: "Bruchterme und Bruchgleichungen", stunden: 7, fertig: true },
+      { nr: 6, titel: "Funktionen", stunden: 26, fertig: true },
+      { nr: 7, titel: "Daten und Zufall", stunden: 8, fertig: true },
     ],
     "II/III": [
-      { nr: 1, titel: "Dreiecke und Vierecke", stunden: 16 },
-      { nr: 2, titel: "Raumgeometrie", stunden: 7 },
-      { nr: 3, titel: "Terme und Gleichungen", stunden: 40 },
-      { nr: 4, titel: "Bruchterme und Bruchgleichungen", stunden: 5 },
-      { nr: 5, titel: "Funktionen", stunden: 8 },
-      { nr: 6, titel: "Daten und Zufall", stunden: 8 },
+      { nr: 1, titel: "Dreiecke und Vierecke", stunden: 16, fertig: true },
+      { nr: 2, titel: "Raumgeometrie", stunden: 7, fertig: true },
+      { nr: 3, titel: "Terme und Gleichungen", stunden: 40, fertig: true },
+      { nr: 4, titel: "Bruchterme und Bruchgleichungen", stunden: 5, fertig: true },
+      { nr: 5, titel: "Funktionen", stunden: 8, fertig: true },
+      { nr: 6, titel: "Daten und Zufall", stunden: 8, fertig: true },
     ],
   },
   9: {
