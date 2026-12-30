@@ -1,6 +1,6 @@
 // Übersicht aller Aufgabentypen für Lehrkräfte.
 import { GRUPPEN } from "./lehrplan.js";
-import { spielbar, typenVon } from "./aufgaben/themen.js";
+import { FERTIGE_KLASSEN, spielbar, typenVon } from "./aufgaben/themen.js";
 import { stellen } from "./aufgaben/stellen.js";
 import { zahl } from "./aufgaben/satz.js";
 
@@ -23,18 +23,19 @@ function blatt(typ, stufe) {
 
 const el = (id) => document.getElementById(id);
 function zeigen() {
-  el("typen").innerHTML = Object.entries(typenVon(el("lernbereich").value, el("gruppe").value)).map(([ort, typ]) =>
+  el("typen").innerHTML = Object.entries(typenVon(el("klasse").value, el("gruppe").value, el("lernbereich").value)).map(([ort, typ]) =>
     `<h2>${typ.titel}<span>${ORTE[ort]}</span></h2><div class="stufen">${[1, 2, 3].map((s) => blatt(typ, s)).join("")}</div>`).join("");
 }
-// Die Gruppen haben verschiedene Lernbereiche, der gewählte bleibt möglichst stehen.
+// Klassen und Gruppen haben verschiedene Lernbereiche, der gewählte bleibt möglichst stehen.
 function bereiche() {
-  const titel = spielbar(el("gruppe").value), bisher = el("lernbereich").value;
+  const titel = spielbar(el("klasse").value, el("gruppe").value), bisher = el("lernbereich").value;
   el("lernbereich").replaceChildren(...titel.map((t) => new Option(t)));
   if (titel.includes(bisher)) el("lernbereich").value = bisher;
 }
+el("klasse").append(...FERTIGE_KLASSEN.map((k) => new Option(k)));
 el("gruppe").append(...GRUPPEN.map((g) => new Option(g)));
 bereiche();
 el("lernbereich").addEventListener("change", zeigen);
-el("gruppe").addEventListener("change", () => { bereiche(); zeigen(); });
+for (const id of ["klasse", "gruppe"]) el(id).addEventListener("change", () => { bereiche(); zeigen(); });
 el("neu").addEventListener("click", zeigen);
 zeigen();

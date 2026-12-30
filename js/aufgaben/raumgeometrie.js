@@ -8,15 +8,15 @@ const cm = (n) => `${zahl(n)}\u202fcm`;
 const halbe = (a, b) => ganz(2 * a, 2 * b) / 2;
 
 // ---------- Körper ----------
-const v3 = (p, q) => q.map((n, i) => n - p[i]);
-const skalar = (u, v) => u.reduce((s, n, i) => s + n * v[i], 0);
+export const v3 = (p, q) => q.map((n, i) => n - p[i]);
+export const skalar = (u, v) => u.reduce((s, n, i) => s + n * v[i], 0);
 const kreuz = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
-const betrag = (u) => Math.sqrt(skalar(u, u));
+export const betrag = (u) => Math.sqrt(skalar(u, u));
 const null3 = (n) => Math.abs(n) < 1e-9;
 const mitteVon = (orte) => [0, 1, 2].map((i) => orte.reduce((s, o) => s + o[i], 0) / orte.length);
 
 // flaechen: Ecken der Reihe nach, zusatz: weitere Punkte wie der Mittelpunkt der Grundfläche
-function koerper(name, orte, flaechen, zusatz = {}) {
+export function koerper(name, orte, flaechen, zusatz = {}) {
   const O = mitteVon(Object.values(orte)), kanten = new Map(), blick = [0.354, -1, 0.354];
   for (const f of flaechen) {
     const [p, q, r] = [...f].map((n) => orte[n]), n = kreuz(v3(p, q), v3(p, r)), aussen = skalar(n, v3(O, p)) > 0 ? 1 : -1, sichtbar = skalar(n, blick) * aussen > 1e-9;
@@ -24,7 +24,7 @@ function koerper(name, orte, flaechen, zusatz = {}) {
   }
   return { name, orte: { ...orte, ...zusatz }, ecken: Object.keys(orte), flaechen, kanten: [...kanten.keys()].sort(), sichtbar: kanten };
 }
-const quader = (x, y, z, name = "Quader") => koerper(name, { A: [0, 0, 0], B: [x, 0, 0], C: [x, y, 0], D: [0, y, 0], E: [0, 0, z], F: [x, 0, z], G: [x, y, z], H: [0, y, z] }, ["ABCD", "EFGH", "ABFE", "BCGF", "CDHG", "ADHE"]);
+export const quader = (x, y, z, name = "Quader") => koerper(name, { A: [0, 0, 0], B: [x, 0, 0], C: [x, y, 0], D: [0, y, 0], E: [0, 0, z], F: [x, 0, z], G: [x, y, z], H: [0, y, z] }, ["ABCD", "EFGH", "ABFE", "BCGF", "CDHG", "ADHE"]);
 const QUADER = quader(4, 3.6, 2.7), WUERFEL = quader(3.4, 3.4, 3.4, "Würfel");
 const PRISMA = koerper("Prisma", { A: [0, 0, 0], B: [4, 0, 0], C: [1.6, 3.8, 0], D: [0, 0, 3], E: [4, 0, 3], F: [1.6, 3.8, 3] }, ["ABC", "DEF", "ABED", "BCFE", "ACFD"]);
 const PYRAMIDE = koerper("Pyramide", { A: [0, 0, 0], B: [4, 0, 0], C: [4, 4, 0], D: [0, 4, 0], S: [2, 2, 3.6] }, ["ABCD", "ABS", "BCS", "CDS", "ADS"], { M: [2, 2, 0], K: [4, 2, 0], L: [2, 0, 0] });
@@ -32,15 +32,15 @@ const BESCHREIBUNG = { Quader: "Quader ABCDEFGH", Würfel: "Würfel ABCDEFGH", P
 
 const schraeg = ([x, y, z], q = 0.5, w = 45) => plus([x, z], polar(w, y * q));
 // geraden: [[Name, Klasse]], ebenen: [[Ecken, Klasse]], hilfen: gestrichelte Strecken, punkte: zusätzlich beschriftete Punkte
-function koerperbild(K, { geraden = [], ebenen = [], hilfen = [], punkte = [] } = {}) {
+export function koerperbild(K, { geraden = [], ebenen = [], hilfen = [], punkte = [] } = {}) {
   // Beim Würfel lägen mit ω = 45° mehrere Diagonalen im Bild auf einer Linie
-  const P = (n) => schraeg(K.orte[n], 0.5, K === WUERFEL ? 30 : 45), O = mitte3(K.ecken.map(P)), B = blatt(K.ecken.map(P), { rand: 26, hoehe: 246 });
+  const P = (n) => schraeg(K.orte[n], 0.5, K.name === "Würfel" ? 30 : 45), O = mitte3(K.ecken.map(P)), B = blatt(K.ecken.map(P), { rand: 26, hoehe: 246 });
   for (const [f, klasse] of ebenen) B.vieleck([...f].map(P), klasse);
   for (const k of K.kanten) B.linie(P(k[0]), P(k[1]), K.sichtbar.get(k) ? "gerade" : "verdeckt");
   for (const [a, b] of hilfen) B.linie(P(a), P(b), "hilfslinie");
   for (const [[a, b], klasse] of geraden) B.linie(P(a), P(b), klasse);
   for (const n of [...K.ecken, ...punkte]) B.punkt(P(n), n, n === "M" ? [0.1, -1] : n === "K" ? [1, -0.2] : n === "L" ? [0, -1] : minus(P(n), O));
-  return B.bild(`${BESCHREIBUNG[K.name]}${geraden.length ? `, hervorgehoben: ${geraden.map((g) => g[0]).join(", ")}` : ""}${ebenen.length ? `, Ebene ${ebenen.map((e) => e[0]).join(", ")}` : ""}`);
+  return B.bild(`${BESCHREIBUNG[K.name] ?? K.name}${geraden.length ? `, hervorgehoben: ${geraden.map((g) => g[0]).join(", ")}` : ""}${ebenen.length ? `, Ebene ${ebenen.map((e) => [e[0]].flat().join("")).join(", ")}` : ""}`);
 }
 const paare = (K) => K.ecken.flatMap((a, i) => K.ecken.slice(i + 1).map((b) => a + b));
 const richtung = (K, g) => v3(K.orte[g[0]], K.orte[g[1]]);
@@ -138,7 +138,7 @@ const geradeEbene = {
 const REGEL_NEIGUNG = "Der Winkel zwischen Gerade und Ebene liegt zwischen der Geraden und ihrer senkrechten Projektion in die Ebene. Dazu fällst du von einem Punkt der Geraden das Lot auf die Ebene.";
 const lotfuss = (K, p, e) => { const n = normale(K, e), a = K.orte[p], t = skalar(n, v3(a, K.orte[e[0]])) / skalar(n, n), f = a.map((x, i) => x + n[i] * t); return Object.keys(K.orte).find((k) => betrag(v3(K.orte[k], f)) < 1e-9); };
 const winkelname = (a, s, b) => `∠${[a, b].sort()[0]}${s}${[a, b].sort()[1]}`;
-const neigung = {
+export const neigung = {
   1() {
     const pyramide = Math.random() < 0.2, K = pyramide ? PYRAMIDE : aus([QUADER, WUERFEL]), e = pyramide ? "ABCD" : aus(K.flaechen), s = aus([...e]), p = pyramide ? "S" : aus(K.ecken.filter((n) => !e.includes(n))), f = lotfuss(K, p, e);
     if (!f || f === s) return null;
@@ -222,7 +222,7 @@ const ebenen = {
 // ---------- Bäckerei: Verkürzung im Schrägbild ----------
 const REGEL_BILD = "Kanten parallel zur Zeichenebene erscheinen in wahrer Länge. Kanten senkrecht zur Zeichenebene werden mit q multipliziert und unter dem Winkel ω angetragen.";
 const qText = (q) => ({ 0.5: "0,5", 0.25: "0,25", 0.75: "0,75" })[q] ?? "⅔";
-const verkuerzung = {
+export const verkuerzung = {
   1() {
     const l = ganz(4, 32) / 2, quer = Math.random() < 0.7, bild = quer ? l / 2 : l;
     return {
@@ -274,7 +274,7 @@ function pyramidenbild(x, y, spitze, w = 45) {
   for (const n of "ABCD") B.linie(P(n), S, n === "D" ? "verdeckt" : "gerade");
   return B.punkt(S, "S", [0, 1]).bild("Schrägbild einer Pyramide");
 }
-const schraegbild = {
+export const schraegbild = {
   1() {
     const [x, z] = [ganz(4, 6), ganz(2, 4)], y = ganz(4, 6), da = [x, y, z].join();
     if (x === y || z === x || Math.abs(x - z) < 1) return null;
@@ -306,7 +306,7 @@ const schraegbild = {
 // ---------- Nahkampf: wahre Größe und Stützdreieck ----------
 const REGEL_WAHR = "In wahrer Größe erscheinen nur Strecken und Winkel in Flächen parallel zur Zeichenebene, zum Beispiel in der Vorderseite.";
 const REGEL_STUETZ = "Im Stützdreieck liegen die Strecke und der gesuchte Winkel. Eine Seite steht senkrecht auf der Ebene, deshalb ist es rechtwinklig.";
-const stuetzdreieck = {
+export const stuetzdreieck = {
   1() {
     const K = aus([QUADER, WUERFEL]), wahr = (p) => null3(richtung(K, p)[1]), alle = paare(K).filter((p) => !["AG", "CE", "BH", "DF"].includes(p)), diag = alle.filter((p) => !K.kanten.includes(p)), hin = Math.random() < 0.6;
     const gut = aus(mischen(hin ? alle.filter(wahr) : alle.filter((p) => !wahr(p)))), falsch = mischen((hin ? alle.filter((p) => !wahr(p)) : alle.filter(wahr))).sort((a, b) => diag.includes(b) - diag.includes(a)).slice(0, 4);
@@ -369,7 +369,7 @@ function dachbild(w, texte, gesucht) {
   B.linie([-1, t], [1, t]).linie([1, t], plus([1, t], u)).linie(plus([1, t], u), P(B0));
   return B.winkel(A, B0, F, texte[0], gesucht === 0 ? "gesucht" : "", 34).winkel(F, A, B0, texte[1], gesucht === 1 ? "gesucht" : "", 24).bild("Haus mit Satteldach, beide Dachflächen gleich geneigt");
 }
-const bauen = {
+export const bauen = {
   1() {
     const [frage, richtig, falsch] = aus(NEIGUNGEN);
     return auswahl({

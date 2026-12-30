@@ -1,5 +1,5 @@
 // Gemeinsame Bausteine für die Aufgabenvorlagen der Lernbereiche. Aufbau einer Vorlage: siehe potenzen.js.
-import { ganz, aus, mischen, zahl } from "./satz.js";
+import { ganz, aus, gleich, mischen, zahl } from "./satz.js";
 
 // Manche Zahlen passen nicht, dann liefert eine Vorlage null. Hier wird gewürfelt, bis es passt.
 export const passend = (vorlage) => { let a; do a = vorlage(); while (!a); return a; };
@@ -10,6 +10,11 @@ export const rund = (n) => Math.round(n * 1e8) / 1e8;
 export const glatt = (n, stellen = 2) => Math.abs(n * 10 ** stellen - Math.round(n * 10 ** stellen)) < 1e-7;
 export const euro = (n) => `${Number.isInteger(rund(n)) ? zahl(rund(n)) : rund(n).toFixed(2).replace(".", ",").replace(/^-/, "−")}\u202f€`;
 export const mit = (n, einheit) => `${zahl(n)}\u202f${einheit}`;
+
+// Typischer Fehler: Stehen diese Werte in den Feldern, kommt der Hinweis. null heißt: Dieses Feld ist egal.
+export const bei = (werte, hinweis) => [(w) => werte.every((n, i) => n === null || gleich(w[i], n)), hinweis];
+// Halb richtig: Nur das Feld i stimmt, dafür gibt es einen Hinweis zum Rest.
+export const halb = (i, loesung, hinweis) => [(w) => gleich(w[i], loesung[i]) && !loesung.every((n, k) => gleich(w[k], n)), hinweis];
 
 // Auswahlaufgabe: richtig ist die eine passende Antwort, falsch sind [Antwort, Hinweis]. Gleiche Antworten fallen weg.
 // Bleiben weniger als zwei falsche übrig, passt die Aufgabe nicht.
