@@ -1,7 +1,8 @@
 // Erzeugt und prüft Aufgaben, unabhängig vom Thema.
 import { gleich } from "./satz.js";
 
-const stimmtFeld = (a, w, i) => gleich(w[i], a.loesung[i]);
+// toleranz: erlaubte Abweichung je Feld bei gerundeten Ergebnissen
+const stimmtFeld = (a, w, i) => gleich(w[i], a.loesung[i]) || Math.abs(w[i] - a.loesung[i]) <= (a.toleranz?.[i] ?? 0);
 const stimmt = (a, w) => (a.richtig ? a.richtig(w) : a.loesung.every((_, i) => stimmtFeld(a, w, i)));
 
 // vorher: letzte Aufgabe. Es kommen nie dieselben Zahlen, mit gleicheArt bleibt die Aufgabenart erhalten.

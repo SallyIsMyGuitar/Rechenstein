@@ -55,6 +55,7 @@ export function blatt(rahmen, { breite = 330, hoehe = 236, rand = 30 } = {}) {
   const richtung = (p, q) => (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
   const B = {
     linie(p, q, klasse = "gerade") { mitte.push(`<path class="${klasse}" d="M${zug([p, q])}"/>`); return B; },
+    zug(orte, klasse = "gerade") { mitte.push(`<path class="${klasse}" d="M${zug(orte)}"/>`); return B; },
     vieleck(orte, klasse = "umriss") { (klasse === "umriss" ? mitte : unten).push(`<path class="${klasse}" d="M${zug(orte)}Z"/>`); return B; },
     kreis(m, r, klasse = "kreis") { const [x, y] = P(m); mitte.push(`<circle class="${klasse}" cx="${r1(x)}" cy="${r1(y)}" r="${r1(r * f)}"/>`); return B; },
     // weg: Richtung der Beschriftung in Koordinaten
@@ -141,3 +142,5 @@ export function geradeIm(bereich, p, u) {
   return [plus(p, mal(u, von)), plus(p, mal(u, bis))];
 }
 export const kreisring = (m, r) => Array.from({ length: 72 }, (_, i) => plus(m, polar(i * 5, r)));
+// Punkte eines Bogens, mit flach < 1 als Ellipse für Kreise im Schrägbild
+export const bogen = (m, r, von = 0, bis = 360, flach = 1) => Array.from({ length: 73 }, (_, i) => { const [x, y] = polar(von + ((bis - von) * i) / 72, r); return plus(m, [x, y * flach]); });
