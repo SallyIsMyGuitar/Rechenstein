@@ -14,7 +14,7 @@ export const summe = (...glieder) => glieder.map(([k, v], i) => {
   const s = v ? glied(Math.abs(k), v) : zahl(Math.abs(k));
   return i ? `${k < 0 ? " − " : " + "}${s}` : `${k < 0 ? "−" : ""}${s}`;
 }).join("");
-export const linear = (a, b) => summe([a, "x"], [b, ""]);
+export const linear = (a, b) => summe([a, "x"], ...(b ? [[b, ""]] : []));
 
 // ---------- Holzfäller: Terme zusammenfassen ----------
 const REGEL_GLEICHARTIG = "Gleichartige Glieder haben dieselbe Variable mit demselben Exponenten. Nur ihre Koeffizienten werden addiert oder subtrahiert.";

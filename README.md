@@ -4,14 +4,15 @@ Ein Aufbauspiel zum Mathelernen für die Realschule in Bayern, gemacht für das 
 Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg des gewählten Nachbardorfs erobert ist.
 
 ![Das eigene Dorf im Sommer](doku/spiel.webp)
-![Aufgabe zu Baumdiagrammen aus Klasse 8](doku/aufgabe.webp)
+![Aufgabe zu zusammengesetzten Körpern aus Klasse 9](doku/aufgabe.webp)
 
 ## Stand
 
-- Spielbar sind alle Lernbereiche der Klassen 7 und 8 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern. Aufgabenformate, Fachsprache und Reihenfolge orientieren sich an den eingeführten Schulbüchern, alle Zahlen und Texte sind eigene.
+- Spielbar sind alle Lernbereiche der Klassen 7, 8 und 9 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern. Aufgabenformate, Fachsprache und Reihenfolge orientieren sich an den eingeführten Schulbüchern, alle Zahlen und Texte sind eigene.
 - Je Lernbereich gibt es neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
-- Die Lernbereiche der Klassen 9 und 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
+- Die Lernbereiche der Klasse 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
 - Zeichnen mit Zirkel und Geodreieck und frei formulierte Begründungen kann das Spiel nicht prüfen. Dafür gibt es Aufgaben zum Antippen, zum Auswählen von Konstruktionsschritten und Schrägbildern und zum Ergänzen von Beweisen. Das Konstruieren selbst gehört ins Heft.
+- Ab Klasse 9 brauchen viele Aufgaben einen Taschenrechner, zum Beispiel für π, Wurzeln und Winkelfunktionen. Ergebnisse werden meist auf eine Stelle nach dem Komma gerundet, kleine Abweichungen durch Zwischenrunden zählen als richtig.
 - Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
   - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
@@ -56,6 +57,26 @@ Unterschiede zwischen den Gruppen. Bruchterme und Daten und Zufall sind gleich:
 - Raumgeometrie: ganz verschieden. WPFG I hat Symmetrie von Körpern, Rotationskörper, Axialschnitte und das räumliche Koordinatensystem, WPFG II/III Schrägbilder, wahre Größe, Stützdreiecke und Neigungswinkel.
 - Terme: Ungleichungen gibt es nur in WPFG I, in WPFG II/III stehen dafür Zahlenrätsel. Extremwerte haben beide.
 - Funktionen: WPFG I rechnet mit y = mx + t, parallelen und orthogonalen Geraden und Flächeninhalten in Abhängigkeit von x, WPFG II/III mit Ursprungsgeraden y = mx.
+
+### Klasse 9
+
+| Lernbereich | WPFG I | WPFG II/III |
+| --- | --- | --- |
+| Reelle Zahlen | 9.1 | 9.1 |
+| Zentrische Streckung | 9.2 | 9.2 |
+| Rechtwinklige Dreiecke | 9.3 | 9.3 |
+| Kreis | 9.4 | 9.4 |
+| Raumgeometrie | 9.5 | nicht in Klasse 9 |
+| Lineare Funktionen | nicht in Klasse 9 | 9.5 |
+| Systeme linearer Gleichungen | 9.6 | 9.6 |
+| Quadratische Funktionen und quadratische Gleichungen | 9.7 | nicht in Klasse 9 |
+| Daten und Zufall | 9.8 | 9.7 |
+
+Unterschiede zwischen den Gruppen. Kreis, Gleichungssysteme und Daten und Zufall sind gleich:
+- Reelle Zahlen: Nenner rational machen gibt es nur in WPFG I.
+- Zentrische Streckung: WPFG I rechnet mit Vektoren, Schwerpunkt, Teilpunkten und Bildgeraden, WPFG II/III übt dafür Verhältnisgleichungen, Parallelen und das Abbilden von Figuren.
+- Rechtwinklige Dreiecke: Der Betrag eines Vektors kommt nur in WPFG I vor. Sinus, Kosinus und Tangens gehören in beiden Gruppen dazu.
+- Lineare Funktionen: WPFG II/III holt hier y = mx + t mit parallelen und orthogonalen Geraden nach. In WPFG I ist das Stoff der Klasse 8.
 
 ## Lokal starten
 
@@ -102,10 +123,12 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
 - Aufgabenvorlagen je Lernbereich in `js/aufgaben/`. Der Aufbau einer Vorlage steht am Anfang von `potenzen.js`:
   - Klasse 7: `potenzen.js`, `parallelverschiebung.js`, `dreiecke.js`, `raumgeometrie.js`, `ortslinien.js`, `terme.js`, `proportionalitaeten.js`, `daten.js`
   - Klasse 8: `vierecke.js`, `drehung.js`, `koerper8.js` (Raumgeometrie), `terme8.js`, `bruchterme.js`, `funktionen.js`, `zufall.js`. WPFG II/III nutzt für Dreiecke und Schrägbilder auch Typen aus `dreiecke.js` und `raumgeometrie.js`
+  - Klasse 9: `wurzeln.js` (Reelle Zahlen), `streckung.js`, `rechtwinklig.js`, `kreis.js`, `koerper9.js` (Raumgeometrie), `lineare9.js`, `gleichungssysteme.js`, `quadratisch.js`, `zufall9.js`. `lineare9.js` und `zufall9.js` nutzen auch Bausteine aus `funktionen.js` und `zufall.js`
+- Gerundete Ergebnisse: `gerundet` in `vorlagen.js` setzt Lösung und `toleranz`, `nahe` prüft typische Fehler mit demselben Spielraum
 - Hinweise zu Fehlern dürfen nie auch auf die richtige Lösung zutreffen, sonst verwirft `stellen.js` jede Aufgabe
 - `js/aufgaben/vorlagen.js`: gemeinsame Bausteine wie Auswahlaufgaben, Wertetabellen und das Zusammensetzen der neun Aufgabentypen
-- `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Brüche, Vektoren und Streckenlängen. In Vorlagen genügt `[AB] = 6 cm`, `mitLaengen` macht daraus die Schreibweise mit Längenstrich
-- `js/aufgaben/zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG, `skizze.js` Zahlengeraden, Diagramme, Kreise, Dreiecke und Körper
+- `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Wurzeln, Brüche, Vektoren und Streckenlängen. In Vorlagen genügt `[AB] = 6 cm`, `mitLaengen` macht daraus die Schreibweise mit Längenstrich
+- `js/aufgaben/zeichnung.js` zeichnet Koordinatensysteme und Winkel als SVG, `skizze.js` Zahlengeraden, Diagramme, Kreise und Kreisbögen, Dreiecke und Körper
 - `js/aufgabe.js`: Aufgabenfenster mit Tastenfeld, Tipps und Prüfung
 - `js/lernstand.js`: Lernstatistik, Auswahl der Übungsaufgaben, Empfehlung
 - `js/uebersicht.js`: Seite für Lehrkräfte
