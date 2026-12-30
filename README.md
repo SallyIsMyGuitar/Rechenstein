@@ -1,18 +1,17 @@
 # Rechenstein
 
-Ein Aufbauspiel zum Mathelernen für die Realschule in Bayern, gemacht für das iPad (Safari, Querformat).
+Ein Aufbauspiel zum Mathelernen für die Klassen 7 bis 10 der Realschule in Bayern, gemacht für das iPad (Safari, Querformat).
 Wer bauen oder Truppen ausbilden will, löst eine Aufgabe. Gewonnen ist die Partie, wenn die Burg des gewählten Nachbardorfs erobert ist.
 
 ![Das eigene Dorf im Sommer](doku/spiel.webp)
-![Aufgabe zu zusammengesetzten Körpern aus Klasse 9](doku/aufgabe.webp)
+![Aufgabe zur Trigonometrie in einer Pyramide aus Klasse 10](doku/aufgabe.webp)
 
 ## Stand
 
-- Spielbar sind alle Lernbereiche der Klassen 7, 8 und 9 für die Wahlpflichtfächergruppen I und II/III, in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern. Aufgabenformate, Fachsprache und Reihenfolge orientieren sich an den eingeführten Schulbüchern, alle Zahlen und Texte sind eigene.
+- Spielbar sind alle Lernbereiche der Klassen 7 bis 10 für die Wahlpflichtfächergruppen I und II/III, zusammen 52, jeweils in drei Schwierigkeitsstufen. Grundlage ist der LehrplanPLUS für die Realschule in Bayern. Aufgabenformate, Fachsprache und Reihenfolge orientieren sich an den eingeführten Schulbüchern, alle Zahlen und Texte sind eigene.
 - Je Lernbereich gibt es neun Aufgabentypen: je einen für die sechs Gebäude, zwei für die Truppen und gemischte Aufgaben für Ausbauten.
-- Die Lernbereiche der Klasse 10 zeigt das Menü mit dem Hinweis „In Arbeit“.
 - Zeichnen mit Zirkel und Geodreieck und frei formulierte Begründungen kann das Spiel nicht prüfen. Dafür gibt es Aufgaben zum Antippen, zum Auswählen von Konstruktionsschritten und Schrägbildern und zum Ergänzen von Beweisen. Das Konstruieren selbst gehört ins Heft.
-- Ab Klasse 9 brauchen viele Aufgaben einen Taschenrechner, zum Beispiel für π, Wurzeln und Winkelfunktionen. Ergebnisse werden meist auf eine Stelle nach dem Komma gerundet, kleine Abweichungen durch Zwischenrunden zählen als richtig.
+- Ab Klasse 9 brauchen viele Aufgaben einen Taschenrechner, zum Beispiel für π, Wurzeln, Winkelfunktionen und Logarithmen. Ergebnisse werden meist auf eine Stelle nach dem Komma gerundet, kleine Abweichungen durch Zwischenrunden zählen als richtig. Wo es ohne Taschenrechner gehen soll, steht das in der Aufgabe. Brüche dürfen in Klasse 10 auch ungekürzt eingegeben werden.
 - Zur Wahl stehen drei Nachbardörfer mit eigener Farbe und Spielweise, auf derselben Karte und mit denselben Kosten und Kampfregeln:
   - **Gemütliche Gerda** (Grün) lässt es ruhig angehen, gut für die erste Partie.
   - **Fleißiger Ferdl** (Blau) baut schneller und mehr, baut Gebäude aus und bewacht Türme und Burg stärker. Überfälle sind selten.
@@ -78,6 +77,25 @@ Unterschiede zwischen den Gruppen. Kreis, Gleichungssysteme und Daten und Zufall
 - Rechtwinklige Dreiecke: Der Betrag eines Vektors kommt nur in WPFG I vor. Sinus, Kosinus und Tangens gehören in beiden Gruppen dazu.
 - Lineare Funktionen: WPFG II/III holt hier y = mx + t mit parallelen und orthogonalen Geraden nach. In WPFG I ist das Stoff der Klasse 8.
 
+### Klasse 10
+
+| Lernbereich | WPFG I | WPFG II/III |
+| --- | --- | --- |
+| Trigonometrie | 10.1 | 10.1 |
+| Abbildungen | 10.2 | nicht in Klasse 10 |
+| Raumgeometrie | nicht in Klasse 10 | 10.2 |
+| Potenzen und Potenzfunktionen | 10.3 | nicht in Klasse 10 |
+| Exponentialfunktionen, Logarithmen, in I auch Logarithmusfunktionen | 10.4 | 10.3 |
+| Quadratische Funktionen und quadratische Gleichungen | nicht in Klasse 10 | 10.4 |
+| Daten und Zufall | 10.5 | 10.5 |
+
+Unterschiede zwischen den Gruppen. Daten und Zufall ist gleich:
+- Trigonometrie: Einheitskreis, Sinussatz, Kosinussatz und Flächeninhalte üben beide. Nur WPFG I hat Additionstheoreme, trigonometrische Gleichungen, Skalarprodukt, Trägergraphen und Extremwerte mit variablem Winkelmaß. WPFG II/III hat dafür die Sinusfunktion und Sachaufgaben mit Pyramiden.
+- Exponentialfunktionen und Logarithmen: Logarithmensätze, Asymptoten und Umkehrfunktionen gibt es nur in WPFG I. WPFG II/III berechnet Zeiten und stellt Gleichungen zu Sachsituationen auf.
+- Raumgeometrie und quadratische Funktionen: WPFG II/III holt hier nach, was in WPFG I Stoff der Klasse 9 ist.
+
+Nicht enthalten sind mehrteilige Aufgaben im Stil der Abschlussprüfung, bei denen ein Ergebnis in die nächste Teilaufgabe eingeht.
+
 ## Lokal starten
 
 ```
@@ -125,6 +143,7 @@ Das Spiel ist eine statische Seite: kein Build-Schritt, keine Bibliotheken, kein
   - Klasse 8: `vierecke.js`, `drehung.js`, `koerper8.js` (Raumgeometrie), `terme8.js`, `bruchterme.js`, `funktionen.js`, `zufall.js`. WPFG II/III nutzt für Dreiecke und Schrägbilder auch Typen aus `dreiecke.js` und `raumgeometrie.js`
   - Klasse 9: `wurzeln.js` (Reelle Zahlen), `streckung.js`, `rechtwinklig.js`, `kreis.js`, `koerper9.js` (Raumgeometrie), `lineare9.js`, `gleichungssysteme.js`, `quadratisch.js`, `zufall9.js`. `lineare9.js` und `zufall9.js` nutzen auch Bausteine aus `funktionen.js` und `zufall.js`
 - Gerundete Ergebnisse: `gerundet` in `vorlagen.js` setzt Lösung und `toleranz`, `nahe` prüft typische Fehler mit demselben Spielraum
+  - Klasse 10: `trigonometrie.js`, `abbildungen.js`, `raum10.js` (Raumgeometrie), `potenzen10.js`, `exponential.js`, `quadratisch10.js`, `zufall10.js`. Gemeinsame Bausteine wie Winkelfunktionen in Grad, gerundete Ergebnisse, Brüche und Funktionsgraphen stehen in `zehn.js`
 - Hinweise zu Fehlern dürfen nie auch auf die richtige Lösung zutreffen, sonst verwirft `stellen.js` jede Aufgabe
 - `js/aufgaben/vorlagen.js`: gemeinsame Bausteine wie Auswahlaufgaben, Wertetabellen und das Zusammensetzen der neun Aufgabentypen
 - `js/aufgaben/stellen.js` erzeugt und prüft Aufgaben, `satz.js` setzt Zahlen, Potenzen, Wurzeln, Brüche, Vektoren und Streckenlängen. In Vorlagen genügt `[AB] = 6 cm`, `mitLaengen` macht daraus die Schreibweise mit Längenstrich

@@ -1,5 +1,5 @@
 // Lernbereiche laut LehrplanPLUS Realschule Bayern, Mathematik.
-// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de, Klassen 8 und 9 am 30.12.2026 erneut abgeglichen
+// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de, Klassen 8 bis 10 am 30.12.2026 erneut abgeglichen
 // Muster: /fachlehrplan/realschule/{klasse}/mathematik/{wpfg1|wpfg2-3}
 // fertig: true macht ein Thema spielbar, alle anderen zeigt das Menü als "In Arbeit".
 
