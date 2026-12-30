@@ -1,4 +1,5 @@
 // Aufgabenvorlagen zum Lernbereich „Funktionen“ (Klasse 8). WPFG I: Geraden y = mx + t, Parallelenscharen, Flächeninhalte.
+// Die Geraden y = mx + t nutzt in Klasse 9 auch WPFG II/III (lineare9.js).
 // WPFG II/III: Ursprungsgeraden y = mx. Funktionsbegriff, Funktionswerte, Nullstellen und Steigung sind gemeinsam.
 import { ganz, aus, mischen, zahl, klammer, bruch, punkt, vek, pfeil, determinante, tief } from "./satz.js";
 import { auswahl, bei, einordnen, halb, mit, nichtNull, rund, tabelle, themaTypen } from "./vorlagen.js";
@@ -8,13 +9,13 @@ import { geradeIm } from "./skizze.js";
 
 const FELD = [-5, 5, -5, 5], drin = (n) => Math.abs(n) <= 5;
 // Steigung als gekürzter Bruch [Zähler, Nenner]
-const steigung = (liste = [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 4], [3, 4], [2, 5], [4, 5]]) => { const [z, n] = aus(liste); return [Math.random() < 0.5 ? -z : z, n]; };
-const wert = ([z, n]) => rund(z / n);
-const zeige = ([z, n]) => (n === 1 ? zahl(z) : `${z < 0 ? "−" : ""}${bruch(Math.abs(z), n)}`);
-const mx = ([z, n]) => (n === 1 && Math.abs(z) === 1 ? `${z < 0 ? "−" : ""}x` : `${zeige([z, n])}x`);
-const gl = (m, t = 0) => `y = ${mx(m)}${t ? ` ${t < 0 ? "−" : "+"} ${zahl(Math.abs(t))}` : ""}`;
-const gerade = (m, t = 0, klasse = "") => ({ zug: geradeIm(FELD, [0, t], [1, wert(m)]), klasse });
-const kurve = (f, von = -5, bis = 5) => { const z = []; for (let i = 0; i <= 200; i += 1) { const x = von + ((bis - von) * i) / 200, y = f(x); if (drin(y)) z.push([x, y]); } return z; };
+export const steigung = (liste = [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 4], [3, 4], [2, 5], [4, 5]]) => { const [z, n] = aus(liste); return [Math.random() < 0.5 ? -z : z, n]; };
+export const wert = ([z, n]) => rund(z / n);
+export const zeige = ([z, n]) => (n === 1 ? zahl(z) : `${z < 0 ? "−" : ""}${bruch(Math.abs(z), n)}`);
+export const mx = ([z, n]) => (n === 1 && Math.abs(z) === 1 ? `${z < 0 ? "−" : ""}x` : `${zeige([z, n])}x`);
+export const gl = (m, t = 0) => `y = ${mx(m)}${t ? ` ${t < 0 ? "−" : "+"} ${zahl(Math.abs(t))}` : ""}`;
+export const gerade = (m, t = 0, klasse = "") => ({ zug: geradeIm(FELD, [0, t], [1, wert(m)]), klasse });
+export const kurve = (f, von = -5, bis = 5) => { const z = []; for (let i = 0; i <= 200; i += 1) { const x = von + ((bis - von) * i) / 200, y = f(x); if (drin(y)) z.push([x, y]); } return z; };
 const REGEL_M = `Steigung m = ${bruch("Unterschied in y", "Unterschied in x")} = ${bruch("y<sub>B</sub> − y<sub>A</sub>", "x<sub>B</sub> − x<sub>A</sub>")}. Fällt die Gerade, ist m negativ.`;
 const REGEL_ORTHO = "Zwei Geraden sind orthogonal, wenn das Produkt ihrer Steigungen −1 ist: m₁ · m₂ = −1. Kehre den Bruch um und wechsle das Vorzeichen.";
 const VORZ = "Der Betrag stimmt. Prüfe das Vorzeichen.";
@@ -92,7 +93,7 @@ const funktionswerte = {
 
 // ---------- Feld: Nullstellen ----------
 const REGEL_N = "Eine Nullstelle ist ein x-Wert mit dem Funktionswert 0. Dort trifft der Graph die x-Achse. Setze den Funktionsterm gleich null.";
-const nullstellen = {
+export const nullstellen = {
   1() {
     const m = steigung([[1, 1], [2, 1], [1, 2], [3, 2]]), x0 = nichtNull(-4, 4), t = rund(-wert(m) * x0);
     if (!Number.isInteger(t) || !drin(t) || t === x0) return null;
@@ -124,7 +125,7 @@ const nullstellen = {
 };
 
 // ---------- Mühle: Steigung ----------
-const steigungen = {
+export const steigungen = {
   1() {
     const m = steigung([[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 4], [3, 4], [4, 5], [5, 2]]), [z, n] = m, x = ganz(-5, 5 - n), y = ganz(-5, 5);
     if (!drin(y + z)) return null;
@@ -162,7 +163,7 @@ const steigungen = {
 
 // ---------- WPFG I, Bäckerei: Geraden y = mx + t ----------
 const REGEL_MT = "In y = mx + t ist m die Steigung und t der y-Achsenabschnitt: Die Gerade schneidet die y-Achse in (0|t).";
-const geradenI = {
+export const geradenI = {
   1() {
     const m = steigung([[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 4]]), t = nichtNull(-4, 4), v = wert(m);
     if (v === t || !drin(t + m[0])) return null;
@@ -200,7 +201,7 @@ const geradenI = {
 };
 
 // ---------- WPFG I, Turm: Geradengleichung aufstellen ----------
-const aufstellenI = {
+export const aufstellenI = {
   1() {
     const m = steigung([[2, 1], [3, 1], [4, 1], [1, 2], [3, 2], [3, 4], [2, 5]]), x = nichtNull(-3, 3) * m[1], y = ganz(-9, 9), t = rund(y - wert(m) * x);
     if (!t || Math.abs(t) > 20) return null;
@@ -232,7 +233,7 @@ const aufstellenI = {
 
 // ---------- WPFG I, Nahkampf: parallel und orthogonal ----------
 const kehr = ([z, n]) => (z < 0 ? [n, -z] : [-n, z]);
-const lageI = {
+export const lageI = {
   1() {
     const m = steigung([[2, 1], [3, 1], [1, 2], [2, 3], [3, 2], [3, 4], [4, 5]]), [z, n] = m, t = nichtNull(-8, 8), s = [1, 2, 3].map(() => nichtNull(-8, 8)), ortho = Math.random() < 0.5, k = kehr(m), plusK = [-k[0], k[1]];
     if (s[0] === t) return null;
@@ -273,7 +274,7 @@ const lageI = {
 
 // ---------- WPFG I, Fernkampf: Sachaufgaben und Flächeninhalte ----------
 const VORGANG = [["Eine Kerze ist {t} cm hoch und wird jede Stunde {m} cm kürzer.", "cm", "Stunden", -1, [8, 24], [1, 1.5, 2, 2.5]], ["In einer Tonne sind {t} Liter Wasser. Jede Minute fließen {m} Liter ab.", "Liter", "Minuten", -1, [60, 180], [4, 5, 6, 8, 12]], ["Ein Fahrradverleih verlangt {t} Euro Grundgebühr und {m} Euro je Stunde.", "Euro", "Stunden", 1, [3, 12], [2, 2.5, 3, 4]], ["In einem Becken steht das Wasser {t} cm hoch. Es steigt jede Stunde um {m} cm.", "cm", "Stunden", 1, [10, 60], [3, 4, 6, 8]], ["Ein Baum ist {t} cm hoch und wächst jedes Jahr {m} cm.", "cm", "Jahre", 1, [40, 150], [15, 20, 25, 30]]];
-const sachI = {
+export const sachI = {
   1() {
     const [text, e, zeit, s, [von, bis], ms] = aus(VORGANG), t = ganz(von, bis), m = aus(ms), x = ganz(2, 9), y = rund(t + s * m * x);
     if (y <= 0) return null;

@@ -47,9 +47,10 @@ export function verlauf(f, name) {
 
 // ---------- Ebene Zeichenfläche ----------
 // Rechnet mit eigenen Koordinaten (y nach oben) und passt sie so ein, dass alle Punkte aus rahmen Platz haben.
-export function blatt(rahmen, { breite = 330, hoehe = 236, rand = 30 } = {}) {
+// quer: Rand links und rechts, falls dort lange Beschriftungen stehen
+export function blatt(rahmen, { breite = 330, hoehe = 236, rand = 30, quer = rand } = {}) {
   const xs = rahmen.map((p) => p[0]), ys = rahmen.map((p) => p[1]), [xa, xe, ya, ye] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const f = Math.min((breite - 2 * rand) / (xe - xa || 1), (hoehe - 2 * rand) / (ye - ya || 1)), h = (ye - ya) * f + 2 * rand, links = (breite - (xe - xa) * f) / 2;
+  const f = Math.min((breite - 2 * quer) / (xe - xa || 1), (hoehe - 2 * rand) / (ye - ya || 1)), h = (ye - ya) * f + 2 * rand, links = (breite - (xe - xa) * f) / 2;
   const P = ([x, y]) => [links + (x - xa) * f, h - rand - (y - ya) * f], unten = [], mitte = [], oben = [];
   const zug = (orte) => orte.map((o) => P(o).map(r1).join(" ")).join("L");
   const richtung = (p, q) => (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;

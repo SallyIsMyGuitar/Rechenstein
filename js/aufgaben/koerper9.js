@@ -12,25 +12,21 @@ const TRIPEL = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [1
 const F = 0.32; // Kreise im Schrägbild als Ellipsen
 function zylinderbild(r, h, texte, flaech = "toenung") {
   const m = [0, 0], o = [0, h];
-  return blatt([[-r, -r * F], [r, h + r * F]], { hoehe: 220, rand: 30 }).vieleck([...bogen(m, r, 180, 360, F), ...bogen(o, r, 0, 180, F)], flaech).zug(bogen(m, r, 0, 180, F), "verdeckt").zug(bogen(m, r, 180, 360, F)).zug(bogen(o, r, 0, 360, F)).linie([-r, 0], [-r, h]).linie([r, 0], [r, h]).linie(o, [r, h], "rot").punkt(o).text([r / 2, h], texte[0], "mass", [0, -11]).seite([r, 0], [r, h], texte[1], o, "mass", 8).bild(`Zylinder, Radius ${texte[0]}, Höhe ${texte[1]}`);
+  return blatt([[-r, -r * F], [r, h + r * F]], { hoehe: 220, rand: 30, quer: 56 }).vieleck([...bogen(m, r, 180, 360, F), ...bogen(o, r, 0, 180, F)], flaech).zug(bogen(m, r, 0, 180, F), "verdeckt").zug(bogen(m, r, 180, 360, F)).zug(bogen(o, r, 0, 360, F)).linie([-r, 0], [-r, h]).linie([r, 0], [r, h]).linie(o, [r, h], "rot").punkt(o).text([r / 2, h], texte[0], "mass", [0, -11]).seite([r, 0], [r, h], texte[1], o, "mass", 8).bild(`Zylinder, Radius ${texte[0]}, Höhe ${texte[1]}`);
 }
 function kegelbild(r, h, texte) {
-  const m = [0, 0], S = [0, h], B = blatt([[-r, -r * F], [r, h]], { hoehe: 226, rand: 30 }).vieleck([...bogen(m, r, 180, 360, F), S], "toenung").zug(bogen(m, r, 0, 180, F), "verdeckt").zug(bogen(m, r, 180, 360, F)).linie([-r, 0], S).linie([r, 0], S).punkt(S, "S", [0, 1]).punkt(m);
+  const m = [0, 0], S = [0, h], B = blatt([[-r, -r * F], [r, h]], { hoehe: 226, rand: 30, quer: 56 }).vieleck([...bogen(m, r, 180, 360, F), S], "toenung").zug(bogen(m, r, 0, 180, F), "verdeckt").zug(bogen(m, r, 180, 360, F)).linie([-r, 0], S).linie([r, 0], S).punkt(S, "S", [0, 1]).punkt(m);
   if (texte[0]) B.linie(m, [r, 0], "rot").text([r / 2, 0], texte[0], "mass", [0, 13]);
   if (texte[1]) B.linie(m, S, "blau").text([0, h * 0.4], texte[1], "mass", [-20, 0]);
   if (texte[2]) B.seite([r, 0], S, texte[2], [-r, 0]);
   return B.bild(`Kegel${texte.map((t, i) => t && `, ${["Radius", "Höhe", "Mantellinie"][i]} ${t}`).filter(Boolean).join("")}`);
 }
-const kugelbild = (text, d) => blatt(bogen([0, 0], 2), { hoehe: 196, rand: 12 }).vieleck(bogen([0, 0], 2), "toenung").kreis([0, 0], 2, "umriss").zug(bogen([0, 0], 2, 0, 180, F), "verdeckt").zug(bogen([0, 0], 2, 180, 360, F)).linie(d ? [-2, 0] : [0, 0], [2, 0], "rot").punkt([0, 0]).text([d ? 0 : 1, 0], text, "mass", [0, -12]).bild(`Kugel, ${d ? "Durchmesser" : "Radius"} ${text}`);
+const kugelbild = (text, d) => blatt(bogen([0, 0], 2), { hoehe: 196, rand: 12 }).vieleck(bogen([0, 0], 2), "toenung").zug(bogen([0, 0], 2)).zug(bogen([0, 0], 2, 0, 180, F), "verdeckt").zug(bogen([0, 0], 2, 180, 360, F)).linie(d ? [-2, 0] : [0, 0], [2, 0], "rot").punkt([0, 0]).text([d ? 0 : 1, 0], text, "mass", [0, -12]).bild(`Kugel, ${d ? "Durchmesser" : "Radius"} ${text}`);
 // Schrägbild: Tiefe unter 45° halb so lang
 const S = (x, y, z) => plus([x, z], [y * 0.36, y * 0.36]);
-function quader(a, b, c, texte) {
-  const u = [S(0, 0, 0), S(a, 0, 0), S(a, b, 0), S(0, b, 0)], o = [S(0, 0, c), S(a, 0, c), S(a, b, c), S(0, b, c)];
-  return blatt([...u, ...o], { hoehe: 220, rand: 32 }).vieleck([u[0], u[1], u[2], o[2], o[3], o[0]], "toenung").linie(u[0], u[1]).linie(u[1], u[2]).linie(u[2], u[3], "verdeckt").linie(u[3], u[0], "verdeckt").linie(u[3], o[3], "verdeckt").linie(u[0], o[0]).linie(u[1], o[1]).linie(u[2], o[2]).vieleck(o).seite(u[0], u[1], texte[0], o[0]).seite(u[1], u[2], texte[1], u[0]).seite(u[0], o[0], texte[2], u[1], "mass", 8).bild(`Quader mit den Kanten ${texte.join(", ")}`);
-}
 function pyramide(a, h, texte) {
   const u = [S(0, 0, 0), S(a, 0, 0), S(a, a, 0), S(0, a, 0)], m = S(a / 2, a / 2, 0), sp = S(a / 2, a / 2, h), k = S(a, a / 2, 0);
-  const B = blatt([...u, sp], { hoehe: 230, rand: 32 }).vieleck([u[0], u[1], u[2], sp], "toenung").linie(u[0], u[1]).linie(u[1], u[2]).linie(u[2], u[3], "verdeckt").linie(u[3], u[0], "verdeckt").linie(u[3], sp, "verdeckt").linie(u[0], sp).linie(u[1], sp).linie(u[2], sp).punkt(sp, "S", [0, 1]).punkt(m, "M", [-1, 0]).seite(u[0], u[1], texte[0], sp);
+  const B = blatt([...u, sp], { hoehe: 230, rand: 32, quer: 56 }).vieleck([u[0], u[1], u[2], sp], "toenung").linie(u[0], u[1]).linie(u[1], u[2]).linie(u[2], u[3], "verdeckt").linie(u[3], u[0], "verdeckt").linie(u[3], sp, "verdeckt").linie(u[0], sp).linie(u[1], sp).linie(u[2], sp).punkt(sp, "S", [0, 1]).punkt(m, "M", [-1, 0]).seite(u[0], u[1], texte[0], sp);
   if (texte[1]) B.linie(m, sp, "blau").text(zwischen(m, sp, 0.45), texte[1], "mass", [-20, 0]);
   if (texte[2]) B.linie(k, sp, "rot").text(zwischen(k, sp, 0.4), texte[2], "mass", [24, 0]);
   return B.bild(`Quadratische Pyramide, Grundkante ${texte[0]}${texte[1] ? `, Höhe ${texte[1]}` : ""}${texte[2] ? `, Höhe der Seitenfläche ${texte[2]}` : ""}`);
@@ -299,7 +295,7 @@ const zusammengesetzt = {
     };
   },
   2() {
-    const art = aus(["kegel", "kugel", "tank"]), r = ganz(2, 9), h = ganz(4, 20), k = ganz(3, 15), zyl = r * r * h, zu = { kegel: (r * r * k) / 3, kugel: (2 / 3) * r ** 3, tank: (4 / 3) * r ** 3 }[art], l = (zyl + zu) * PI, name = { kegel: `Kegel mit ${k} cm Höhe`, kugel: "Halbkugel", tank: "zwei Halbkugeln" }[art];
+    const art = aus(["kegel", "kugel", "tank"]), r = ganz(2, 9), h = ganz(4, 20), k = ganz(3, 15), zyl = r * r * h, zu = { kegel: (r * r * k) / 3, kugel: (2 / 3) * r ** 3, tank: (4 / 3) * r ** 3 }[art], l = (zyl + zu) * PI, name = { kegel: `ein Kegel mit ${k} cm Höhe`, kugel: "eine Halbkugel", tank: "zwei Halbkugeln" }[art];
     return {
       variante: art, auftrag: `Berechne das Volumen des Körpers. ${RUNDE}`, daten: [art, r, h, k].join(), frage: `Zylinder mit r = ${r} cm und h = ${h} cm, dazu ${name}.`, bild: zusammenbild(art, r, Math.min(h, 3 * r)), zeilen: [`${V} ≈ {0} cm³`], ...gerundet([l]),
       fehler: frei(l, [nahe([zyl * PI], "Das ist nur der Zylinder."), nahe([zu * PI], "Addiere noch den Zylinder."), art === "kegel" ? nahe([(zyl + r * r * k) * PI], "Beim Kegel kommt der Faktor ⅓ dazu.") : nahe([(zyl + zu * (art === "kugel" ? 2 : 0.5)) * PI], art === "kugel" ? "Es ist nur eine halbe Kugel." : "Zwei Halbkugeln ergeben eine ganze Kugel.")]),
@@ -310,7 +306,7 @@ const zusammengesetzt = {
     if (Math.random() < 0.5) {
       const art = aus(["kegel", "kugel", "tank"]), [r, k, s] = aus(TRIPEL.slice(0, 11)), h = ganz(4, 20), l = { kegel: r * r + 2 * r * h + r * s, kugel: r * r + 2 * r * h + 2 * r * r, tank: 2 * r * h + 4 * r * r }[art] * PI, deckel = (art === "tank" ? 2 : 1) * r * r * PI;
       return {
-        variante: art, auftrag: `Berechne den Oberflächeninhalt des Körpers. ${RUNDE}`, daten: [art, r, h].join(), frage: `Zylinder mit r = ${r} cm und h = ${h} cm, dazu ${art === "kegel" ? `Kegel mit ${k} cm Höhe` : art === "kugel" ? "Halbkugel" : "zwei Halbkugeln"}.`, bild: zusammenbild(art, r, Math.min(h, 3 * r)), zeilen: [`${O} ≈ {0} cm²`], ...gerundet([l]),
+        variante: art, auftrag: `Berechne den Oberflächeninhalt des Körpers. ${RUNDE}`, daten: [art, r, h].join(), frage: `Zylinder mit r = ${r} cm und h = ${h} cm, dazu ${art === "kegel" ? `ein Kegel mit ${k} cm Höhe` : art === "kugel" ? "eine Halbkugel" : "zwei Halbkugeln"}.`, bild: zusammenbild(art, r, Math.min(h, 3 * r)), zeilen: [`${O} ≈ {0} cm²`], ...gerundet([l]),
         fehler: frei(l, [nahe([l + deckel], "Die Fläche, an der die Körper zusammenstoßen, gehört nicht zur Oberfläche."), nahe([l + 2 * deckel], "Die Flächen, an denen die Körper zusammenstoßen, gehören nicht zur Oberfläche."), nahe([l - r * r * PI], art === "tank" ? "Zwei Halbkugeln haben zusammen 4 · r² · π." : "Unten gibt es noch die Grundfläche des Zylinders."), art === "kegel" && nahe([(r * r + 2 * r * h + r * k) * PI], "Für den Kegelmantel brauchst du die Mantellinie s.")]),
         tipps: ["Welche Flächen kannst du von außen berühren?", `${ZM}. ${art === "kegel" ? `${KM} mit ${KS}` : `Halbkugel: 2 · r<sup>2</sup> · π`}`, art === "kegel" ? "r = 30 cm, Kegelhöhe 40 cm: s = 50 cm, Kegelmantel 1500π cm²" : "r = 100 cm: Halbkugel 20\u202f000π cm²"],
       };
@@ -344,7 +340,7 @@ const abhaengig = {
     };
   },
   2() {
-    const a = ganz(3, 12), h = ganz(2, 12), k = ganz(1, 4), zyl = Math.random() < 0.4, f = zyl ? 2 : 4, p = f * a * h, m = f * (a * k - h), n = f * k;
+    const a = ganz(3, 12), h = ganz(2, 12), k = ganz(1, 4), zyl = Math.random() < 0.4, f = zyl ? 2 : 4, p = f * a * h, m = f * (a * k - h), n = f * k; if (Math.abs(a * k - h) === 1) return null;
     if (Math.abs(m) < 2) return null;
     const T = (x2, x1, x0) => `(${zahl(x2)}x<sup>2</sup> ${x1 < 0 ? "−" : "+"} ${zahl(Math.abs(x1))}x + ${zahl(x0)})${zyl ? " · π" : ""} cm²`;
     return auswahl({

@@ -252,7 +252,7 @@ const teilpunkte = {
   },
   2() {
     const m = ganz(1, 4), n = ganz(1, 4), A = [ganz(-8, 6), ganz(-8, 6)], v = [nichtNull(-3, 3), nichtNull(-3, 3)], B = plus(A, mal(v, m + n)), T = plus(A, mal(v, m));
-    if (m === n || !B.every((x) => Math.abs(x) <= 15)) return null;
+    if (m === n || m % 2 + n % 2 === 0 || !B.every((x) => Math.abs(x) <= 15)) return null;
     return {
       auftrag: `T teilt die Strecke AB im Verhältnis ${m} : ${n}, von A aus gemessen. Berechne T.`, zeilen: [`${punkt("A", ...A)}, ${punkt("B", ...B)}`, punkt("T", "{0}", "{1}")], loesung: T,
       fehler: [bei(plus(A, mal(v, n)), "Du hast von B aus geteilt. Der Teil mit der ersten Zahl liegt an A."), bei(mal(v, m), `Das ist der Vektor von A nach T. Addiere noch die Koordinaten von A.`), bei([T[1], T[0]], "Du hast die Koordinaten vertauscht."), halb(0, T, "Die x-Koordinate stimmt. Prüfe die y-Koordinate."), halb(1, T, "Die y-Koordinate stimmt. Prüfe die x-Koordinate.")],
@@ -314,7 +314,7 @@ const figuren = {
     if (!Bk.every(drin)) return null;
     return auswahl({
       variante: String(k), auftrag: "Das blaue Dreieck wird am Ursprung zentrisch gestreckt, das rote ist sein Bild. Welcher Faktor passt?", daten: [k, U].join(), bild: gitter({ bereich: FELD, figuren: [{ ecken: U }, { ecken: Bk, klasse: "rot" }], punkte: [pkt("Z", Z, [-0.7, -0.7])] }), richtig: `k = ${zahl(k)}`,
-      falsch: [[`k = ${zahl(-k)}`, SEITE], [`k = ${zahl(rund(1 / k * 100) / 100)}`, "Teile die Bildstrecke durch die Urstrecke."], [`k = ${zahl(F)}`, "Vergleiche eine Ecke mit ihrer Bildecke: Wie weit sind beide von Z entfernt?"], [`k = ${zahl(k > 0 ? 3 : -3)}`, "Vergleiche die Seitenlängen."]],
+      falsch: [[`k = ${zahl(-k)}`, SEITE], ...(Number.isInteger(rund(100 / k)) ? [[`k = ${zahl(rund(1 / k))}`, "Teile die Bildstrecke durch die Urstrecke."]] : []), [`k = ${zahl(F)}`, "Vergleiche eine Ecke mit ihrer Bildecke: Wie weit sind beide von Z entfernt?"], [`k = ${zahl(k > 0 ? 3 : -3)}`, "Vergleiche die Seitenlängen."]],
       tipps: ["Ist das Bild größer oder kleiner? Liegt es auf derselben Seite von Z?", REGEL_Z, "Aus 2 Kästchen Abstand werden 14 auf der anderen Seite: k = −7"],
     });
   },
@@ -366,7 +366,7 @@ const messen = {
   3() {
     const c = ganz(2, 12), a = ganz(2, 9), k = aus([1.25, 1.5, 2, 2.5, 3, 4]), b = rund(a * (k - 1)), d = rund(c * k), x = a, hoch = rund(b);
     if (!glatt2(b) || !glatt2(d) || a === b || a === c) return null;
-    const bild = blatt([[0, 0], [9, 0], [0, 3], [9, 4.6]], { hoehe: 220 }).vieleck([[0, 1.2], [9.4, 1.2], [9.4, 3.4], [0, 3.4]], "toenung").zug([[4, 0], [4, 5]], "hilfslinie").punkt([4, 5], "Z", [0, 1]).zug([[4, 5], [7, 1.2]]).zug([[4, 1.2], [7, 1.2]], "blau").zug([[7, 1.2], [8, -0.07]]).zug([[4, -0.07], [8, -0.07]], "rot").punkt([4, 1.2], "A", [-1, 0.2]).punkt([7, 1.2], "B", [1, 0.5]).punkt([4, -0.07], "C", [-1, 0]).punkt([8, -0.07], "D", [1, 0]).text([4, 2.6], "x", "mass", [-12, 0]);
+    const bild = blatt([[0, 0], [9, 0], [0, 3], [9, 5]], { hoehe: 220 }).vieleck([[0, 1.2], [9.4, 1.2], [9.4, 3.4], [0, 3.4]], "toenung").zug([[4, 0], [4, 5]], "hilfslinie").punkt([4, 5], "Z", [0, 1]).zug([[4, 5], [7, 1.2]]).zug([[4, 1.2], [7, 1.2]], "blau").zug([[7, 1.2], [8, -0.07]]).zug([[4, -0.07], [8, -0.07]], "rot").punkt([4, 1.2], "A", [-1, 0.2]).punkt([7, 1.2], "B", [1, 0.5]).punkt([4, -0.07], "C", [-1, 0]).punkt([8, -0.07], "D", [1, 0]).text([4, 2.6], "x", "mass", [-12, 0]);
     return {
       auftrag: "Wie weit ist das Ziel Z von A entfernt?", frage: `A und B liegen am Ufer, AB ist parallel zu CD. Z liegt am anderen Ufer auf der Geraden CA. Auch D, B und Z liegen auf einer Geraden.`, daten: [a, b, c, d].join(), bild: bild.bild("Fluss mit dem Ziel Z am anderen Ufer, A und B am Ufer, C und D dahinter"), zeilen: [`[AB] = ${c} m, [CD] = ${zahl(d)} m, [AC] = ${zahl(hoch)} m`, "x = {0} m"], loesung: [x],
       fehler: [bei([rund(a + b)], "Das ist die Entfernung von C. Gefragt ist die Entfernung von A."), bei([rund((hoch * c) / d)], "Die lange Strecke beginnt bei Z: Sie ist x + 'AC' lang.".replace("'AC'", "die Strecke von A nach C")), bei([rund((hoch * d) / c)], "Stelle die Verhältnisgleichung neu auf. x gehört zu AB.")],

@@ -16,7 +16,7 @@ const TR = "Der Taschenrechner muss auf Grad (DEG) eingestellt sein.";
 function dreieck({ re = 2, winkel = 38, seiten = [], mass = {}, namen = ["A", "B", "C"], dreh = 0 }) {
   const lang = 5, R = [0, 0], P = polar(dreh, lang * Math.cos(grad(winkel))), Q = polar(dreh + 90, lang * Math.sin(grad(winkel))), orte = [];
   orte[re] = R; orte[(re + 1) % 3] = P; orte[(re + 2) % 3] = Q;
-  const B = blatt(orte, { hoehe: 226 });
+  const B = blatt(orte, { hoehe: 226, quer: 56 });
   for (const [i, t] of Object.entries(mass)) B.winkel(orte[i], orte[(+i + 1) % 3], orte[(+i + 2) % 3], t, "gesucht", 34);
   B.recht(R, P, Q).vieleck(orte);
   orte.forEach((o, i) => { const m = [0, 1].map((k) => (orte[0][k] + orte[1][k] + orte[2][k]) / 3); B.punkt(o, namen[i], [o[0] - m[0], o[1] - m[1]], false); if (seiten[i]) B.seite(orte[(i + 1) % 3], orte[(i + 2) % 3], seiten[i], o); });
@@ -88,8 +88,8 @@ const seiten = {
 };
 
 // ---------- Feld: Strecken in ebenen Figuren ----------
-function rechteckbild(a, b, texte) { const O = [[0, 0], [a, 0], [a, b], [0, b]], m = [a / 2, b / 2]; return blatt(O, { hoehe: 210 }).vieleck(O).linie(O[0], O[2], "blau").recht(O[1], O[0], O[2]).seite(O[0], O[1], texte[0], m).seite(O[1], O[2], texte[1], m).text(zwischen(O[0], O[2], 0.45), texte[2], "mass", [-12, -10]).bild(`Rechteck mit Diagonale, Beschriftung: ${texte.join(", ")}`); }
-function gleichschenklig(g, h, texte) { const O = [[0, 0], [g, 0], [g / 2, h]], m = [g / 2, h / 3]; return blatt(O, { hoehe: 226 }).vieleck(O).linie([g / 2, 0], O[2], "blau").recht([g / 2, 0], O[1], O[2]).seite(O[0], O[1], texte[0], m).seite(O[1], O[2], texte[1], m).text([g / 2, h * 0.45], texte[2], "mass", [-14, 0]).striche(O[0], O[2]).striche(O[1], O[2]).bild(`Gleichschenkliges Dreieck, Basis ${texte[0]}, Schenkel ${texte[1]}, Höhe ${texte[2]}`); }
+function rechteckbild(a, b, texte) { const O = [[0, 0], [a, 0], [a, b], [0, b]], m = [a / 2, b / 2]; return blatt(O, { hoehe: 210, quer: 56 }).vieleck(O).linie(O[0], O[2], "blau").recht(O[1], O[0], O[2]).seite(O[0], O[1], texte[0], m).seite(O[1], O[2], texte[1], m).text(zwischen(O[0], O[2], 0.45), texte[2], "mass", [-12, -10]).bild(`Rechteck mit Diagonale, Beschriftung: ${texte.join(", ")}`); }
+function gleichschenklig(g, h, texte) { const O = [[0, 0], [g, 0], [g / 2, h]], m = [g / 2, h / 3]; return blatt(O, { hoehe: 226, quer: 56 }).vieleck(O).linie([g / 2, 0], O[2], "blau").recht([g / 2, 0], O[1], O[2]).seite(O[0], O[1], texte[0], m).seite(O[1], O[2], texte[1], m).text([g / 2, h * 0.45], texte[2], "mass", [-14, 0]).striche(O[0], O[2]).striche(O[1], O[2]).bild(`Gleichschenkliges Dreieck, Basis ${texte[0]}, Schenkel ${texte[1]}, Höhe ${texte[2]}`); }
 const figuren = {
   1() {
     const [a, b, c] = tripel(45), i = ganz(0, 2), l = [a, b, c], t = l.map((n, j) => (j === i ? "x" : `${zahl(n)} cm`));
@@ -173,7 +173,7 @@ const koordinaten = (gruppe) => ({
 const RAUM = { P: (x, y, z) => [x + y * 0.42, z + y * 0.36] };
 function quaderbild(a, b, c, texte, diag) {
   const p = RAUM.P, E = [p(0, 0, 0), p(a, 0, 0), p(a, b, 0), p(0, b, 0), p(0, 0, c), p(a, 0, c), p(a, b, c), p(0, b, c)], m = p(a / 2, b / 2, c / 2);
-  const B = blatt(E, { hoehe: 226 });
+  const B = blatt(E, { hoehe: 226, quer: 56 });
   for (const [i, j] of [[0, 3], [3, 2], [3, 7]]) B.linie(E[i], E[j], "verdeckt");
   if (diag === "grund") B.linie(E[0], E[2], "blau"); else if (diag === "raum") B.linie(E[0], E[2], "hilfslinie").linie(E[0], E[6], "rot"); else B.linie(E[0], E[5], "blau");
   B.zug([E[0], E[1], E[5], E[4], E[0]]).zug([E[1], E[2], E[6], E[5]]).zug([E[4], E[7], E[6]]);
@@ -181,7 +181,7 @@ function quaderbild(a, b, c, texte, diag) {
 }
 function pyramidenbild(texte) {
   const p = RAUM.P, a = 4, h = 4.4, A = [[0, 0], [a, 0], [a, a], [0, a]].map(([x, y]) => p(x, y, 0)), M = p(a / 2, a / 2, 0), S = p(a / 2, a / 2, h), N = p(a, a / 2, 0);
-  const B = blatt([...A, S], { hoehe: 236 });
+  const B = blatt([...A, S], { hoehe: 236, quer: 56 });
   B.linie(A[0], A[3], "verdeckt").linie(A[3], A[2], "verdeckt").linie(A[3], S, "verdeckt").linie(M, S, "rot").linie(M, N, "hilfslinie").linie(N, S, "blau");
   B.zug([A[0], A[1], A[2]]).zug([A[0], S, A[1]]).zug([S, A[2]]);
   return B.seite(A[0], A[1], texte.a, S).text(zwischen(M, S, 0.4), texte.h, "mass", [-14, 0]).text(zwischen(N, S, 0.45), texte.hs, "mass", [16, -2]).punkt(S, "S", [0, 1], false).bild(`Schrägbild einer Pyramide mit quadratischer Grundfläche, Grundkante ${texte.a}, Höhe ${texte.h}, Höhe einer Seitenfläche ${texte.hs}`);
@@ -295,7 +295,7 @@ const berechnen = {
 // ---------- Fernkampf: Sachaufgaben ----------
 const sach = {
   1() {
-    const [a, h, l] = tripel(26), art = ganz(0, 2), F = [[`Eine ${zahl(l)} m lange Leiter lehnt an der Mauer. Unten steht sie ${zahl(a)} m von der Mauer entfernt.`, "Wie hoch reicht die Leiter?", h, "k"], [`Ein Mast ist ${zahl(h)} m hoch. Ein Seil führt von der Spitze zu einem Haken, der ${zahl(a)} m vom Fuß des Mastes entfernt im Boden steckt.`, "Wie lang ist das Seil?", l, "h"], [`Ein Boot fährt ${zahl(a)} km nach Osten und dann ${zahl(h)} km nach Norden.`, "Wie weit ist es vom Start entfernt?", l, "h"]][art];
+    const art = ganz(0, 2), [a, h, l] = tripel(art ? 26 : 10), F = [[`Eine ${zahl(l)} m lange Leiter lehnt an der Mauer. Unten steht sie ${zahl(a)} m von der Mauer entfernt.`, "Wie hoch reicht die Leiter?", h, "k"], [`Ein Mast ist ${zahl(h)} m hoch. Ein Seil führt von der Spitze zu einem Haken, der ${zahl(a)} m vom Fuß des Mastes entfernt im Boden steckt.`, "Wie lang ist das Seil?", l, "h"], [`Ein Boot fährt ${zahl(a)} km nach Osten und dann ${zahl(h)} km nach Norden.`, "Wie weit ist es vom Start entfernt?", l, "h"]][art];
     if (art < 2 && a > h) return null;
     return {
       variante: String(art), auftrag: F[1], frage: F[0], zeilen: [`{0} ${art === 2 ? "km" : "m"}`], loesung: [F[2]], fehler: F[3] === "k" ? fehlerKat(l, a) : fehlerHyp(a, h),

@@ -7,7 +7,8 @@ import { blatt, bogen, polar } from "./skizze.js";
 const PI = Math.PI, grad = (x) => (x * PI) / 180, frei = (l, fehler) => fehler.filter((f) => f && !f[0]([l]));
 const U = "u = 2 · r · π = d · π", A = "A = r<sup>2</sup> · π";
 const kreisbild = (text, durchmesser) => { const B = blatt(bogen([0, 0], 2), { hoehe: 190, rand: 14 }).vieleck(bogen([0, 0], 2), "toenung").kreis([0, 0], 2); (durchmesser ? B.linie([-2, 0], [2, 0], "rot") : B.linie([0, 0], [2, 0], "rot")); return B.punkt([0, 0], "M", [-0.4, -1]).text([durchmesser ? 0.9 : 1, 0], text, "mass", [0, -12]).bild(`Kreis mit ${durchmesser ? "Durchmesser" : "Radius"} ${text}`); };
-const RUND = [["Rad", "cm"], ["Teller", "cm"], ["Teich", "m"], ["Tisch", "cm"], ["Brunnen", "m"]];
+// Name, Einheit, kleinster und größter Umfang
+const RUND = [["Rad", "cm", 90, 230], ["Teller", "cm", 50, 100], ["Teich", "m", 12, 90], ["Tisch", "cm", 220, 480], ["Brunnen", "m", 6, 40]];
 
 // ---------- Holzfäller: Umfang ----------
 const umfang = {
@@ -28,7 +29,7 @@ const umfang = {
     };
   },
   3() {
-    const [was, e] = aus(RUND), u = ganz(20, 400) / (e === "m" ? 5 : 1), r = Math.random() < 0.5, l = u / PI / (r ? 2 : 1);
+    const [was, e, von, bis] = aus(RUND), u = ganz(von, bis), r = Math.random() < 0.5, l = u / PI / (r ? 2 : 1);
     return {
       variante: r ? "r" : "d", auftrag: `Berechne den ${r ? "Radius" : "Durchmesser"}. ${RUNDE}`, frage: `Ein kreisrunder ${was} hat den Umfang ${zahl(u)} ${e}.`.replace("kreisrunder Rad", "kreisrundes Rad"), zeilen: [`${r ? "r" : "d"} ≈ {0} ${e}`], ...gerundet([l]),
       fehler: frei(l, [nahe([r ? 2 * l : l / 2], r ? "Das ist der Durchmesser. Halbiere noch." : "Das ist der Radius. Verdopple noch."), nahe([u * PI], "Der Umfang ist gegeben. Teile durch π."), nahe([Math.sqrt(u / PI)], "Das passt zum Flächeninhalt. Gegeben ist der Umfang.")]),
@@ -165,7 +166,7 @@ const segment = {
   1() {
     const T = [["Kreisbogen", "Er ist Teil der Kreislinie.", (B) => B.zug(bogen([0, 0], 3, 20, 110), "rot")], ["Kreissektor", "Er wird von zwei Radien und einem Bogen begrenzt.", (B) => B.vieleck([[0, 0], ...bogen([0, 0], 3, 20, 110)], "toenung2").linie([0, 0], polar(20, 3)).linie([0, 0], polar(110, 3))], ["Kreissegment", "Es wird von einer Sehne und einem Bogen begrenzt.", (B) => B.vieleck(bogen([0, 0], 3, 20, 110), "toenung2").linie(polar(20, 3), polar(110, 3))], ["Kreisring", "Er liegt zwischen zwei Kreisen mit demselben Mittelpunkt.", (B) => B.vieleck(bogen([0, 0], 3), "toenung2").vieleck(bogen([0, 0], 1.8), "papier").kreis([0, 0], 1.8)], ["Sehne", "Sie verbindet zwei Punkte der Kreislinie.", (B) => B.linie(polar(20, 3), polar(130, 3), "rot")]];
     if (Math.random() < 0.55) {
-      const i = ganz(0, 4), B = blatt(bogen([0, 0], 3), { hoehe: 190, rand: 14 }); T[i][2](B); B.kreis([0, 0], 3).punkt([0, 0], "M", [0, -1]);
+      const i = ganz(0, 4), B = blatt(bogen([0, 0], 3), { hoehe: 190, rand: 14 }); B.kreis([0, 0], 3); T[i][2](B); B.punkt([0, 0], "M", [0, -1]);
       return auswahl({ variante: "bild", auftrag: "Wie heißt der hervorgehobene Teil?", daten: String(i), bild: B.bild("Kreis mit einem hervorgehobenen Teil"), richtig: T[i][0], falsch: T.filter((_, j) => j !== i).map((t) => [t[0], `${t[0]}: ${t[1]}`]), tipps: ["Wodurch wird der Teil begrenzt: durch Radien, eine Sehne oder nur einen Bogen?", "Kreissektor: zwei Radien und ein Bogen. Kreissegment: eine Sehne und ein Bogen. Kreisbogen: nur ein Teil der Linie.", "Ein Tortenstück hat die Form eines Kreissektors"] });
     }
     const s = ganz(20, 90), d = ganz(5, s - 5);
@@ -199,7 +200,7 @@ const Q = [[0, 0], [2, 0], [2, 2], [0, 2]], qb = (f, name) => (a) => { const B =
 // [Kennung, Bild, Flächeninhalt je a², Umfang je a, Regel]
 const FIG = {
   halbkreis: [(a) => blatt([[0, 0], [2, 0], [2, 3], [0, 3]], { hoehe: 226, rand: 26 }).vieleck([[0, 0], [2, 0], ...bogen([1, 2], 1, 0, 180)], "toenung").vieleck([[0, 0], [2, 0], ...bogen([1, 2], 1, 0, 180)]).linie([0, 2], [2, 2], "hilfslinie").seite([0, 0], [2, 0], `${a} cm`, [1, 1]).bild("Quadrat mit aufgesetztem Halbkreis"), 1 + PI / 8, 3 + PI / 2, "Quadrat und Halbkreis mit dem Durchmesser a"],
-  kreisweg: [qb((B) => B.vieleck(Q, "toenung").vieleck(bogen([1, 1], 1), "papier").vieleck(Q).kreis([1, 1], 1, "umriss"), "Quadrat, aus dem ein Kreis ausgeschnitten ist"), 1 - PI / 4, null, "Quadrat minus Kreis mit dem Durchmesser a"],
+  kreisweg: [qb((B) => B.vieleck(Q, "toenung").vieleck(bogen([1, 1], 1), "papier").vieleck(Q).zug(bogen([1, 1], 1)), "Quadrat, aus dem ein Kreis ausgeschnitten ist"), 1 - PI / 4, null, "Quadrat minus Kreis mit dem Durchmesser a"],
   viertel: [qb((B) => B.vieleck([[0, 0], [2, 0], ...bogen([0, 0], 2, 0, 90)], "toenung").vieleck(Q, "umriss").zug(bogen([0, 0], 2, 0, 90), "rot"), "Viertelkreis im Quadrat"), PI / 4, 2 + PI / 2, "Viertelkreis mit dem Radius a"],
   linse: [qb((B) => B.vieleck([...bogen([0, 0], 2, 0, 90), ...bogen([2, 2], 2, 180, 270)], "toenung").vieleck(Q).zug(bogen([0, 0], 2, 0, 90), "rot").zug(bogen([2, 2], 2, 180, 270), "rot").linie([2, 0], [0, 2], "hilfslinie"), "Linsenförmige Figur aus zwei Viertelkreisbögen im Quadrat"), PI / 2 - 1, PI, "zwei gleiche Kreissegmente zum Winkel 90° mit dem Radius a"],
   ecken: [qb((B) => { B.vieleck(Q, "toenung"); Q.forEach((p, i) => B.vieleck([p, ...bogen(p, 1, i * 90, i * 90 + 90)], "papier").zug(bogen(p, 1, i * 90, i * 90 + 90))); B.vieleck(Q); }, "Quadrat, aus dem an den Ecken vier Viertelkreise ausgeschnitten sind"), 1 - PI / 4, PI, "Quadrat minus vier Viertelkreise mit dem Radius ½ · a"],
@@ -210,7 +211,7 @@ const figur = (namen, umf) => () => {
   const falschU = { halbkreis: [(4 + PI / 2) * a, "Die gestrichelte Seite gehört nicht zum Rand."], viertel: [(PI / 2) * a, "Zum Rand gehören auch die beiden Radien."], linse: [(PI / 2) * a, "Der Rand besteht aus zwei Bögen."], ecken: [2 * PI * a, "Der Radius der Bögen ist die halbe Quadratseite."], halbe: [PI * a, "Zum Rand gehören auch die beiden Quadratseiten."] }[n];
   const falschA = { halbkreis: [[(1 + PI / 2) * a * a, "a ist der Durchmesser des Halbkreises. Halbiere ihn."], [(1 + PI / 4) * a * a, "Es ist nur ein halber Kreis."], [(PI / 8) * a * a, "Addiere noch das Quadrat."]], kreisweg: [[(PI / 4) * a * a, "Das ist der Kreis. Gesucht ist der Rest des Quadrats."], [Math.abs(1 - PI) * a * a, "Der Radius ist nur die halbe Quadratseite."]], viertel: [[PI * a * a, "Es ist nur ein Viertel des Kreises."], [(PI / 16) * a * a, "Der Radius ist hier die ganze Quadratseite."]], linse: [[(PI / 4 - 0.5) * a * a, "Das ist nur eines der beiden Segmente."], [(PI / 4) * a * a, "Das ist der Viertelkreis."]], ecken: [[(PI / 4) * a * a, "Das sind die vier Viertelkreise. Ziehe sie vom Quadrat ab."]], halbe: [[(PI / 4) * a * a, "Das sind die beiden Halbkreise. Ziehe sie vom Quadrat ab."]] }[n];
   return {
-    variante: `${n}${u ? "u" : ""}`, auftrag: `Berechne den ${u ? "Umfang" : "Flächeninhalt"} der gefärbten Figur. ${RUNDE}`, daten: `${n}${a}`, bild: bild(a), zeilen: [u ? "u ≈ {0} cm" : "A ≈ {0} cm²"], ...gerundet([l]),
+    variante: `${n}${u ? "u" : ""}`, auftrag: `Berechne den ${u ? "Umfang" : "Flächeninhalt"} der gefärbten Figur. ${RUNDE}`, frage: n === "halbkreis" ? "Auf einem Quadrat sitzt ein Halbkreis." : `Das Quadrat hat die Seitenlänge ${a} cm. Alle Bögen sind ${n === "kreisweg" || n === "halbe" ? "Kreise oder Halbkreise" : "Viertelkreise"}.`, daten: `${n}${a}`, bild: bild(a), zeilen: [u ? "u ≈ {0} cm" : "A ≈ {0} cm²"], ...gerundet([l]),
     fehler: frei(l, u ? [nahe([falschU[0]], falschU[1]), nahe([fA * a * a], "Das ist der Flächeninhalt.")] : [...falschA.map(([x, t]) => nahe([x], t)), fU && nahe([fU * a], "Das ist der Umfang.")]),
     tipps: ["Aus welchen bekannten Figuren ist die gefärbte Fläche zusammengesetzt?", `Die Figur: ${regel}. ${u ? "Fahre den Rand einmal ab und addiere alle Bögen und Strecken." : "Addiere oder subtrahiere die Flächeninhalte."}`, u ? "Halbkreis mit d = 100 cm: Rand = Bogen + Durchmesser = 157,1 cm + 100 cm = 257,1 cm" : "Quadrat 100 cm, Kreis darin mit r = 50 cm: 10\u202f000 cm² − 7854,0 cm² = 2146,0 cm²"],
   };
