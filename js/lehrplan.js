@@ -1,5 +1,5 @@
 // Lernbereiche laut LehrplanPLUS Realschule Bayern, Mathematik.
-// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de, Klasse 8 am 30.12.2026 erneut abgeglichen
+// Abgerufen am 28.12.2026 von www.lehrplanplus.bayern.de, Klassen 8 und 9 am 30.12.2026 erneut abgeglichen
 // Muster: /fachlehrplan/realschule/{klasse}/mathematik/{wpfg1|wpfg2-3}
 // fertig: true macht ein Thema spielbar, alle anderen zeigt das Menü als "In Arbeit".
 
@@ -48,23 +48,23 @@ export const LEHRPLAN = {
   },
   9: {
     "I": [
-      { nr: 1, titel: "Reelle Zahlen", stunden: 10 },
-      { nr: 2, titel: "Zentrische Streckung", stunden: 17 },
-      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20 },
-      { nr: 4, titel: "Kreis", stunden: 10 },
-      { nr: 5, titel: "Raumgeometrie", stunden: 20 },
-      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 12 },
-      { nr: 7, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 42 },
-      { nr: 8, titel: "Daten und Zufall", stunden: 9 },
+      { nr: 1, titel: "Reelle Zahlen", stunden: 10, fertig: true },
+      { nr: 2, titel: "Zentrische Streckung", stunden: 17, fertig: true },
+      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20, fertig: true },
+      { nr: 4, titel: "Kreis", stunden: 10, fertig: true },
+      { nr: 5, titel: "Raumgeometrie", stunden: 20, fertig: true },
+      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 12, fertig: true },
+      { nr: 7, titel: "Quadratische Funktionen und quadratische Gleichungen", stunden: 42, fertig: true },
+      { nr: 8, titel: "Daten und Zufall", stunden: 9, fertig: true },
     ],
     "II/III": [
-      { nr: 1, titel: "Reelle Zahlen", stunden: 7 },
-      { nr: 2, titel: "Zentrische Streckung", stunden: 13 },
-      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20 },
-      { nr: 4, titel: "Kreis", stunden: 10 },
-      { nr: 5, titel: "Lineare Funktionen", stunden: 15 },
-      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 10 },
-      { nr: 7, titel: "Daten und Zufall", stunden: 9 },
+      { nr: 1, titel: "Reelle Zahlen", stunden: 7, fertig: true },
+      { nr: 2, titel: "Zentrische Streckung", stunden: 13, fertig: true },
+      { nr: 3, titel: "Rechtwinklige Dreiecke", stunden: 20, fertig: true },
+      { nr: 4, titel: "Kreis", stunden: 10, fertig: true },
+      { nr: 5, titel: "Lineare Funktionen", stunden: 15, fertig: true },
+      { nr: 6, titel: "Systeme linearer Gleichungen", stunden: 10, fertig: true },
+      { nr: 7, titel: "Daten und Zufall", stunden: 9, fertig: true },
     ],
   },
   10: {

@@ -6,12 +6,12 @@ import { mengeAus } from "./terme.js";
 import { saeulen } from "./skizze.js";
 import { grad, r1, schrift, svg } from "./zeichnung.js";
 
-const menge = (l) => (l.length ? mengeAus(l.join("; ")) : "∅");
+export const menge = (l) => (l.length ? mengeAus(l.join("; ")) : "∅");
 const REGEL_REL = `relative Häufigkeit = ${bruch("absolute Häufigkeit", "Anzahl der Versuche")}. In Prozent: mal 100.`;
 
 // ---------- Zeichnungen ----------
 // Glücksrad: felder sind Beschriftungen gleich großer Felder, betont färbt eine Beschriftung ein
-function rad(felder, titel = "Glücksrad") {
+export function rad(felder, titel = "Glücksrad") {
   const m = [100, 104], r = 84, n = felder.length, p = (w, l = r) => [m[0] + Math.cos(grad(w)) * l, m[1] - Math.sin(grad(w)) * l].map(r1).join(" "), farben = [...new Set(felder)].sort();
   return svg(200, 200, "winkelbild rad", `${titel} mit den Feldern ${felder.join(", ")}`, felder.map((f, i) => {
     const a = 90 - (i * 360) / n, b = a - 360 / n, [x, y] = p((a + b) / 2, r * 0.66).split(" ").map(Number);
@@ -39,9 +39,9 @@ const ausfuellen = (a, b, c, d) => [a, b, a + b, c, d, c + d, a + c, b + d, a + 
 // ---------- Holzfäller: Ergebnis und Ereignis ----------
 const ZUFALL = [[1, "Ein Würfel wird geworfen, die Augenzahl wird notiert."], [1, "Aus einem Beutel mit gleichen Kugeln in drei Farben wird blind gezogen."], [1, "Ein Glücksrad mit fünf Feldern wird gedreht."], [1, "Eine Münze wird geworfen."], [1, "Ein Reißnagel wird geworfen. Er landet auf dem Kopf oder auf der Seite."], [1, "Die Lose einer Tombola werden gemischt, dann zieht Klara eines."],
   [0, "Ein Stein wird in 1 m Höhe losgelassen."], [0, "Eis wird auf 20 °C erwärmt."], [0, "Paul berechnet den Umfang eines Quadrats mit 5 cm Seitenlänge."], [0, "Aus einem Beutel mit nur roten Kugeln wird eine Kugel gezogen."], [0, "Der Kalender wird am 31. Dezember um einen Tag weitergeblättert."]];
-const EREIGNIS = [["Die Zahl ist gerade", (n) => n % 2 === 0], ["Die Zahl ist ungerade", (n) => n % 2 === 1], ["Die Zahl ist durch 3 teilbar", (n) => n % 3 === 0], ["Die Zahl ist durch 4 teilbar", (n) => n % 4 === 0], ["Die Zahl ist eine Primzahl", (n) => [2, 3, 5, 7, 11, 13, 17, 19].includes(n)], ["Die Zahl ist größer als {k}", (n, k) => n > k], ["Die Zahl ist kleiner als {k}", (n, k) => n < k], ["Die Zahl ist mindestens {k}", (n, k) => n >= k], ["Die Zahl ist höchstens {k}", (n, k) => n <= k], ["Die Zahl ist eine Quadratzahl", (n) => [1, 4, 9, 16].includes(n)]];
-const GERAET = [[6, "Ein Würfel mit den Zahlen 1 bis 6 wird geworfen."], [8, "Ein Würfel mit acht Flächen und den Zahlen 1 bis 8 wird geworfen."], [10, "Ein Glücksrad hat Felder mit den Zahlen 1 bis 10."], [12, "Aus zwölf Karten mit den Zahlen 1 bis 12 wird eine gezogen."]];
-const zahlen = (n) => Array.from({ length: n }, (_, i) => i + 1);
+export const EREIGNIS = [["Die Zahl ist gerade", (n) => n % 2 === 0], ["Die Zahl ist ungerade", (n) => n % 2 === 1], ["Die Zahl ist durch 3 teilbar", (n) => n % 3 === 0], ["Die Zahl ist durch 4 teilbar", (n) => n % 4 === 0], ["Die Zahl ist eine Primzahl", (n) => [2, 3, 5, 7, 11, 13, 17, 19].includes(n)], ["Die Zahl ist größer als {k}", (n, k) => n > k], ["Die Zahl ist kleiner als {k}", (n, k) => n < k], ["Die Zahl ist mindestens {k}", (n, k) => n >= k], ["Die Zahl ist höchstens {k}", (n, k) => n <= k], ["Die Zahl ist eine Quadratzahl", (n) => [1, 4, 9, 16].includes(n)]];
+export const GERAET = [[6, "Ein Würfel mit den Zahlen 1 bis 6 wird geworfen."], [8, "Ein Würfel mit acht Flächen und den Zahlen 1 bis 8 wird geworfen."], [10, "Ein Glücksrad hat Felder mit den Zahlen 1 bis 10."], [12, "Aus zwölf Karten mit den Zahlen 1 bis 12 wird eine gezogen."]];
+export const zahlen = (n) => Array.from({ length: n }, (_, i) => i + 1);
 const ereignis = {
   1() {
     const [art, frage] = aus(ZUFALL), grund = art ? "Was herauskommt, lässt sich nicht vorhersagen. Das ist ein Zufallsexperiment." : "Hier steht das Ergebnis schon vorher fest. Das ist kein Zufallsexperiment.";

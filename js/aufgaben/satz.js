@@ -21,6 +21,7 @@ export const bruch = (zaehler, nenner) =>
   `<span class="bruch"><span>${text(zaehler)}</span><span>${text(nenner)}</span></span>`;
 export const inKlammern = (zaehler, nenner) =>
   `<span class="hoehe">(</span>${bruch(zaehler, nenner)}<span class="hoehe">)</span>`;
+export const wurzel = (x) => `<span class="wurzel"><span>${text(x)}</span></span>`;
 export const zehner = (zahlwert, exponent) => `${text(zahlwert)} · ${hoch("10", exponent)}`;
 
 // ---------- Geometrie ----------

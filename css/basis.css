@@ -103,6 +103,9 @@ sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
 .bruch { display: inline-grid; vertical-align: middle; margin: 0 .12em; line-height: 1.15; text-align: center; }
 .bruch > span:first-child { padding: 0 .2em .06em; border-bottom: 2px solid; }
 .bruch > span:last-child { padding: .1em .2em 0; }
+.wurzel { white-space: nowrap; }
+.wurzel::before { content: "√"; }
+.wurzel > span { display: inline-block; padding: 0 .12em 0 .06em; border-top: 2px solid; line-height: 1.05; }
 .hoehe { font-size: 1.75em; font-weight: 500; line-height: 0; vertical-align: -.12em; }
 .hoehe + sup { vertical-align: 1.15em; }
 
@@ -210,6 +213,7 @@ sup { font-size: .66em; line-height: 0; vertical-align: .62em; }
 .zeichnung .fein { stroke: rgb(33 23 13 / .55); stroke-width: 1.4; }
 .zeichnung .verdeckt { stroke: var(--tinte); stroke-width: 1.8; stroke-dasharray: 5 5; }
 .zeichnung .toenung { fill: rgb(38 92 140 / .2); }
+.zeichnung .papier { fill: #fffaea; }
 .zeichnung .toenung2 { fill: rgb(214 146 44 / .34); }
 .zeichnung .loesungsmenge { stroke: #bf3222; stroke-width: 6; }
 .zeichnung .grenze { fill: #fffaea; stroke: #bf3222; stroke-width: 3; }

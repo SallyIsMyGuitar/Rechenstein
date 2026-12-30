@@ -185,7 +185,7 @@ function koerperbild(art, r, h, k) {
 }
 const zusammengesetzt = {
   1() {
-    const r = ganz(2, 6), h = ganz(4, 12), k = ganz(2, 8), Z = r * r * PI * h, K = (r * r * PI * k) / 3;
+    const r = ganz(2, 6), h = ganz(4, 10), k = ganz(4, 9), Z = r * r * PI * h, K = (r * r * PI * k) / 3;
     return gerundet({
       auftrag: "Der Körper besteht aus einem Zylinder und einem Kegel. Berechne sein Volumen.", daten: [r, h, k].join(), bild: koerperbild("stift", r, h, k), zeilen: [`r = ${cm(r)}, ${tief("h", 1)} = ${cm(h)}, ${tief("h", 2)} = ${cm(k)}`, "V = {0} cm³"], werte: [Z + K],
       irrtum: [[Z, "Das ist nur der Zylinder."], [K, "Das ist nur der Kegel."], [Z + 3 * K, "Beim Kegel fehlt der Faktor ein Drittel."], [Z - K, "Der Kegel sitzt oben auf. Addiere."]],

@@ -47,14 +47,16 @@ export function verlauf(f, name) {
 
 // ---------- Ebene Zeichenfläche ----------
 // Rechnet mit eigenen Koordinaten (y nach oben) und passt sie so ein, dass alle Punkte aus rahmen Platz haben.
-export function blatt(rahmen, { breite = 330, hoehe = 236, rand = 30 } = {}) {
+// quer: Rand links und rechts, falls dort lange Beschriftungen stehen
+export function blatt(rahmen, { breite = 330, hoehe = 236, rand = 30, quer = rand } = {}) {
   const xs = rahmen.map((p) => p[0]), ys = rahmen.map((p) => p[1]), [xa, xe, ya, ye] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const f = Math.min((breite - 2 * rand) / (xe - xa || 1), (hoehe - 2 * rand) / (ye - ya || 1)), h = (ye - ya) * f + 2 * rand, links = (breite - (xe - xa) * f) / 2;
+  const f = Math.min((breite - 2 * quer) / (xe - xa || 1), (hoehe - 2 * rand) / (ye - ya || 1)), h = (ye - ya) * f + 2 * rand, links = (breite - (xe - xa) * f) / 2;
   const P = ([x, y]) => [links + (x - xa) * f, h - rand - (y - ya) * f], unten = [], mitte = [], oben = [];
   const zug = (orte) => orte.map((o) => P(o).map(r1).join(" ")).join("L");
   const richtung = (p, q) => (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
   const B = {
     linie(p, q, klasse = "gerade") { mitte.push(`<path class="${klasse}" d="M${zug([p, q])}"/>`); return B; },
+    zug(orte, klasse = "gerade") { mitte.push(`<path class="${klasse}" d="M${zug(orte)}"/>`); return B; },
     vieleck(orte, klasse = "umriss") { (klasse === "umriss" ? mitte : unten).push(`<path class="${klasse}" d="M${zug(orte)}Z"/>`); return B; },
     kreis(m, r, klasse = "kreis") { const [x, y] = P(m); mitte.push(`<circle class="${klasse}" cx="${r1(x)}" cy="${r1(y)}" r="${r1(r * f)}"/>`); return B; },
     // weg: Richtung der Beschriftung in Koordinaten
@@ -141,3 +143,5 @@ export function geradeIm(bereich, p, u) {
   return [plus(p, mal(u, von)), plus(p, mal(u, bis))];
 }
 export const kreisring = (m, r) => Array.from({ length: 72 }, (_, i) => plus(m, polar(i * 5, r)));
+// Punkte eines Bogens, mit flach < 1 als Ellipse für Kreise im Schrägbild
+export const bogen = (m, r, von = 0, bis = 360, flach = 1) => Array.from({ length: 73 }, (_, i) => { const [x, y] = polar(von + ((bis - von) * i) / 72, r); return plus(m, [x, y * flach]); });

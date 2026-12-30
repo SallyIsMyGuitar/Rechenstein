@@ -15,6 +15,15 @@ import { typenFuer as terme8 } from "./terme8.js";
 import { typenFuer as bruchterme } from "./bruchterme.js";
 import { typenFuer as funktionen } from "./funktionen.js";
 import { typenFuer as zufall } from "./zufall.js";
+import { typenFuer as wurzeln } from "./wurzeln.js";
+import { typenFuer as streckung } from "./streckung.js";
+import { typenFuer as rechtwinklig } from "./rechtwinklig.js";
+import { typenFuer as kreis } from "./kreis.js";
+import { typenFuer as koerper9 } from "./koerper9.js";
+import { typenFuer as lineare9 } from "./lineare9.js";
+import { typenFuer as gleichungssysteme } from "./gleichungssysteme.js";
+import { typenFuer as quadratisch } from "./quadratisch.js";
+import { typenFuer as zufall9 } from "./zufall9.js";
 import { typenFuer as trigonometrie } from "./trigonometrie.js";
 import { typenFuer as abbildungen } from "./abbildungen.js";
 import { typenFuer as potenzen10 } from "./potenzen10.js";
@@ -105,6 +114,17 @@ const KLASSE8 = Object.fromEntries([
   bereich("Funktionen", funktionen, "Funktionen erkennen, Werte ablesen und berechnen.", "Steigung, Nullstellen und Gleichungen bestimmen.", "Punkte und Geraden kombinieren, Sachaufgaben."),
   bereich("Daten und Zufall", zufall, "Ergebnisse zählen und Häufigkeiten ablesen.", "Baumdiagramme, Vierfeldertafeln und Ereignisse.", "Anteile vergleichen und Gewinnchancen beurteilen."),
 ]);
+const KLASSE9 = Object.fromEntries([
+  bereich("Reelle Zahlen", wurzeln, "Quadratwurzeln ziehen und Zahlen einordnen.", "Wurzelterme vereinfachen und zusammenfassen.", "mehrere Umformungen, Variablen und Gleichungen."),
+  bereich("Zentrische Streckung", streckung, "Streckungsfaktor und Bildpunkte am Gitter.", "Strecken mit Strahlensatz und Ähnlichkeit berechnen.", "Flächeninhalte, mehrere Schritte und Sachaufgaben."),
+  bereich("Rechtwinklige Dreiecke", rechtwinklig, "Hypotenuse und Katheten erkennen, einfache Längen.", "Pythagoras, Sinus, Kosinus und Tangens anwenden.", "Raumdiagonalen, Koordinaten und Sachaufgaben."),
+  bereich("Kreis", kreis, "Umfang und Flächeninhalt als Vielfache von π.", "Kreisteile berechnen und runden.", "Formeln umstellen, Kreissegmente und Sachaufgaben."),
+  bereich("Raumgeometrie", koerper9, "Netze, Volumen und Mantel mit einem Rechenschritt.", "Oberfläche und Volumen berechnen und runden.", "Formeln umstellen, zusammengesetzte Körper und Extremwerte."),
+  bereich("Lineare Funktionen", lineare9, "Geraden ablesen, Punkte und Steigung prüfen.", "Gleichungen aufstellen, Achsenschnittpunkte und Orthogonalen.", "mehrere Schritte, Scharen und Flächeninhalte."),
+  bereich("Systeme linearer Gleichungen", gleichungssysteme, "Lösungen ablesen und einfache Systeme lösen.", "erst umformen, dann lösen, Zahlenrätsel und Tarife.", "Parameter, Klammern, Mischungen und Bewegungen."),
+  bereich("Quadratische Funktionen und quadratische Gleichungen", quadratisch, "Parabeln und Scheitel erkennen, einfache Gleichungen.", "quadratisch ergänzen, Lösungsformel und Diskriminante.", "Parabelscharen, Tangenten, Wurzelgleichungen und Extremwerte."),
+  bereich("Daten und Zufall", zufall9, "Ereignisse, Laplace-Experimente und einfache Brüche.", "Wahrscheinlichkeiten berechnen und schätzen.", "Karten, zwei Würfel, Vergleiche und Rückschlüsse."),
+]);
 const KLASSE10 = Object.fromEntries([
   ["Trigonometrie", { typen: trigonometrie, stufen: {
     I: { 1: "Trigonometrie, leicht: Werte am Einheitskreis und einfache Dreiecke.", 2: "Trigonometrie, mittel: Sinussatz, Kosinussatz und Skalarprodukt.", 3: "Trigonometrie, schwer: trigonometrische Gleichungen, Additionstheoreme und mehrere Schritte." },
@@ -118,7 +138,7 @@ const KLASSE10 = Object.fromEntries([
   bereich("Quadratische Funktionen und quadratische Gleichungen", quadratisch10, "Scheitel ablesen und einfache Gleichungen.", "Formen umwandeln und Lösungsformel.", "Gleichungen bestimmen, Parameter und Extremwerte."),
   bereich("Daten und Zufall", zufall10, "Pfade im Baumdiagramm und Gegenereignisse.", "Pfadregeln mit und ohne Zurücklegen.", "mehrere Pfade, Sachaufgaben und Rückschlüsse."),
 ]);
-const THEMEN = { 7: KLASSE7, 8: KLASSE8, 10: KLASSE10 };
+const THEMEN = { 7: KLASSE7, 8: KLASSE8, 9: KLASSE9, 10: KLASSE10 };
 
 // Klassen mit mindestens einem spielbaren Lernbereich
 export const FERTIGE_KLASSEN = KLASSEN.filter((k) => GRUPPEN.some((g) => lernbereiche(k, g).some((t) => t.fertig)));
