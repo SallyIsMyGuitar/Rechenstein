@@ -185,7 +185,7 @@ const erkennen = {
     const [w, c, s] = aus([[53.13, 0.6, 0.8], [36.87, 0.8, 0.6], [126.87, -0.6, 0.8], [143.13, -0.8, 0.6], [306.87, 0.6, -0.8], [216.87, -0.8, -0.6]]), dreh = Math.random() < 0.5, l = dreh ? w : w / 2;
     if (!dreh && w > 180) return null;
     return { variante: dreh ? "drehung" : "spiegelung", ...gerundet({
-      auftrag: dreh ? "Die Matrix gehört zu einer Drehung um O. Berechne das Drehwinkelmaß α ∈ <span class="nwurzel">[0°; 360°[</span>." : "Die Matrix gehört zur Spiegelung an einer Ursprungsgeraden. Berechne ihr Winkelmaß α zur positiven x-Achse.", zeilen: [dreh ? matrix(c, -s, s, c) : matrix(c, s, s, -c), "α = {0}°"], werte: [l],
+      auftrag: dreh ? "Die Matrix gehört zu einer Drehung um O. Berechne das Drehwinkelmaß α ∈ <span class=\"nwurzel\">[0°; 360°[</span>." : "Die Matrix gehört zur Spiegelung an einer Ursprungsgeraden. Berechne ihr Winkelmaß α zur positiven x-Achse.", zeilen: [dreh ? matrix(c, -s, s, c) : matrix(c, s, s, -c), "α = {0}°"], werte: [l],
       irrtum: [[dreh ? w / 2 : w, dreh ? "In der Matrix der Drehung steht α, nicht 2α." : "Das ist 2α. Halbiere noch."], [dreh ? 360 - w : (360 - w) / 2, "Prüfe das Vorzeichen des Sinus."], [dreh ? 180 - w : (180 - w) / 2, "Prüfe das Vorzeichen des Kosinus."]],
       tipps: ["Welcher Eintrag ist der Kosinus, welcher der Sinus?", `${REGEL_MA} Die Vorzeichen von Sinus und Kosinus verraten den Quadranten.`, `Drehung ${matrix("0,28", "−0,96", "0,96", "0,28")}: cos α = 0,28, sin α > 0, α ≈ 73,7°`],
     }) };
