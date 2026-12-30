@@ -71,6 +71,13 @@ const ohne = {
     });
   },
   3() {
+    if (Math.random() < 0.35) {
+      const n = ganz(5, 10), z = ganz(2, 3), N = n * (n - 1) * (z === 3 ? n - 2 : 1);
+      return mitBruch(z === 3 ? 6 : 2, N, [[1, N, "Die Reihenfolge ist egal. Beim ersten Zug passen mehrere Kugeln."], [z ** z, n ** z, "Gezogene Kugeln kommen nicht zurück. Zähler und Nenner werden kleiner."], [z, n, "Das gilt nur für den ersten Zug."]], {
+        variante: "lotto", auftrag: "Berechne die Wahrscheinlichkeit als Bruch.", frage: `Bei einem kleinen Lotto liegen ${n} Kugeln mit den Zahlen 1 bis ${n} im Gefäß. ${z === 2 ? "Zwei" : "Drei"} davon werden ohne Zurücklegen gezogen. Mia hat ${z === 2 ? "zwei" : "drei"} Zahlen angekreuzt. E: Alle angekreuzten Zahlen werden gezogen.`,
+        tipps: ["Wie viele passende Kugeln gibt es beim ersten Zug, wie viele beim zweiten?", `${REGEL_M} Zähler und Nenner werden bei jedem Zug um 1 kleiner.`, `4 aus 20: ${bruch(4, 20)} · ${bruch(3, 19)} · ${bruch(2, 18)} · ${bruch(1, 17)}`],
+      });
+    }
     const n = aus([10, 12, 15, 20, 25, 30]), k = ganz(3, Math.min(8, n - 3)), [t, was, ja, nein] = aus([["In einer Schachtel liegen {n} Lampen, {k} davon sind defekt.", "Lampen", "Alle drei sind defekt.", "Keine der drei ist defekt."], ["In einer Lostrommel sind {n} Lose, {k} davon sind Gewinne.", "Lose", "Alle drei gewinnen.", "Alle drei sind Nieten."], ["Von {n} Kindern einer Klasse haben {k} einen Hund.", "Kinder", "Alle drei haben einen Hund.", "Keines der drei hat einen Hund."]]), gut = Math.random() < 0.5, x = gut ? k : n - k, l = (100 * x * (x - 1) * (x - 2)) / (n * (n - 1) * (n - 2));
     if (l < 0.3) return null;
     return { variante: gut ? "ja" : "nein", ...gerundet({

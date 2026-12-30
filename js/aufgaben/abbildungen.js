@@ -193,7 +193,7 @@ const erkennen = {
 };
 
 // ---------- Turm: Matrix mal Vektor, Drehung um Z ----------
-const REGEL_MV = `${matrix("a", "b", "c", "d")} ⊙ ${vek("x", "y")} = ${vek("a · x + b · y", "c · x + d · y")}. Zeile mal Spalte.`;
+const REGEL_MV = `${matrix("a", "c", "b", "d")} ⊙ ${vek("x", "y")} = ${vek("a · x + c · y", "b · x + d · y")}. Zeile mal Spalte.`;
 const rechnen = {
   1() {
     const M = Array.from({ length: 4 }, () => ganz(-5, 5)), p = P(7), l = mal(M, p);
@@ -271,6 +271,19 @@ const KURVEN = [
   (c, d, s = 1, q = 1) => `y = ${s < 0 ? "−" : ""}${hoch(2, `${q < 0 ? "−x" : "x"}${pm(-c)}`)}${pm(d)}`,
   (c, d, s = 1, q = 1) => `y = ${s < 0 ? "−" : ""}log<sub>2</sub>${q < 0 ? `(−x${pm(-c)})` : c ? verschoben(c) : "\u202fx"}${pm(d)}`,
 ];
+// Gerade g um O drehen: P(x|mx + t) in die Matrix einsetzen und die Gleichung des Trägergraphen aufstellen
+function bildgerade() {
+  const [w, c, s] = aus([[53.13, 0.6, 0.8], [36.87, 0.8, 0.6], [90, 0, 1], [126.87, -0.6, 0.8], [143.13, -0.8, 0.6]]), m = aus([0.5, -0.5, 1, -1, 2, -2, 3, -3]), t = nichtNull(-5, 5), n = rund(c - s * m);
+  const l = n && [(s + c * m) / n, t / n], sauber = (z) => Math.abs(z * 100 - Math.round(z * 100)) < 1e-9 && Math.abs(z) < 60;
+  if (w === 90 && Math.random() < 0.8) return null;
+  if (!n || !l[0] || !l.every(sauber)) return null;
+  const e = l.map(rund);
+  return {
+    variante: "drehung", auftrag: `Die Gerade g wird um O mit α = ${zahl(w)}° gedreht. Bestimme die Gleichung von g'.`, frage: `Rechne mit cos α = ${zahl(c)} und sin α = ${zahl(s)}.`, zeilen: [gerade(m, t), "g': y = {0}x + {1}"], loesung: e,
+    fehler: nur(e, [bei([m, null], "Bei einer Drehung ändert sich die Steigung."), bei([e[0], null], "Die Steigung stimmt. Setze für x den ganzen Term in x' ein."), bei([null, t], "Auch der Schnittpunkt mit der y-Achse ändert sich."), bei([rund(s + c * m), null], "Das ist der Faktor im Term für y'. Löse zuerst x' nach x auf.")]),
+    tipps: ["Welche Koordinaten hat ein Punkt P<sub>n</sub> auf g? Schreibe sie mit x.", `Setze P<sub>n</sub>(x|mx + t) in die Drehmatrix ein. Löse x' nach x auf und setze in y' ein. ${REGEL_DR}`, "y = 4x + 2, α = −90°: x' = 4x + 2, y' = −x; x = 0,25x' − 0,5; y' = −0,25x' + 0,5"],
+  };
+}
 const graphen = {
   1() {
     const f = aus(KURVEN), [u, v] = P(8);
@@ -288,6 +301,7 @@ const graphen = {
     });
   },
   3() {
+    if (Math.random() < 0.45) return bildgerade();
     const a = aus([1, -1, 2, 0.5, -2]), b = nichtNull(-6, 6), c = nichtNull(-4, 4), d = nichtNull(-6, 6), m = rund(c / a), t = rund(d - m * b);
     if (!t || !Number.isInteger(rund(m * 10)) || m === c && a !== 1) return null;
     return {

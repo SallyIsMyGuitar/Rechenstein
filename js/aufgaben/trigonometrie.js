@@ -428,9 +428,32 @@ const sachaufgaben = {
   },
 };
 
-const gemeinsam = (g) => ({ holzfaeller: ["Einheitskreis", einheitskreis(g)], steinbruch: ["Winkelmaße bestimmen", winkelmasse], feld: ["Steigung und Schnittwinkel", geraden], muehle: ["Sinussatz", sinussatz], baeckerei: ["Kosinussatz", kosinussatz], turm: ["Flächeninhalte", flaeche] });
+// ---------- Nur WPFG I: funktionale Abhängigkeiten mit variablem Winkelmaß ----------
+function traegergraph() {
+  const a = ganz(1, 5), b = nichtNull(-9, 9), c = ganz(-8, 8), kos = Math.random() < 0.5, [f, g] = kos ? ["cos", "sin"] : ["sin", "cos"], k = rund(-b / (a * a)), t = b + c;
+  if (Math.abs(k * a * a + b) > 1e-9 || String(k).length > 6 || !t || k === t) return null;
+  return {
+    variante: "traeger", auftrag: "Bestimme die Gleichung des Trägergraphen der Punkte P<sub>n</sub>.", zeilen: [punkt("P<sub>n</sub>", `${a === 1 ? "" : `${a}\u202f·\u202f`}${f} φ`, `${Math.abs(b) === 1 ? (b < 0 ? "−" : "") : `${zahl(b)}\u202f·\u202f`}${g}²φ${c ? pm(c) : ""}`), "y = {0}x² + {1}"], loesung: [k, t],
+    fehler: [bei([-k, null], `Es gilt ${g}²φ = 1 − ${f}²φ. Prüfe das Vorzeichen.`), bei([k, c], "Der Faktor bei x² stimmt. Beim Ausmultiplizieren fehlt noch eine Zahl."), bei([k, null], "Der Faktor bei x² stimmt. Fasse die Zahlen zusammen."), bei([null, t], `Die Zahl ohne x stimmt. Löse x = ${a === 1 ? "" : `${a} · `}${f} φ nach ${f} φ auf und quadriere.`)].map(([q, h]) => [(w) => (w[0] !== k || w[1] !== t) && q(w), h]),
+    tipps: ["Welcher Zusammenhang besteht zwischen sin²φ und cos²φ?", `sin²φ + cos²φ = 1. Löse x nach ${f} φ auf, ersetze ${g}²φ in y und setze ein.`, "P<sub>n</sub>(10 · sin φ|200 · cos²φ): cos²φ = 1 − x² : 100, also y = −2x² + 200"],
+  };
+}
+function kuerzeste() {
+  const c = ganz(4, 14), be = ganz(25, 65), l = c * sin(be), p = 90 - be;
+  if (be === 45) return null;
+  return { variante: "extremwert", ...gerundet({
+    auftrag: "Für welches Winkelmaß φ ist die Strecke AP<sub>n</sub> am kürzesten? Berechne auch diese Länge.", frage: `Im Dreieck ABC gilt [AB] = ${cm(c)} und ∢CBA = ${be}°. Die Punkte P<sub>n</sub> liegen auf der Halbgeraden [BC. Die Winkel BAP<sub>n</sub> haben das Maß φ.`, zeilen: ["φ = {0}°", "kürzeste Länge: {1} cm"], werte: [p, l],
+    irrtum: [[[be, null], "Das ist der Winkel bei B. Welches Maß hat der Winkel bei P<sub>n</sub>, wenn die Strecke am kürzesten ist?"], [[90, null], "Der rechte Winkel liegt bei P<sub>n</sub>, nicht bei A."], [[p, c * cos(be)], "φ stimmt. AP<sub>n</sub> liegt dem Winkel bei B gegenüber."]],
+    fehler: [[(w) => w[0] === p && Math.abs(w[1] - l) > 0.2 && Math.abs(w[1] - c * cos(be)) > 0.2, "φ stimmt. Berechne die Länge im rechtwinkligen Dreieck ABP<sub>n</sub>."]],
+    tipps: ["Wann ist die Entfernung eines Punktes von einer Geraden am kleinsten?", `Sinussatz: Die Länge ist ${bruch("[AB] · sin β", "sin(φ + β)")}. Sie ist am kleinsten, wenn sin(φ + β) = 1 ist.`.replace("[AB]", "c"), "c = 20 cm, β = 30°: φ = 60°, kürzeste Länge 20 cm · sin 30° = 10 cm"],
+  }) };
+}
+// Ergänzt die schwere Stufe um eine weitere Aufgabenart
+const mitExtra = (stufen, extra) => ({ ...stufen, 3: () => (Math.random() < 0.35 ? extra() : stufen[3]()) });
+
+const gemeinsam = (g) => ({ holzfaeller: ["Einheitskreis", einheitskreis(g)], steinbruch: ["Winkelmaße bestimmen", winkelmasse], feld: ["Steigung und Schnittwinkel", geraden], muehle: ["Sinussatz", g === "I" ? mitExtra(sinussatz, kuerzeste) : sinussatz], baeckerei: ["Kosinussatz", kosinussatz], turm: ["Flächeninhalte", flaeche] });
 const TYPEN = {
-  I: themaTypen({ ...gemeinsam("I"), wache: ["Terme und Gleichungen mit Winkelfunktionen", theoreme], werfer: ["Skalarprodukt", skalarprodukt] }),
+  I: themaTypen({ ...gemeinsam("I"), wache: ["Terme und Gleichungen mit Winkelfunktionen", mitExtra(theoreme, traegergraph)], werfer: ["Skalarprodukt", skalarprodukt] }),
   "II/III": themaTypen({ ...gemeinsam("II/III"), wache: ["Sinusfunktion", sinusfunktion], werfer: ["Sachaufgaben und Körper", sachaufgaben] }),
 };
 export const typenFuer = (gruppe) => TYPEN[gruppe] ?? TYPEN.I;
