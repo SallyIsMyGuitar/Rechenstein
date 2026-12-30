@@ -226,9 +226,10 @@ const konstruieren4 = {
   },
   2() {
     const [v, geg, s] = passend(aus(PLAENE)), k = ganz(1, 3);
+    // Von den späteren Schritten steht nur der letzte zur Wahl. Der übernächste ließe sich oft genauso gut vorziehen.
     return auswahl({
-      auftrag: "Die Konstruktion ist begonnen. Welcher Schritt passt als nächster?", frage: `${v}: ${geg}`, zeilen: s.slice(0, k).map((t, i) => `<span class="klein">${i + 1}. ${t[0]}</span>`), richtig: s[k][0],
-      falsch: [[s[k][1], s[k][2]], ...s.map((t, i) => [i, t]).filter(([i]) => i > k).map(([, t]) => [t[0], "Dieser Schritt kommt erst später. Dafür fehlt noch etwas."]), ...s.map((t, i) => [i, t]).filter(([i]) => i !== k).map(([, t]) => [t[1], t[2]])].slice(0, 3),
+      auftrag: "Die Konstruktion ist begonnen. Welcher Schritt passt als nächster?", frage: `${v}: ${geg}`, zeilen: s.slice(0, k).map((t, i) => `<span class="beweis">${i + 1}. ${t[0]}</span>`), richtig: `<span class="klein">${s[k][0]}</span>`,
+      falsch: [[s[k][1], s[k][2]], ...s.map((t, i) => [i, t]).filter(([i]) => i === 3 && k < 3).map(([, t]) => [t[0], "Dieser Schritt kommt erst später. Dafür fehlt noch etwas."]), ...s.map((t, i) => [i, t]).filter(([i]) => i !== k).map(([, t]) => [t[1], t[2]])].slice(0, 3).map(([t, h]) => [`<span class="klein">${t}</span>`, h]),
       tipps: ["Skizziere eine Planfigur und markiere, was schon gezeichnet ist.", `Welche Angabe wurde noch nicht verwendet? ${REGEL_ERKENNEN}`, "Quadrat mit a, gezeichnet ist [AB]: Als Nächstes folgen die Senkrechten in A und B"],
     });
   },
@@ -239,7 +240,7 @@ const konstruieren4 = {
         auftrag: "Ein Schritt der Konstruktion ist falsch. Welcher?", frage: `${v}: ${geg}`, antworten: s.map((t, i) => [`Schritt ${i + 1}`, "Dieser Schritt stimmt. Vergleiche jeden Schritt mit einer Planfigur."]), richtig: k,
         tipps: ["Skizziere eine Planfigur und gehe die Schritte der Reihe nach durch.", "Seiten: a = [AB], b = [BC], c = [CD], d = [AD]. α liegt bei A, β bei B. Punkte mit festem Abstand liegen auf einem Kreis.", "Raute mit a: Ein Kreis um C mit anderem Radius als um A wäre falsch, denn alle Seiten sind gleich lang"],
       }),
-      zeilen: s.map((t, i) => `<span class="klein">${i + 1}. ${t[i === k ? 1 : 0]}</span>`),
+      zeilen: s.map((t, i) => `<span class="beweis">${i + 1}. ${t[i === k ? 1 : 0]}</span>`),
     };
   },
 };

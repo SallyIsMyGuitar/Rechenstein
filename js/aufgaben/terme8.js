@@ -349,7 +349,7 @@ const raetsel = {
 const NAMEN = ["Mia", "Lena", "Sofia", "Klara", "Paul", "Tim"];
 const alter = () => {
   const n = aus(NAMEN), k = ganz(2, 4), t = ganz(2, 12), kind = ganz(6, 14), aelter = k * (kind + t) - t, u = aelter - kind;
-  if (aelter < 25 || aelter > 60) return null;
+  if (u < 22 || aelter > 60) return null;
   return {
     variante: "alter", auftrag: `Wie alt ist ${n} heute?`, frage: `${n}s Vater ist ${u} Jahre älter als ${n}. In ${t} Jahren ist er ${{ 2: "doppelt", 3: "dreimal", 4: "viermal" }[k]} so alt wie ${n} dann.`, zeilen: [`${n} ist {0} Jahre alt.`], loesung: [kind],
     fehler: [bei([kind + t], `So alt ist ${n} erst in ${t} Jahren.`), bei([aelter], `So alt ist der Vater heute.`), bei([rund(u / (k - 1))], `So alt ist ${n} erst in ${t} Jahren. Beide werden älter.`)],
@@ -365,7 +365,7 @@ const umfang = () => {
   };
 };
 const bewegung = () => {
-  const einholen = Math.random() < 0.55, v = ganz(12, 40) / 10, w = ganz(6, 30) / 10, t = ganz(2, 12), s = rund(t * (einholen ? v - w : v + w));
+  const einholen = Math.random() < 0.55, v = ganz(12, 40) / 10, w = ganz(6, 20) / 10, t = ganz(2, 12), s = rund(t * (einholen ? v - w : v + w));
   if (einholen && v - w < 0.4) return null;
   return {
     variante: einholen ? "einholen" : "entgegen", auftrag: `Nach wie vielen Minuten ${einholen ? "holt der ICE den Güterzug ein" : "begegnen sich die Züge"}?`,

@@ -84,7 +84,9 @@ const VERSUCH = [["Eine Münze wurde {n}-mal geworfen. {k}-mal lag Zahl oben.", 
 const versuch = (n, k) => { const v = aus(VERSUCH); return [v[0].replace("{n}", n).replace("{k}", k), v[1]]; };
 const haeufigkeit = {
   1() {
-    const n = aus([10, 20, 25, 40, 50, 80, 100, 200]), k = ganz(1, n - 1), p = rund((k / n) * 100), [frage] = versuch(n, k);
+    const n = aus([10, 20, 25, 40, 50, 80, 100, 200]), k = ganz(1, n - 1), p = rund((k / n) * 100), [frage, was] = versuch(n, k);
+    // Bei Münze und Würfel nur Werte, die ein echter Versuch ungefähr liefert.
+    if (was === "Zahl" && Math.abs(p - 50) > 12 || was === "Sechs" && Math.abs(p - 17) > 9) return null;
     if (!Number.isInteger(p) || n === 100 && Math.random() < 0.7 || p === k && n !== 100) return null;
     return {
       auftrag: "Berechne die relative Häufigkeit in Prozent.", frage, zeilen: ["{0} %"], loesung: [p],

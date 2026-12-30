@@ -160,7 +160,7 @@ const dreiecksarten = {
 };
 
 // ---------- Mühle: Kongruenzsätze ----------
-const REGEL_SATZ = "SSS: drei Seiten. SWS: zwei Seiten und der eingeschlossene Winkel. WSW: eine Seite und die beiden anliegenden Winkel. SsW: zwei Seiten und der Winkel, der der größeren Seite gegenüberliegt.";
+const REGEL_SATZ = "SSS: drei Seiten. SWS: zwei Seiten und der eingeschlossene Winkel. WSW: eine Seite und die beiden anliegenden Winkel. SsW, oft auch SSW<sub>g</sub>: zwei Seiten und der Winkel, der der größeren Seite gegenüberliegt.";
 const SAETZE = ["SSS", "SWS", "WSW", "SsW"];
 const SATZHINWEIS = {
   SSS: "Für SSS müssen alle drei Seiten gegeben sein.", SWS: "Für SWS muss der Winkel von den beiden gegebenen Seiten eingeschlossen sein.",

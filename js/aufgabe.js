@@ -1,6 +1,6 @@
 // Aufgabenfenster: Tastenfeld, Prüfung, Tippleiter. Das Thema liefert die Vorlagen.
 import { stellen, pruefen, kennung } from "./aufgaben/stellen.js";
-import { zahl } from "./aufgaben/satz.js";
+import { mitLaengen, zahl } from "./aufgaben/satz.js";
 import { anhalten } from "./figuren.js";
 import { gitterpunkt, punktSetzen } from "./aufgaben/zeichnung.js";
 import { funken } from "./funken.js";
@@ -26,7 +26,7 @@ const alsZahl = (s) => (/\d/.test(s) ? Number(s.replace("−", "-").replace(",",
 
 function melden(html, art = "") {
   el("aufgabe-meldung").className = `aufgabe-meldung ${art}`;
-  el("aufgabe-meldung").innerHTML = html;
+  el("aufgabe-meldung").innerHTML = mitLaengen(html);
 }
 
 function zeigen(optionen) {
@@ -37,17 +37,17 @@ function zeigen(optionen) {
   falsch = [];
   aktiv = tipps = fehlversuche = 0;
   zustand = "offen";
-  el("aufgabe-auftrag").textContent = aufgabe.auftrag;
-  el("aufgabe-frage").textContent = aufgabe.frage ?? "";
+  el("aufgabe-auftrag").innerHTML = mitLaengen(aufgabe.auftrag);
+  el("aufgabe-frage").innerHTML = mitLaengen(aufgabe.frage ?? "");
   el("aufgabe-frage").hidden = !aufgabe.frage;
   // Die Vorlagen sind fester Bestandteil des Spiels, hier landet keine fremde Eingabe.
-  felder.innerHTML = aufgabe.zeilen.map((z) => `<p>${z.replace(/\{(\d)\}/g,
+  felder.innerHTML = aufgabe.zeilen.map((z) => `<p>${mitLaengen(z).replace(/\{(\d)\}/g,
     '<button type="button" class="feld" data-feld="$1"></button>')}</p>`).join("");
   el("aufgabe-wahl").replaceChildren(...(aufgabe.wahl ?? []).map((w, i) => {
     const k = document.createElement("button");
     k.type = "button";
     k.className = "antwort";
-    k.innerHTML = w.html;
+    k.innerHTML = mitLaengen(w.html);
     k.addEventListener("click", () => zustand === "offen" && auswerten([i], k));
     return k;
   }));
@@ -83,7 +83,7 @@ function auffrischen() {
 
 function tippGeben() {
   const p = document.createElement("li");
-  p.innerHTML = `<strong>${TIPPNAMEN[tipps]}</strong> ${aufgabe.tipps[tipps]}`;
+  p.innerHTML = `<strong>${TIPPNAMEN[tipps]}</strong> ${mitLaengen(aufgabe.tipps[tipps])}`;
   el("aufgabe-tipps").append(p);
   tipps += 1;
   lauf.tipp?.(tipps);

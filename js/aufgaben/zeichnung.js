@@ -45,7 +45,11 @@ export function gitter({ bereich: [xa, xe, ya, ye] = [-5, 5, -5, 5], figuren = [
   for (const { name, ort: [x, y], weg = [0.7, 0.7], nurName } of punkte) {
     const l = Math.hypot(...weg) || 1;
     if (!nurName) teile.push(`<circle class="punkt" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`);
-    teile.push(schrift(X(x) + weg[0] / l * 15, Y(y) - weg[1] / l * 15 + 5, name, "name"));
+    let tx = X(x) + weg[0] / l * 15, ty = Y(y) - weg[1] / l * 15 + 5;
+    // Am Rand rückt der Name nach innen auf die andere Seite des Punkts, sonst wäre er abgeschnitten.
+    if (ty > h - 4 || ty < 14) [tx, ty] = [Math.abs(tx - X(x)) < 8 ? X(x) + 9 : tx, ty < 14 ? Y(y) + 20 : Y(y) - 10];
+    if (tx < 9 || tx > b - 9) [tx, ty] = [X(x) + (tx < 9 ? 11 : -11), ty < Y(y) + 5 ? Math.min(ty, Y(y) - 8) : Math.max(ty, Y(y) + 18)];
+    teile.push(schrift(tx, ty, name, "name"));
   }
   if (tippen) teile.push(`<g class="gesetzt" display="none"><circle r="6"/>${schrift(12, -9, tippen, "name")}</g>`);
   const inhalt = [...punkte.filter((p) => !p.nurName).map((p) => `${p.name}(${zahl(p.ort[0])}|${zahl(p.ort[1])})`),

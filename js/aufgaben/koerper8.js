@@ -226,7 +226,7 @@ const REGEL_3D = "P(x|y|z): Gehe vom Ursprung x Einheiten nach vorne, dann y nac
 const im3D = ([x, y, z]) => [y - x * 0.5, z - x * 0.5];
 function achsenkreuz({ punkte = [], kanten = [], verdeckt = [], wege = [], bis = [5, 6, 5] }) {
   const B = blatt([im3D([bis[0] + 0.4, 0, 0]), im3D([0, bis[1] + 0.6, 0]), im3D([0, 0, bis[2] + 0.5]), [0, -bis[0] / 2]], { breite: 330, hoehe: 290, rand: 16 });
-  [[0.5, "x", [-6, 12]], [0.6, "y", [2, -14]], [0.5, "z", [12, 2]]].forEach(([mehr, name, weg], i) => {
+  [[0.5, "x", [13, 3]], [0.6, "y", [2, -14]], [0.5, "z", [12, 2]]].forEach(([mehr, name, weg], i) => {
     const e = [0, 0, 0]; e[i] = bis[i] + mehr;
     B.linie([0, 0], im3D(e)).text(im3D(e), name, "skala gross", weg);
     for (let n = 1; n <= bis[i]; n += 1) { const p = [0, 0, 0]; p[i] = n; const q = im3D(p), t = i === 1 ? [0, 0.09] : [0.09, 0]; B.linie(plus(q, t), plus(q, [-t[0], -t[1]])); if (n === 1 || i !== 0) B.text(q, zahl(n), "skala", [[-14, 0], [0, 14], [-12, 0]][i]); }
